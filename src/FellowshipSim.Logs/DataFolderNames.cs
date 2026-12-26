@@ -10,6 +10,7 @@ public static class DataFolderNames
     public const string ScriptsFolder = "scripts";
     public const string ReviewsFolder = "reviews";
     public const string ResultsFolder = "results";
+    public const string ModifierValuesFile = "modifier-values.json";
     public const string ActionListsFolder = "apls";
     public const string DungeonsFolder = "dungeons";
     public const string ProfilesFolder = "profiles";

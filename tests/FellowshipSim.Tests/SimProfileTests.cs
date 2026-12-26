@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -32,7 +33,7 @@ public class SimProfileTests
     [Fact]
     public void Training_Dummy_Profile_Reads_Back_Its_Settings()
     {
-        var settings = new SimSettings(2500, 240, TargetCount: 3, FirstSeed: 7, DegreeOfParallelism: 6, LengthVariance: 0.15,
+        var settings = new SimSettings(2500, 240, TargetCount: 3, Seed: 7, DegreeOfParallelism: 6, LengthVariance: 0.15,
             HealthFollowsTime: false, StartingSpirit: 80, Boss: false, ReactionDelays: false);
         var text = new SimProfile(Character(), settings).Format();
 
@@ -65,7 +66,7 @@ public class SimProfileTests
     public void Lines_Are_In_Any_Order()
     {
         var dungeon = DungeonProfile.Parse(DungeonText);
-        var settings = new SimSettings(500, dungeon.TimeLimitSeconds, FirstSeed: 3, Boss: false, Dungeon: dungeon);
+        var settings = new SimSettings(500, dungeon.TimeLimitSeconds, Seed: 3, Boss: false, Dungeon: dungeon);
         var character = new SimcProfile(Character().Build, "").Format();
         var text = string.Join(Environment.NewLine, Character().ActionList, "boss=false", DungeonText, "iterations=500", character, "seed=3");
 
@@ -75,6 +76,39 @@ public class SimProfileTests
         Assert.Equal(dungeon.Format(), read.Settings.Dungeon!.Format());
         Assert.Equal(Character().ActionList, read.Profile.ActionList);
         Assert.Equal(character, new SimcProfile(read.Profile.Build, "").Format());
+    }
+
+    [Fact]
+    public void The_Seed_Is_Empty_By_Default_And_A_Number_Or_A_Uuid_When_Given()
+    {
+        SimProfile Read(string line) => SimProfile.Parse(new SimcProfile(Character().Build, "").Format() + "\n" + line + "\n");
+        Assert.Null(Read("").Settings.Seed);
+        Assert.Null(Read("seed=").Settings.Seed);
+        Assert.Equal(1, Read("seed=1").Settings.Seed);
+        var uuid = RunSeed.New();
+        Assert.Equal(uuid, Read($"seed={uuid}").Settings.Seed);
+        Assert.ThrowsAny<FormatException>(() => Read("seed=frost"));
+        foreach (var seed in new RunSeed?[] { null, 1, 7, uuid })
+        {
+            var text = new SimProfile(Character(), new SimSettings(500, 60, Seed: seed)).Format();
+            Assert.Contains($"seed={seed}{Environment.NewLine}iterations=500", text);
+            Assert.Equal(seed, SimProfile.Parse(text).Settings.Seed);
+            Assert.Equal(text, SimProfile.Parse(text).Format());
+        }
+    }
+
+    [Theory]
+    [InlineData("1", "", null)]
+    [InlineData("7", "", 7)]
+    [InlineData("1", "seed=1\n", 1)]
+    public void The_Seed_1_Every_Older_Profile_Has_Below_Its_Iterations_Is_No_Seed(string seed, string added, int? read)
+    {
+        var text = new SimProfile(Character(), new SimSettings(500, 60)).Format().ReplaceLineEndings("\n").Replace("seed=\n", "");
+        foreach (var before in new[] { "iterations=500\n", "target_error=0.2\n", "threads=4\n" })
+        {
+            var old = text.Replace("iterations=500\n", $"iterations=500\n{(before.StartsWith("iterations") ? "" : before)}seed={seed}\n") + added;
+            Assert.Equal((RunSeed?)read, SimProfile.Parse(old).Settings.Seed);
+        }
     }
 
     [Fact]

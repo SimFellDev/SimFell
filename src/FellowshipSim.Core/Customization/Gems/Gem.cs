@@ -160,7 +160,15 @@ public abstract class Gem
 
     protected virtual void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now) { }
 
-    public GemNode? NodeInSlot(int slot) => Nodes.FirstOrDefault(n => n.Slot == slot);
+    public GemNode? NodeInSlot(int slot)
+    {
+        var nodes = Nodes;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Slot == slot) return nodes[i];
+        }
+        return null;
+    }
 
     protected static Dictionary<GemValue, double> NodeValues(params GemNodeValue[] values) => values.ToDictionary(nodeValue => nodeValue.Value, nodeValue => nodeValue.Amount);
 }

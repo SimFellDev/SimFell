@@ -28,7 +28,7 @@ public sealed class StepDriver
     {
         Hero = hero;
         Context = new SimulationContext(hero);
-        Context.Rng.Seed(seed);
+        Context.Rng.Seed((ulong)seed);
         hero.ResetForIteration();
         hero.BeginFight(Context);
         for (var i = 1; i <= enemyCount; i++) AddEnemy();

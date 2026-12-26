@@ -18,7 +18,8 @@ public sealed record SimProfileReportRow(
     double? Hps = null,
     double? Dtps = null,
     double? MitigatedShare = null,
-    double? Ehrps = null)
+    double? Ehrps = null,
+    RunSeed? Seed = null)
 {
     public static SimProfileReportRow Of(string profile, SimProfile sim, SimResult result)
     {
@@ -30,7 +31,7 @@ public sealed record SimProfileReportRow(
         return new SimProfileReportRow(name, role, Constant(hero, "HeroColor"), Constant(hero, "HeroPortrait"), sim.Profile.Build.Name, profile,
             result.Iterations, result.MeanDps, result.Margin,
             role is Role.Tank or Role.Healer ? result.MeanHps : null,
-            tank?.Dtps, tank?.MitigatedShare, tank?.Ehrps);
+            tank?.Dtps, tank?.MitigatedShare, tank?.Ehrps, result.Seeds?.Run);
     }
 
     private static string Constant(Type hero, string name) =>

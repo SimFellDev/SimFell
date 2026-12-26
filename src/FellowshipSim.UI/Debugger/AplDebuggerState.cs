@@ -1,4 +1,5 @@
 using FellowshipSim.Core.APL.Debugging;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.UI.Pages;
@@ -37,7 +38,7 @@ public sealed class AplDebuggerState
 
     public IReadOnlyList<ProfileEntry> Builds { get; set; } = [];
 
-    public int Seed { get; set; } = 1;
+    public RunSeed? Seed { get; set; }
 
     public bool RunPending { get; set; }
 
@@ -48,7 +49,7 @@ public sealed class AplDebuggerState
         Source = AplDebuggerSource.SimFight;
         SimTitle = title;
         SimProfile = FellowshipSim.Engine.SimProfile.Parse(profile).Profile;
-        SimSettings = settings with { Iterations = 1, FirstSeed = settings.FirstSeed + result.TypicalFight!.Value };
+        SimSettings = settings with { Iterations = 1, Seeds = result.Seeds!.Value with { FirstFight = result.TypicalFight!.Value } };
         SimResult = result;
         Open(runs: true);
     }

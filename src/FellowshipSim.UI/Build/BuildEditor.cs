@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Customization.RelicPassives;
@@ -5,14 +6,13 @@ using FellowshipSim.Core.Customization.StatEnchants;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using CoreCatalog = FellowshipSim.Core.Catalog;
+using FellowshipSim.Engine;
 using Hero = FellowshipSim.Core.Domain.Hero;
 
 namespace FellowshipSim.UI.Build;
 
 public sealed class BuildEditor(CharacterBuild build)
 {
-    private readonly record struct WornGear(GearPiece Piece, GearItem? Item);
-
     public CharacterBuild Build { get; } = build;
 
     public BuildCatalog Catalog => BuildCatalog.For(Build.Hero);
@@ -152,70 +152,108 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public const int DefaultTempers = 8;
 
-    private readonly Dictionary<GearSlot, int> _slotTempers = new();
+    private readonly Dictionary<GearSlot, GearChoice> _choices = new();
 
-    public IEnumerable<GearItem> ItemsFor(GearSlot slot) => GearItem.Of(Build.Hero).Where(i => i.Kind == GearSlots.Kind(slot));
+    public IEnumerable<GearItem> ItemsFor(GearKind kind) => GearItem.Of(Build.Hero).Where(i => i.Kind == kind);
 
-    public GearPiece? Piece(GearSlot slot) => Build.Gear.Count > 0 ? Build.Gear.FirstOrDefault(p => p.Slot == slot) : Implied().FirstOrDefault(p => p.Slot == slot);
+    public GearPiece? Piece(GearSlot slot) => Build.Gear.Count > 0 ? Build.Gear.FirstOrDefault(p => p.Slot == slot) : Build.ImpliedGear().FirstOrDefault(p => p.Slot == slot);
 
     public GearItem? Item(GearSlot slot) => Piece(slot) is { } piece ? GearItem.Find(Build.Hero, piece.ItemId) : null;
 
     public int GearWorn => GearSlots.All.Count(s => Item(s) != null);
 
-    public int Tempers(GearSlot slot) =>
-        _slotTempers.TryGetValue(slot, out var tempers) ? tempers
-        : Item(slot) is { MaxTempers: > 0 } && Piece(slot) is { } piece ? piece.Tempers
-        : DefaultTempers;
+    public int Tempers(GearSlot slot) => Choice(slot).Tempers;
+
+    public GearChoice Choice(GearSlot slot) =>
+        _choices.TryGetValue(slot, out var choice) ? choice
+        : Item(slot) is { } item && Piece(slot) is { } piece ? new GearChoice(item.MaxTempers > 0 ? piece.Tempers : DefaultTempers, piece.ItemLevel, piece.Rarity)
+        : GearChoice.TopDrop;
+
+    public int MaxLegendaries { get; set; } = SimSettings.DefaultMaxLegendaries;
 
     public void Wear(GearSlot slot, int? itemId)
     {
         var gear = GearSlots.All.Select(Piece).OfType<GearPiece>().Where(p => p.Slot != slot).ToList();
         if (itemId is { } id && GearItem.Find(Build.Hero, id) is { } item && item.Kind == GearSlots.Kind(slot))
         {
-            gear.Add(new GearPiece(slot, id, Math.Min(Tempers(slot), item.MaxTempers)));
+            if (item.Legendary) TakeOffLegendaries(gear, MaxLegendaries - 1);
+            var choice = Choice(slot);
+            var piece = choice.For(item).In(slot);
+            gear.Add(piece);
+            _choices[slot] = choice with { ItemLevel = piece.ItemLevel, Rarity = piece.Rarity };
         }
         SetGear(gear);
     }
 
-    public void SetTempers(GearSlot slot, int tempers)
+    private void TakeOffLegendaries(List<GearPiece> gear, int most)
     {
-        _slotTempers[slot] = Math.Clamp(tempers, 0, DefaultTempers);
-        if (Piece(slot) is { } piece && Item(slot) is { MaxTempers: > 0 } item)
-        {
-            var gear = GearSlots.All.Select(Piece).OfType<GearPiece>().Where(p => p.Slot != slot).ToList();
-            gear.Add(piece with { Tempers = Math.Min(_slotTempers[slot], item.MaxTempers) });
-            SetGear(gear);
-        }
+        var legendaries = gear.Where(p => GearItem.Find(Build.Hero, p.ItemId) is { Legendary: true }).OrderBy(p => p.Slot).ToList();
+        foreach (var piece in legendaries.Take(legendaries.Count - most)) gear.Remove(piece);
+    }
+
+    public void SetTempers(GearSlot slot, int tempers) => SetChoice(slot, Choice(slot).WithTempers(tempers));
+
+    public void SetItemLevel(GearSlot slot, int itemLevel, GearRarity rarity) => SetChoice(slot, Choice(slot).At(itemLevel, rarity));
+
+    private void SetChoice(GearSlot slot, GearChoice choice)
+    {
+        _choices[slot] = choice;
+        if (Item(slot) is not { } item || !item.Drops(choice.ItemLevel, choice.Rarity)) return;
+        var gear = GearSlots.All.Select(Piece).OfType<GearPiece>().Where(p => p.Slot != slot).ToList();
+        gear.Add(choice.For(item).In(slot));
+        SetGear(gear);
+    }
+
+    public IEnumerable<BagEntry> BagEntries => Build.Bag
+        .Select(b => GearItem.Find(Build.Hero, b.ItemId) is { } item ? new BagEntry(item, b) : null).OfType<BagEntry>()
+        .OrderBy(e => e.Item.Kind).ThenBy(e => e.Item.Name, StringComparer.CurrentCulture).ThenBy(e => e.Item.Id);
+
+    public BagItem? InBag(int itemId) => Build.Bag.FirstOrDefault(b => b.ItemId == itemId);
+
+    public bool IsWorn(int itemId) => GearSlots.All.Any(s => Piece(s)?.ItemId == itemId);
+
+    public void AddToBag(int itemId, int tempers)
+    {
+        if (GearItem.Find(Build.Hero, itemId) is { } item) Build.AddToBag(new BagItem(itemId, Math.Clamp(tempers, 0, item.MaxTempers)));
+    }
+
+    public void AddToBag(int itemId, GearChoice choice)
+    {
+        if (GearItem.Find(Build.Hero, itemId) is { } item) Build.AddToBag(choice.For(item));
+    }
+
+    public void SetBagTempers(int itemId, int tempers)
+    {
+        if (InBag(itemId) is { } held) AddToBag(itemId, ChoiceOf(held).WithTempers(tempers));
+    }
+
+    public void SetBagItemLevel(int itemId, int itemLevel, GearRarity rarity)
+    {
+        if (InBag(itemId) is { } held) AddToBag(itemId, ChoiceOf(held).At(itemLevel, rarity));
+    }
+
+    private static GearChoice ChoiceOf(BagItem held) => new(held.Tempers, held.ItemLevel, held.Rarity);
+
+    public void RemoveFromBag(int itemId) => Build.Bag.RemoveAll(b => b.ItemId == itemId);
+
+    public void AddWornToBag()
+    {
+        foreach (var piece in GearSlots.All.Select(Piece).OfType<GearPiece>().Where(p => GearItem.Find(Build.Hero, p.ItemId) != null)) Build.AddToBag(piece.ToBagItem());
+    }
+
+    public void ClearBag() => Build.Bag.Clear();
+
+    public static void FillBagFromLog(CharacterBuild logged, IEnumerable<BagItem> bag)
+    {
+        logged.Bag = [.. bag];
+        new BuildEditor(logged).AddWornToBag();
     }
 
     private void SetGear(List<GearPiece> gear)
     {
-        Build.Gear = gear.OrderBy(p => p.Slot).ToList();
-        var worn = Build.Gear.Select(p => new WornGear(p, GearItem.Find(Build.Hero, p.ItemId))).Where(w => w.Item != null).ToList();
-        Build.SetGearStats();
-        Build.MaxHealth = 0;
-        Build.StatsFromOldProfile = false;
-        int RelicOf(GearSlot slot) => worn.FirstOrDefault(w => w.Piece.Slot == slot).Piece is { } piece && CoreCatalog.RelicItemOf(piece.ItemId) != null ? piece.ItemId : 0;
-        Build.Relic1ItemId = RelicOf(GearSlot.Relic1);
-        Build.Relic2ItemId = RelicOf(GearSlot.Relic2);
-        Build.WeaponAbilityId = worn.FirstOrDefault(w => w.Piece.Slot == GearSlot.Weapon).Item?.WeaponAbilityId ?? 0;
-        Build.LegendaryItemIds = worn.Where(w => w.Item!.Legendary && BuildHeroes.LegendaryName(Build.Hero, w.Item.Id) != null)
-            .Select(w => w.Item!.Id).ToList();
-    }
-
-    private IEnumerable<GearPiece> Implied()
-    {
-        var items = GearItem.Of(Build.Hero);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic1ItemId && i.Kind == GearKind.Relic) is { } firstRelic) yield return new GearPiece(GearSlot.Relic1, firstRelic.Id, firstRelic.MaxTempers);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic2ItemId && i.Kind == GearKind.Relic) is { } secondRelic) yield return new GearPiece(GearSlot.Relic2, secondRelic.Id, secondRelic.MaxTempers);
-        if (Build.WeaponAbilityId != 0 && items.FirstOrDefault(i => i.Kind == GearKind.Weapon && i.WeaponAbilityId == Build.WeaponAbilityId) is { } weapon)
-        {
-            yield return new GearPiece(GearSlot.Weapon, weapon.Id, weapon.MaxTempers);
-        }
-        foreach (var legendary in items.Where(i => i.Legendary && Build.LegendaryItemIds.Contains(i.Id)))
-        {
-            yield return new GearPiece(GearSlots.Of(legendary.Kind).First(), legendary.Id, legendary.MaxTempers);
-        }
+        Modifiers.LowerStatEnchantRatings(-Modifiers.StatEnchantShortfall());
+        Build.WearGear(gear);
+        Modifiers.LowerStatEnchantRatings(Modifiers.StatEnchantShortfall());
     }
 
     public int? Weapon
@@ -252,38 +290,27 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public bool HasWeapon => Build.WeaponAbilityId != 0;
 
-    public int Used(EnchantSlot slot) => slot switch
-    {
-        EnchantSlot.StatEnchants => Build.StatEnchants.Sum(e => StatEnchantCount(e.Id)),
-        EnchantSlot.Gems => Build.GearGemBonuses.Values.Sum(),
-        EnchantSlot.Aspects => Catalog.Aspects.Sum(o => AugmentationRank(o.Id)),
-        EnchantSlot.Sigils => Catalog.Sigils.Sum(o => AugmentationRank(o.Id)),
-        EnchantSlot.Glyphs => Catalog.Glyphs.Sum(o => GlyphRank(o.Id)),
-        _ => ProtectiveEnchantCount,
-    };
+    public BuildModifiers Modifiers { get; } = new(build);
 
-    public int Limit(EnchantSlot slot) => EnchantSlots.Limit(slot, HasWeapon);
+    public GearCapacity Capacity => GearCapacity.Of(Build);
+
+    public int Used(EnchantSlot slot) => Modifiers.Used(slot);
+
+    public int Limit(EnchantSlot slot) => EnchantSlots.Limit(slot, Capacity);
 
     public int UsedTotal => Enum.GetValues<EnchantSlot>().Where(s => s != EnchantSlot.Protective).Sum(Used);
 
-    public int TotalLimit => EnchantSlots.TotalLimit(HasWeapon);
+    public int TotalLimit => EnchantSlots.TotalLimit(Capacity);
 
     public int Room(EnchantSlot slot, int? optionId = null) => slot == EnchantSlot.Protective
         ? Math.Max(0, Limit(slot) - Used(slot))
-        : GearFit.Room(slot, Used, HasWeapon, Distinct, another: optionId is not { } id || Worn(slot, id) == 0);
+        : GearFit.Room(slot, Used, Capacity, Distinct, another: optionId is not { } id || Worn(slot, id) == 0);
 
-    public bool FitsGear => GearFit.Fits(Used, HasWeapon, Distinct);
+    public bool FitsGear => Modifiers.Fits(Capacity);
 
-    public int WeaponUsed(EnchantSlot slot) => Math.Min(Math.Min(Used(slot), Distinct(slot)), GearFit.WeaponLimit(slot, HasWeapon));
+    public int WeaponUsed(EnchantSlot slot) => Math.Min(Math.Min(Used(slot), Distinct(slot)), GearFit.WeaponLimit(slot, Capacity));
 
-    public int Distinct(EnchantSlot slot) => slot switch
-    {
-        EnchantSlot.StatEnchants => Build.StatEnchants.Count(e => StatEnchantCount(e.Id) > 0),
-        EnchantSlot.Aspects => Catalog.Aspects.Count(o => AugmentationRank(o.Id) > 0),
-        EnchantSlot.Sigils => Catalog.Sigils.Count(o => AugmentationRank(o.Id) > 0),
-        EnchantSlot.Glyphs => Catalog.Glyphs.Count(o => GlyphRank(o.Id) > 0),
-        _ => Build.GearGemBonuses.Count(g => g.Value > 0),
-    };
+    public int Distinct(EnchantSlot slot) => Modifiers.Distinct(slot);
 
     private int Worn(EnchantSlot slot, int id) => slot switch
     {
@@ -294,18 +321,17 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public int GearUsed(EnchantSlot slot) => Used(slot) - WeaponUsed(slot);
 
-    public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - Tolerance.CountRounding);
-
-    public int StatEnchantCount(int id) =>
-        Build.StatEnchantCounts.TryGetValue(id, out var count) && StatEnchantRating(id) > 0 ? count : StatEnchantsFor(StatEnchantRating(id));
+    public int StatEnchantCount(int id) => BuildModifiers.StatEnchantCount(Build, id);
 
     public void SetStatEnchantCount(StatEnchant enchant, int count)
     {
         var now = StatEnchantCount(enchant.Id);
         count = Math.Clamp(count, 0, now + Room(EnchantSlot.StatEnchants, enchant.Id));
         if (count == now) return;
+        Modifiers.LowerStatEnchantRatings(-Modifiers.StatEnchantShortfall());
         SetStatEnchantRating(enchant, count * EnchantSlots.RatingPerStatEnchant);
         if (count > 0) Build.StatEnchantCounts[enchant.Id] = count;
+        Modifiers.LowerStatEnchantRatings(Modifiers.StatEnchantShortfall());
     }
 
     private EnchantSlot SlotOf(BuildOption option) =>
@@ -384,19 +410,16 @@ public sealed class BuildEditor(CharacterBuild build)
         RecountGemPower();
     }
 
-    public bool HasGemSources => Build.SocketedGemIds.Count > 0 || Build.GearGemBonuses.Count > 0;
+    public bool HasGemSources => Build.HasGemSources;
 
-    private void RecountGemPower()
-    {
-        Build.GemPower = GemItem.PowerByColor(Build.SocketedGemIds, Build.GearGemBonuses, 1.0);
-    }
+    private void RecountGemPower() => Build.RecountGemPower();
 
     public int AugmentationRank(int id) => Build.Augmentations.FirstOrDefault(a => a.Id == id)?.Rank ?? 0;
 
     public void SetAugmentationRank(BuildOption augmentation, int rank) =>
         SetRank(Build.Augmentations, augmentation, Allowed(augmentation, AugmentationRank(augmentation.Id), rank));
 
-    public int ProtectiveEnchantCount => Catalog.ProtectiveEnchants.Count(p => AugmentationRank(p.Id) > 0);
+    public int ProtectiveEnchantCount => Used(EnchantSlot.Protective);
 
     public bool ToggleProtectiveEnchant(BuildOption enchant)
     {
@@ -455,10 +478,22 @@ public sealed class BuildEditor(CharacterBuild build)
             removed.Add($"relic item {build.Relic2ItemId}");
             build.Relic2ItemId = 0;
         }
+        removed.AddRange(build.UnreadItems.Select(i => i.Describe()));
+        build.UnreadItems.Clear();
+        foreach (var piece in build.Gear.Where(p => GearItem.Find(build.Hero, p.ItemId) is { } worn && worn.Kind == GearSlots.Kind(p.Slot) && !worn.Drops(p.ItemLevel, p.Rarity)).ToList())
+        {
+            build.Gear.Remove(piece);
+            removed.Add($"{GearSlots.Label(piece.Slot).ToLowerInvariant()} item {piece.ItemId} at item level {piece.ItemLevel}, {piece.Rarity}");
+        }
         foreach (var piece in build.Gear.Where(p => GearItem.Find(build.Hero, p.ItemId)?.Kind != GearSlots.Kind(p.Slot)).ToList())
         {
             build.Gear.Remove(piece);
             removed.Add($"{GearSlots.Label(piece.Slot).ToLowerInvariant()} item {piece.ItemId}");
+        }
+        foreach (var item in build.Bag.Where(b => GearItem.Find(build.Hero, b.ItemId) == null).ToList())
+        {
+            build.Bag.Remove(item);
+            removed.Add($"bag item {item.ItemId}");
         }
         foreach (var id in build.LegendaryItemIds.Where(id => BuildHeroes.LegendaryName(build.Hero, id) == null).ToList())
         {

@@ -1,0 +1,22 @@
+@using FellowshipSim.Engine.Ranking
+@if (Gains.Count > 0)
+{
+    <span class="gains">
+        @foreach (var gain in Gains)
+        {
+            <span @key="gain.Measure" class="side"><span class="unit">@RankFocus.UnitOf(gain.Measure)</span> <b class="@(gain.Verdict switch { > 0 => "gain", < 0 => "loss", _ => "same" })">@View.GainText(gain)</b> <span class="margin">± @View.MarginText(gain)</span></span>
+        }
+        @if (Loss is { } loss)
+        {
+            <span class="loses"><Icon Shape="IconShape.Warning" />@loss</span>
+        }
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public RankingView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<RankGain> Gains { get; set; } = [];
+
+    [Parameter] public string? Loss { get; set; }
+}

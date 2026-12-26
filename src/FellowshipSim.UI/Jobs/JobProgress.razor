@@ -1,14 +1,61 @@
 @using System.Globalization
+@using FellowshipSim.Engine.Ranking
 @inject VisitorJobs Jobs
-<div class="progress @StatusClass">
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent">
-        <div class="fill" style="width: @Percent%"></div>
+@if (Steps && Job is { Status: SimJobStatus.Running, Ranking: { } ranking })
+{
+    <div class="ranking">
+        <ol class="steps" aria-label="Steps of the ranking">
+            @foreach (var (index, part) in ranking.Parts.Index())
+            {
+                <li @key="index" class="step @part.State.ToString().ToLowerInvariant()" aria-current="@(part.State == RankingPartState.Current ? "step" : null)">
+                    <span class="marker" aria-hidden="true">
+                        @if (part.State == RankingPartState.Complete)
+                        {
+                            <Icon Shape="IconShape.Check" />
+                        }
+                        else if (part.Stage is { } stage)
+                        {
+                            @RankPrecisions.NumberOf(stage)
+                        }
+                    </span>
+                    <span class="step-text">
+                        @if (part.Stage is { } number)
+                        {
+                            <span class="number">Stage @RankPrecisions.NumberOf(number)</span>
+                        }
+                        <strong>@part.Name</strong>
+                        <span class="state">@part.State</span>
+                    </span>
+                </li>
+            }
+        </ol>
+        <div class="now">
+            <strong>@(ranking.RoundText is { } round ? $"{round}: {ranking.NameText}" : ranking.NameText)</strong>
+            @if (ranking.CountText.Length > 0)
+            {
+                <span class="counts"><span>@ranking.CountText</span><span class="percent">@ranking.SharePercent%</span></span>
+            }
+        </div>
+        <div class="bar" role="progressbar" aria-label="@ranking.NameText" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="@(HasShare(ranking) ? ranking.SharePercent.ToString(CultureInfo.InvariantCulture) : null)" aria-valuetext="@ranking.Text">
+            <div class="fill" style="width: @(ranking.SharePercent.ToString(CultureInfo.InvariantCulture))%"></div>
+        </div>
     </div>
-    <div class="meta">@Text <span class="percent">@Percent%</span></div>
-</div>
+}
+else
+{
+    <div class="progress @StatusClass">
+        <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent">
+            <div class="fill" style="width: @Percent%"></div>
+        </div>
+        <div class="meta">@Text <span class="percent">@Percent%</span></div>
+    </div>
+}
 
 @code {
     [Parameter, EditorRequired] public SimJob Job { get; set; } = null!;
+
+    [Parameter] public bool Steps { get; set; }
 
     private string Percent => Math.Floor((Job.Progress ?? 0) * Core.Domain.Percentage.PerFraction).ToString(CultureInfo.InvariantCulture);
 
@@ -21,4 +68,6 @@
         { } ahead => string.Format(CultureInfo.CurrentCulture, "Queued: {0:N0} jobs ahead", ahead),
         null => Job.Message ?? Job.Status.ToString(),
     };
+
+    private static bool HasShare(RankingProgress ranking) => ranking.CountText.Length > 0;
 }

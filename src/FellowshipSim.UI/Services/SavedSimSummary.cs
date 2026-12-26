@@ -1,4 +1,5 @@
 using System.Globalization;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.UI.Services;
 
@@ -14,11 +15,16 @@ public sealed record SavedSimSummary(
     double? MeanHps = null,
     double? DeathsAFight = null,
     double? Dtps = null,
-    double? Ehrps = null)
+    double? Ehrps = null,
+    RankingKind? Ranking = null,
+    double? PartyDeathsAFight = null,
+    double? HealingDeficit = null)
 {
-    public static SavedSimSummary Of(SavedSim sim) => new(sim.Id, sim.Title, sim.Hero, sim.Result.MeanDps, sim.CreatedAt, sim.Favorite,
+    public static SavedSimSummary Of(SavedSim sim) => new(sim.Id, sim.Title, sim.Hero,
+        sim.Ranking is { Measure: RankMeasure.Dps } ranking ? ranking.Result.Base.Mean : sim.Result.MeanDps, sim.CreatedAt, sim.Favorite,
         sim.Result.MeanExternalHealingRequired, sim.Result.MeanDtps, sim.Result.MeanHps, sim.Result.Deaths?.Deaths, sim.Result.Dtps?.Dtps,
-        sim.Result.MeanExternalHealingRequired != null ? sim.Result.Dtps?.Ehrps : null);
+        sim.Result.MeanExternalHealingRequired != null ? sim.Result.Dtps?.Ehrps : null, sim.Ranking?.Kind,
+        sim.Result.PartyDeathsAFight, sim.Result.HealingDeficit?.PerSecond);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Values
@@ -32,6 +38,8 @@ public sealed record SavedSimSummary(
             else if (MeanDtps is { } normal) parts.Add($"{FormatNumber(normal)} normal DTPS");
             if (MeanHps is { } hps) parts.Add($"{FormatNumber(hps)} HPS");
             if (DeathsAFight is { } deaths) parts.Add($"{deaths.ToString("0.##", CultureInfo.CurrentCulture)} deaths a fight");
+            if (PartyDeathsAFight is { } partyDeaths) parts.Add($"{partyDeaths.ToString("0.##", CultureInfo.CurrentCulture)} party deaths a fight");
+            if (HealingDeficit is { } deficit) parts.Add($"{FormatNumber(deficit)} healing deficit");
             return parts.Count > 0 ? string.Join(" · ", parts) : null;
         }
     }

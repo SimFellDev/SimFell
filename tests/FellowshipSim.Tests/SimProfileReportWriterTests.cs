@@ -156,7 +156,7 @@ public class SimProfileReportWriterTests
         var first = Report.Rows.First(r => r.Role == Role.Dps);
         var dummies = first.Profile[..first.Profile.IndexOf("dungeon=", StringComparison.Ordinal)] + "duration=90\ntargets=3\nseed=5\n"
             + first.Profile[first.Profile.IndexOf("actions", StringComparison.Ordinal)..];
-        var second = first with { ProfileName = "hr_second", Profile = dummies, Iterations = 250 };
+        var second = first with { ProfileName = "hr_second", Profile = dummies, Iterations = 250, Seed = 5 };
 
         string Head(params SimProfileReportRow[] rows) =>
             Regex.Match(SimProfileReportFixture.Render(Report with { Rows = rows }), "<header>(.*?)</header>", RegexOptions.Singleline).Groups[1].Value;

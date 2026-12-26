@@ -61,7 +61,7 @@ dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party --dungeon "C
 # one hero's accuracy over those fights, saved as data/accuracy/<Hero>/<label>.txt
 ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter HeroAccuracyTests
 
-# free dice over downloaded fights (FREEDICE_REVIEW=all or one review ID; FREEDICE_SEED, default 1)
+# free dice over downloaded fights (FREEDICE_REVIEW=all or one review ID; FREEDICE_SEED repeats a run)
 FREEDICE_REVIEW=all FREEDICE_ITERATIONS=1000 dotnet test tests/FellowshipSim.Tests -c Release --filter FreeDice
 ```
 

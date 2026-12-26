@@ -64,6 +64,10 @@ else
                         {
                             <th data-tooltip="The hero's deaths a fight">Deaths</th>
                         }
+                        @if (Runs.Any(r => r.Result.HealingDeficit != null))
+                        {
+                            <th data-tooltip="The heals a second that leave each dying member at 30% to 70% of its health, from the health the lethal hit would have left. The hero's HPS excludes them. Lower is better.">Healing deficit</th>
+                        }
                         <th data-tooltip="@($"Against the {BaseName.ToLowerInvariant()}")">Change</th>
                         <th class="change-head"></th>
                         <th class="l" data-tooltip="Better or Worse when the change is bigger than chance alone could make it">Verdict</th>
@@ -115,7 +119,17 @@ else
                             }
                             @if (Runs.Any(r => r.Result.Deaths != null))
                             {
-                                <td>@(run.Result.Deaths is { } deaths ? deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture) : "–")</td>
+                                <td class="two">
+                                    @(run.Result.Deaths is { } deaths ? deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture) : "–")
+                                    @if (run.Result.PartyDeathsAFight is { } partyDeaths)
+                                    {
+                                        <span data-tooltip="Deaths a fight of the whole party, the hero included">@partyDeaths.ToString("0.##", CultureInfo.CurrentCulture) party</span>
+                                    }
+                                </td>
+                            }
+                            @if (Runs.Any(r => r.Result.HealingDeficit != null))
+                            {
+                                <td>@(run.Result.HealingDeficit is { } deficit ? FormatNumber(deficit.PerSecond) : "–")</td>
                             }
                             <td class="two @(isBase ? "same" : Class(run))">
                                 @if (isBase)

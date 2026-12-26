@@ -1,0 +1,139 @@
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
+@inject CandidateLimits Limits
+<Card>
+    <div class="head">
+        <label class="switch">
+            <input type="checkbox" checked="@On" @onchange="Toggle" />
+            <span class="switch-title">@RankingKinds.Title(RankingKind.BestInBag)</span>
+        </label>
+        @if (!On)
+        {
+            <span class="meta">Off. Enable Best in bag to find the best gear among the items you own. One mode is on at a time.</span>
+        }
+    </div>
+    <div class="body @(On ? "" : "off")" inert="@(!On)">
+        <p class="hint">Each candidate is your current build in one combination of the items checked. The best candidates get more fights in each stage.</p>
+        @if (State.Build.Bag.Count == 0)
+        {
+            <div class="empty">
+                <span>Your bag is empty.</span>
+                <button type="button" class="secondary-button small" @onclick="OpenBag">Add items to the bag</button>
+            </div>
+        }
+        else
+        {
+            <div class="items-head">
+                <span class="label">Items (@_shown.Count(i => !State.LeftOutItems.Contains(i)) of @_shown.Count)</span>
+                <button type="button" class="secondary-button small" disabled="@(State.LeftOutItems.Count == 0)" @onclick="All">All</button>
+                <button type="button" class="secondary-button small" disabled="@(State.LockedSlots.Count == 0)" @onclick="Unlock">Unlock every slot</button>
+            </div>
+            <div class="kinds">
+                @foreach (var kind in _kinds)
+                {
+                    var locked = kind.Slots.All(State.LockedSlots.Contains);
+                    <div @key="kind.Kind" class="kind @(locked ? "locked" : "")" role="group" aria-label="@kind.Kind">
+                        <div class="kind-head @(kind.Slots.Count > 1 ? "pair" : "")">
+                            <span class="kind-name">@kind.Kind</span>
+                            @foreach (var slot in kind.Slots)
+                            {
+                                var worn = Worn(slot);
+                                <label @key="slot" class="lock" data-tooltip="@(worn == null ? "The slot stays empty" : $"Every combination wears {worn.Name}")">
+                                    <input type="checkbox" checked="@State.LockedSlots.Contains(slot)" @onchange="c => Lock(slot, c.Value is true)" />
+                                    <span>@(kind.Slots.Count == 1 ? "Lock" : $"Lock {worn?.Name ?? "empty slot"}")</span>
+                                </label>
+                            }
+                        </div>
+                        @foreach (var option in kind.Options)
+                        {
+                            var picked = !State.LeftOutItems.Contains(option.Item.Id);
+                            <label @key="option.Item.Id" class="option @(picked && !locked ? "on" : "")">
+                                <input type="checkbox" disabled="@locked" @bind:get="picked" @bind:set="v => Pick(option.Item.Id, v)" />
+                                <img class="item-icon @(option.Item.Legendary ? "legendary" : "")" src="@option.Item.Icon" alt="" width="28" height="28" loading="lazy"
+                                     @attributes="CodexTooltips.Item(State.Build.Hero, option.Item, option.Held).Attributes" />
+                                <span class="option-name @(option.Item.Legendary ? "legendary-name" : "")">@option.Item.Name</span>
+                                @if (State.Editor.IsWorn(option.Item.Id))
+                                {
+                                    <span class="equipped">Equipped</span>
+                                }
+                            </label>
+                        }
+                        @if (!locked && kind.Options.All(o => State.LeftOutItems.Contains(o.Item.Id)))
+                        {
+                            <span class="meta">Every item is unchecked: the gear worn stays.</span>
+                        }
+                    </div>
+                }
+            </div>
+            <FocusChoice State="State" Kind="RankingKind.BestInBag" OnChanged="OnChanged" />
+            <RankingTotalText Total="State.TotalOf(RankingKind.BestInBag, Limits)" Problem="@State.BagProblem" />
+        }
+    </div>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed record KindRow(GearKind Kind, IReadOnlyList<GearSlot> Slots, IReadOnlyList<BagEntry> Options);
+
+    private IReadOnlyList<KindRow> _kinds = [];
+    private IReadOnlySet<int> _shown = new HashSet<int>();
+
+    private bool On => State.Extra == SimExtra.BestInBag;
+
+    protected override void OnParametersSet()
+    {
+        var every = BagPicks.Every.SelectionOf(State.Build, State.MaxLegendaries);
+        _kinds =
+        [
+            .. GearSlots.All.GroupBy(GearSlots.Kind).Select(k => new KindRow(k.Key, [.. k],
+                [
+                    .. k.SelectMany(s => every.Options.GetValueOrDefault(s) ?? []).DistinctBy(p => p.ItemId)
+                        .Select(p => new BagEntry(GearItem.Find(State.Build.Hero, p.ItemId)!, p.ToBagItem())),
+                ])).Where(k => k.Options.Count > 0),
+        ];
+        _shown = _kinds.SelectMany(k => k.Options).Select(o => o.Item.Id).ToHashSet();
+    }
+
+    private GearItem? Worn(GearSlot slot) => State.Editor.Item(slot);
+
+    private Task Toggle(ChangeEventArgs change)
+    {
+        State.Extra = change.Value is true ? SimExtra.BestInBag : SimExtra.None;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Pick(int itemId, bool picked)
+    {
+        if (picked) State.LeftOutItems.Remove(itemId);
+        else State.LeftOutItems.Add(itemId);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Lock(GearSlot slot, bool locked)
+    {
+        if (locked) State.LockedSlots.Add(slot);
+        else State.LockedSlots.Remove(slot);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task All()
+    {
+        State.LeftOutItems.Clear();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Unlock()
+    {
+        State.LockedSlots.Clear();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task OpenBag()
+    {
+        State.OpenBag();
+        return OnChanged.InvokeAsync();
+    }
+}

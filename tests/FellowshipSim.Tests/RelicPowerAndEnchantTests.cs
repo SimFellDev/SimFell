@@ -120,7 +120,7 @@ public class RelicPowerAndEnchantTests
         var actions = AplParser.ParseScript(
             "actions=obsidian_skin\nactions+=/sanctuary\nactions+=/rejuvenate\nactions+=/frost_bolt");
         var rolled = new MonteCarloSimulator(() => HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 200, Stamina = 500 }), actions)
-            .RollFight(0, SimTime.FromSeconds(30));
+            .RollFight(0, SimTime.FromSeconds(30), FightSeeds.Of(1));
 
         var names = rolled.Casts.Select(c => c.Name).ToHashSet();
         Assert.Contains("Obsidian Skin", names);
@@ -208,7 +208,7 @@ public class RelicPowerAndEnchantTests
     public void The_Gryphon_Adds_10_Percent_Magic_Damage_Reduction()
     {
         var (ctx, enemy) = Fight(0, TheGryphon.ProtectiveEnchantId);
-        Assert.Equal(0.1, TheGryphon.Constants.PerkPassiveIncreasedIncomingMagicDamageAdditionalReduction);
+        Assert.Equal(0.1, TheGryphon.Constants.AdditionalReduction);
 
         Assert.Equal(900, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Magic)).Amount, 6);
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Physical)).Amount, 6);

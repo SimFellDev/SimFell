@@ -67,7 +67,7 @@ public class AplFightTraceTests
         var simulator = new MonteCarloSimulator(Fixture("Xavian"), AplParser.ParseScript(list));
         AssertCastsAsRolled(simulator, SimTime.FromSeconds(120), 1, options);
 
-        var trace = simulator.TraceFight(2, SimTime.FromSeconds(120), 1, firstSeed: 5, options);
+        var trace = simulator.TraceFight(2, SimTime.FromSeconds(120), FightSeeds.Of(5), 1, options);
         var flareLine = trace.Lines.ToList().FindIndex(l => l.Text.Contains("brilliant_flare"));
         var flares = trace.Decisions.SelectMany(d => d.Steps).Where(s => s.Line == flareLine && s.TargetIf != null).ToList();
         Assert.True(trace.Casts.Any(c => c.Name == "Brilliant Flare"),
@@ -92,8 +92,8 @@ public class AplFightTraceTests
 
     private static void AssertCastsAsRolled(MonteCarloSimulator simulator, SimTime duration, int targets, FightOptions options)
     {
-        var rolled = simulator.RollFight(2, duration, targets, firstSeed: 5, options);
-        var trace = simulator.TraceFight(2, duration, targets, firstSeed: 5, options);
+        var rolled = simulator.RollFight(2, duration, FightSeeds.Of(5), targets, options);
+        var trace = simulator.TraceFight(2, duration, FightSeeds.Of(5), targets, options);
 
         Assert.Equal(rolled.Casts, trace.Casts);
         Assert.NotEmpty(trace.Decisions);
@@ -106,7 +106,7 @@ public class AplFightTraceTests
     [Fact]
     public void A_Cast_Decision_Ends_On_Its_Cast_Step()
     {
-        var trace = new MonteCarloSimulator(Fixture("Rime"), DefaultList("Rime")).TraceFight(0, SimTime.FromSeconds(60), 2);
+        var trace = new MonteCarloSimulator(Fixture("Rime"), DefaultList("Rime")).TraceFight(0, SimTime.FromSeconds(60), FightSeeds.Of(1), 2);
 
         foreach (var decision in trace.Decisions.Where(d => d.Cast != null))
         {
@@ -160,7 +160,7 @@ public class AplFightTraceTests
             actions+=/infernal_wave
             """;
         var trace = Engine.SimChunks.NewSimulator(SimcProfile.Parse(profile))
-            .TraceFight(0, SimTime.FromSeconds(300), 8, firstSeed: 67, FightOptions.Default with { LengthVariance = 0.2 });
+            .TraceFight(0, SimTime.FromSeconds(300), FightSeeds.Of(67), 8, FightOptions.Default with { LengthVariance = 0.2 });
 
         var refused = trace.Decisions.Where(d => d.Steps.Any(s => s.Outcome == AplStepOutcome.CastRefused)).ToList();
         Assert.Contains(refused, d => d.Cast == "Incinerate");
@@ -181,7 +181,7 @@ public class AplFightTraceTests
             actions+=/cold_snap,if=variable.count>=99
             actions+=/ice_comet,if=variable.count>=99
             """;
-        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(20));
+        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(20), FightSeeds.Of(1));
 
         var first = trace.Decisions[0];
         Assert.Equal(AplStepOutcome.VariableSet, first.Steps[0].Outcome);
@@ -210,7 +210,7 @@ public class AplFightTraceTests
             # Filler
             actions+=/frost_bolt
             """;
-        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(10));
+        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(10), FightSeeds.Of(1));
 
         Assert.Equal([3, 6], trace.Lines.Select(l => l.LineNumber));
         Assert.Equal("actions+=/frost_bolt", trace.Lines[1].Text);
@@ -223,7 +223,7 @@ public class AplFightTraceTests
             actions+=/voidbringers_touch
             actions+=/frost_bolt
             """;
-        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(10));
+        var trace = new MonteCarloSimulator(Fixture("Rime"), AplParser.ParseScript(apl)).TraceFight(0, SimTime.FromSeconds(10), FightSeeds.Of(1));
 
         Assert.False(trace.Lines[0].InBuild);
         Assert.Equal(2, trace.Lines[1].LineNumber);

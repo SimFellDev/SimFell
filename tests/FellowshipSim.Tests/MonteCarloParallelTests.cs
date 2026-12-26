@@ -29,7 +29,7 @@ public class MonteCarloParallelTests
         var result = Run(fights, degreeOfParallelism: 4);
         for (var i = 0; i < fights; i++)
         {
-            var fresh = Run(1, degreeOfParallelism: 1, firstSeed: 1 + i);
+            var fresh = Run(1, degreeOfParallelism: 1, firstFight: i);
             Assert.Equal(fresh.IterationDamage[0], result.IterationDamage[i]);
         }
     }
@@ -49,11 +49,11 @@ public class MonteCarloParallelTests
         Assert.Equal(mean, result.AbilityDpsBreakdown.Values.Sum(), mean * 1e-12);
     }
 
-    private static MonteCarloResult Run(int fights, int degreeOfParallelism, int firstSeed = 1)
+    private static MonteCarloResult Run(int fights, int degreeOfParallelism, int firstFight = 0)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
         var simulator = new MonteCarloSimulator(() => HeroImporter.Import(build), AplParser.ParseScript(Apl));
-        return simulator.Run(SimTime.FromSeconds(Seconds), fights, Targets, firstSeed, degreeOfParallelism, keepFightDamage: true);
+        return simulator.Run(SimTime.FromSeconds(Seconds), fights, Targets, FightSeeds.Of(1) with { FirstFight = firstFight }, degreeOfParallelism, keepFightDamage: true);
     }
 }

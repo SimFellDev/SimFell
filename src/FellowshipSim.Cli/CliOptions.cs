@@ -10,14 +10,14 @@ using FellowshipSim.Engine.Simc;
 namespace FellowshipSim.Cli;
 
 public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
-    string? Player = null, bool PrintProfile = false, string? OutputPath = null)
+    string? Player = null, bool PrintProfile = false, string? OutputPath = null, RankingOptions? Ranking = null)
 {
     public static CliOptions Of(ParseResult parse)
     {
         var command = (SimfellCommand)parse.RootCommandResult.Command;
         return new CliOptions(parse.GetRequiredValue(command.Profile), [.. command.Lines(parse)],
             Enum.Parse<CliOutputFormat>(parse.GetRequiredValue(command.Format), ignoreCase: true), parse.GetValue(command.ImportFight),
-            parse.GetValue(command.Player), parse.GetValue(command.PrintProfile), parse.GetValue(command.Output));
+            parse.GetValue(command.Player), parse.GetValue(command.PrintProfile), parse.GetValue(command.Output), RankingArguments.Of(parse));
     }
 
     public async Task<ImportedSim> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)

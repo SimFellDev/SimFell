@@ -1,7 +1,9 @@
 @page "/"
 @using System.Globalization
+@using FellowshipSim.Core.Engine
 @using FellowshipSim.Core.APL
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
 @using Microsoft.JSInterop
 @inject ISimEngine Engine
 @inject VisitorJobs Jobs
@@ -11,8 +13,10 @@
 @inject CharacterImport Characters
 @inject IAppViews Views
 @inject SimResultLibrary Results
+@inject ModifierValueLibrary ValueLibrary
 @inject SavedReports SavedReports
 @inject ProfileStore Profiles
+@inject CandidateLimits Limits
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -35,7 +39,7 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        <button type="button" class="run-button" disabled="@((State.Extra == SimExtra.Compare && State.CompareRows.Count == 0) || BuildHeroes.IsBuildOnly(State.Build.Hero))"
+        <button type="button" class="run-button" disabled="@NothingToRun"
                 data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
@@ -68,9 +72,14 @@
                         Threads (of @MaxThreads)
                         <input type="number" min="1" max="@MaxThreads" step="1" @bind:get="State.Threads" @bind:set="SetThreadsAsync" />
                     </label>
-                    <label class="field" data-tooltip="The first fight's seed; fight i has this seed + i. The fights' lengths and every roll of the dice depend on it">
+                    <label class="field" data-tooltip="@SeedInput.Tip">
                         Seed
-                        <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" @bind="State.FirstSeed" />
+                        <input class="seed" autocomplete="off" spellcheck="false" placeholder="@SeedInput.Placeholder"
+                               @bind:get="State.Seed?.ToString()" @bind:set="v => State.Seed = SeedInput.Read(v, State.Seed)" />
+                    </label>
+                    <label class="field" data-tooltip="The most Legendaries the build wears. One more takes off the first in slot order">
+                        Most Legendaries
+                        <input type="number" min="1" step="1" @bind="State.MaxLegendaries" />
                     </label>
                     <AdvancedFightFields State="State" />
                 </div>
@@ -248,9 +257,27 @@
             Capital(TargetsText()), CompareCard.Runs(State.CompareRows.Count), FightsText()),
         SimExtra.Finder => string.Format(CultureInfo.CurrentCulture, "{0} · {1} finder · {2} × {3} fights",
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
+        SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
+            Capital(TargetsText()), DropsText(), TotalText(RankingKind.Droptimizer)),
+        SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {TotalText(RankingKind.BestInBag)}",
+        SimExtra.Customizations => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.Customizations)} · at most {CustomizationCard.Rounds(State.MostRounds)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
     };
+
+    private string TotalText(RankingKind kind) => State.TotalOf(kind, Limits).Text(CultureInfo.CurrentCulture);
+
+    private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
+    {
+        SimExtra.Compare => State.CompareRows.Count == 0,
+        SimExtra.Droptimizer => State.LossLimitProblem != null || State.DropCandidateCount == 0,
+        SimExtra.BestInBag => State.LossLimitProblem != null || State.BagProblem != null,
+        SimExtra.Customizations => State.LossLimitProblem != null || State.CustomizationProblem != null,
+        _ => false,
+    };
+
+    private string DropsText() => !State.DropRun.DropsItsDungeonsItems ? State.DropRun.Title
+        : $"{State.DropRun.Title}, {(State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons")}";
 
     private int FinderRuns()
     {
@@ -300,6 +327,7 @@
             StateHasChanged();
             var build = await Characters.ReadAsync(picked.ReportCode, picked.Fight.Id, picked.Player, progress);
             build.LogSource = new FellowshipSim.Logs.ReportLink(picked.ReportCode, picked.Fight.Id, picked.Player.Id).Url;
+            BuildEditor.FillBagFromLog(build, []);
             State.ImportedBuildToSave = true;
             UseBuild(build);
             if (!picked.CurrentPatch)
@@ -381,6 +409,15 @@
                 case SimExtra.Finder:
                     StartFinder();
                     break;
+                case SimExtra.Droptimizer:
+                    StartDroptimizer();
+                    break;
+                case SimExtra.BestInBag:
+                    StartBestInBag();
+                    break;
+                case SimExtra.Customizations:
+                    StartCustomizations();
+                    break;
                 default:
                     Start();
                     break;
@@ -448,6 +485,62 @@
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
     }
 
+    private void StartDroptimizer()
+    {
+        var (run, dungeons) = (State.DropRun, State.PickedDungeons);
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        var (engine, focus, lossLimit, values) = (Engine, State.RankFocus, State.LossLimit, ValueLibrary.For(Jobs.Visitor));
+        EnqueueRanking(RankingKind.Droptimizer, $"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DropsText()}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void StartBestInBag()
+    {
+        var (engine, focus, lossLimit, picks, limit, values) = (Engine, State.RankFocus, State.LossLimit, State.BagPicks, Limits.For(State.RankFocus), ValueLibrary.For(Jobs.Visitor));
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking(RankingKind.BestInBag, $"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {TotalText(RankingKind.BestInBag)}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void StartCustomizations()
+    {
+        var (engine, focus, lossLimit, customizations, values) = (Engine, State.RankFocus, State.LossLimit, State.CustomizationOptions, ValueLibrary.For(Jobs.Visitor));
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking(RankingKind.Customizations, $"{RankingKinds.Title(RankingKind.Customizations)}: {State.Build.Name} ({State.Build.Hero}), {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void EnqueueRanking(RankingKind kind, string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
+    {
+        var (results, visitor) = (Results, Jobs.Visitor);
+        var reports = SavedReports.SavesSims ? SavedReports : null;
+        var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
+        {
+            var sim = SimProfile.Parse(profileText);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var (worn, ranking) = (await rank(sim, c, c.CancellationToken)).WithDetails(clock.Elapsed);
+            var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings).Format(), sim.Settings.TargetCount,
+                ranking.Result.Results[0].Result, DateTime.UtcNow, Settings: sim.Settings, Ranking: ranking);
+            await results.SaveAsync(visitor, saved, CancellationToken.None);
+            _ = reports?.SaveAsync(saved, CancellationToken.None);
+            return saved;
+        }, SimProfile.Parse(profileText).Profile, kind);
+        State.Status = MessageState.None;
+        Views.ShowJob(job);
+    }
+
     private void Enqueue(string title, IReadOnlyList<PlannedRun> runs)
     {
         var first = SimProfile.Parse(runs[0].ProfileText);
@@ -456,12 +549,14 @@
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
             var done = new List<SimRun>();
+            var seed = RunSeed.New();
             for (var i = 0; i < runs.Count; i++)
             {
                 var run = runs[i];
                 var progress = new RunProgress(c, i, runs.Count, run.Label);
                 var sim = SimProfile.Parse(run.ProfileText);
-                var result = await engine.SimulateAsync(sim.Profile, sim.Settings, progress, c.CancellationToken);
+                var settingsOfRun = sim.Settings with { Seeds = new FightSeeds(sim.Settings.Seed ?? seed, Build: i) };
+                var result = await engine.SimulateAsync(sim.Profile, settingsOfRun, progress, c.CancellationToken);
                 done.Add(new SimRun(run.Label, run.Detail, run.Hero, run.ListName, run.ListValue, run.ProfileText, result));
             }
             var settings = SimProfile.Parse(done[0].Profile).Settings;

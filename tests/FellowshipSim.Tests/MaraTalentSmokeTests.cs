@@ -74,7 +74,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnRemoved += (aura, now) => { if (aura.Id == ShadowWard.Buff.Id) ends.Add(now.TotalSeconds); };
 
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions+=/shadow_ward\nactions+=/backstab"))
-            .Run(SimTime.FromSeconds(100), 1, 1, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(100), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.True(gains.Count >= 2, $"Shadow Ward was gained {gains.Count} times");
         Assert.Equal(seconds + AuraContainer.ExpiryLagSeconds, ends[0] - gains[0], 2);
@@ -97,7 +97,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         };
 
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions+=/web_crack\nactions+=/backstab"))
-            .Run(SimTime.FromSeconds(60), 1, 1, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(60), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.True(casts.Count >= 2, $"Web Crack was cast {casts.Count} times");
         Assert.Equal(WebCrack.StunSeconds + AuraContainer.ExpiryLagSeconds, stunEnds[0] - casts[0], 2);
@@ -173,7 +173,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         };
 
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions+=/brooding_shadows\nactions+=/stalker_step\nactions+=/hemorrhaging_strike"))
-            .Run(SimTime.FromSeconds(60), 1, 1, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(60), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.True(casts.Count >= 3, $"Stalker Step was cast {casts.Count} times");
         Assert.True(stealthKept, "Stalker Step ended Stealth");
@@ -203,7 +203,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
             if (resource == Mara.Energy) gained[EnergyGained] = gained.GetValueOrDefault(EnergyGained) + (int)amount;
         };
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl))
-            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         return new(result, hero, gained);
     }
 }

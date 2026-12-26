@@ -17,12 +17,14 @@ public sealed class SimChunks
     private readonly MonteCarloSimulator _simulator;
     private readonly SimSettings _settings;
     private readonly FightOptions _fight;
+    private readonly FightSeeds _seeds;
 
     public SimChunks(SimcProfile profile, SimSettings settings)
     {
         CheckDungeon(settings);
         _simulator = NewSimulator(profile);
         _settings = settings;
+        _seeds = settings.Seeds ?? throw new ArgumentException("The settings of a run of chunks have its seeds.", nameof(settings));
         _fight = settings.FightFor(profile);
     }
 
@@ -34,16 +36,16 @@ public sealed class SimChunks
             : new SimProgress(completed, settings.Iterations);
 
     public MonteCarloChunk Run(int chunk, CancellationToken ct = default) =>
-        _simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds), _settings.Iterations, _settings.TargetCount,
-            _settings.FirstSeed, cancellationToken: ct, fight: _fight, targetError: _settings.TargetError);
+        _simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds), _settings.Iterations, _seeds,
+            _settings.TargetCount, cancellationToken: ct, fight: _fight, targetError: _settings.TargetError);
 
     public SimResult Combine(IReadOnlyList<MonteCarloChunk> chunks)
     {
         var duration = SimTime.FromSeconds(_settings.DurationSeconds);
-        var combined = MonteCarloSimulator.Combine(chunks, duration, _settings.Iterations, targetError: _settings.TargetError);
+        var combined = MonteCarloSimulator.Combine(chunks, duration, _settings.Iterations, _seeds, targetError: _settings.TargetError);
         var result = SimResult.From(combined);
         if (combined.TypicalFight is not { } typical) return result;
-        var rolled = _simulator.RollFight(typical, duration, _settings.TargetCount, _settings.FirstSeed, _fight);
+        var rolled = _simulator.RollFight(typical, duration, _seeds, _settings.TargetCount, _fight);
         return result with { Casts = rolled.Casts, Hits = rolled.Hits, HitsTaken = rolled.HitsTaken, Heals = rolled.Heals, DeathEvents = rolled.Deaths };
     }
 

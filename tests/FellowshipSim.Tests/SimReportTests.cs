@@ -14,7 +14,7 @@ public class SimReportTests
     private static MonteCarloResult Run(int targets = 1, bool rollTypicalFight = false) =>
         new MonteCarloSimulator(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, CritRating = 400 },
                 AplParser.ParseScript("actions=bursting_ice\nactions+=/frost_bolt"))
-            .Run(SimTime.FromSeconds(Seconds), Fights, targets, degreeOfParallelism: 2, rollTypicalFight: rollTypicalFight);
+            .Run(SimTime.FromSeconds(Seconds), Fights, targets, degreeOfParallelism: 2, rollTypicalFight: rollTypicalFight, seeds: FightSeeds.Of(1));
 
     [Fact]
     public void The_Timeline_Ends_At_The_Mean_Damage_Inside_Its_Band()
@@ -79,7 +79,7 @@ public class SimReportTests
     {
         var result = new MonteCarloSimulator(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, CritRating = 400 },
                 AplParser.ParseScript("actions=bursting_ice\nactions+=/frost_bolt"))
-            .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: 40));
+            .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: 40), seeds: FightSeeds.Of(1));
         var spirit = result.Spirit!;
         Assert.Equal(100, spirit.Max);
         Assert.Equal(Seconds, spirit.Mean.Count);

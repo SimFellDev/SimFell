@@ -1,0 +1,140 @@
+.focus {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.focus legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--accent);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.choice.on .mark {
+  border: 4px solid var(--accent);
+}
+
+.choice.on {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texts strong {
+  font-size: 14px;
+}
+
+.choice.on strong {
+  color: var(--heading);
+}
+
+.hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.limit {
+  display: grid;
+  grid-template-columns: max-content 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+
+.limit .field {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.limit input {
+  width: 100%;
+  min-width: 0;
+}
+
+.limit input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.limit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.limit-text .field-error {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .limit {
+    grid-template-columns: minmax(0, 1fr) 110px;
+  }
+
+  .limit input {
+    min-height: 44px;
+  }
+
+  .limit-text {
+    grid-column: 1 / -1;
+  }
+
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choice {
+    min-height: 44px;
+  }
+}

@@ -36,6 +36,15 @@ public static class CodexTooltips
         CodexTooltip.Of(item.Id, new ItemTooltipRequest { Hero = hero, ItemLevel = item.ItemLevel, Upgrades = Math.Clamp(tempers, 0, item.MaxTempers) },
             CodexTooltipJson.Default.ItemTooltipRequest);
 
+    public static CodexTooltip Item(string hero, GearItem item, BagItem held) =>
+        CodexTooltip.Of(item.Id, new ItemTooltipRequest
+        {
+            Hero = hero,
+            ItemLevel = held.ItemLevel,
+            Upgrades = held.Tempers,
+            Rarity = held.Rarity == item.Rarity ? null : held.Rarity.ToString(),
+        }, CodexTooltipJson.Default.ItemTooltipRequest);
+
     public static IReadOnlyDictionary<string, StatRolls> Stats(BuildEditor editor)
     {
         var stats = new Dictionary<string, StatRolls>

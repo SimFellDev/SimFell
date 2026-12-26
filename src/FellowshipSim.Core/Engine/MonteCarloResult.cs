@@ -2,6 +2,7 @@ namespace FellowshipSim.Core.Engine;
 
 public class MonteCarloResult
 {
+    public FightSeeds Seeds { get; init; }
     public double MeanDps { get; init; }
     public double MinDps { get; init; }
     public double MaxDps { get; init; }
@@ -52,6 +53,8 @@ public class MonteCarloResult
     public double? ExternalHealingRequiredStandardDeviation { get; init; }
     public double? ExternalHealingRequiredShareStandardDeviation { get; init; }
     public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
+
+    public HealingDeficitReport? HealingDeficit { get; init; }
 
     public HeroSeries? HeroSeries { get; init; }
 

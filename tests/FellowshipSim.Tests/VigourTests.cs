@@ -203,7 +203,7 @@ public class VigourTests
             hero.OnDamageDealt += (in DamageContext hit) => scales.Add(DawnbreakerOrb.DamageScale(hit.Target!));
             return hero;
         }, FellowshipSim.Core.APL.AplParser.ParseScript("actions+=/dawnbreaker_orb")).Run(SimTime.FromSeconds(60), iterations: 20, degreeOfParallelism: 1,
-            fight: new FightOptions(Dungeon: dungeon));
+            fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1));
         Assert.NotEmpty(scales);
         Assert.All(scales, s => Assert.Equal(expected, s, 4));
     }

@@ -110,9 +110,9 @@ public class PartyCompositionTests
         var build = profile.Profile.Build;
         double Dps(PartyComposition? others)
         {
-            var settings = new SimSettings(Iterations: 20, DurationSeconds: 120, Composition: others, HealthFollowsTime: false);
+            var settings = new SimSettings(Iterations: 20, DurationSeconds: 120, Composition: others, HealthFollowsTime: false, Seed: 1);
             var sim = new MonteCarloSimulator(() => HeroImporter.Import(build), AplParser.ParseScript(actions));
-            return sim.Run(SimTime.FromSeconds(120), 20, 1, 1, 1, fight: settings.FightFor(profile.Profile with { ActionList = actions })).MeanDps;
+            return sim.Run(SimTime.FromSeconds(120), 20, 1, FightSeeds.Of(1), 1, fight: settings.FightFor(profile.Profile with { ActionList = actions })).MeanDps;
         }
         var ratio = Dps(new PartyComposition(1, 2, 0)) / Dps(null);
         Assert.InRange(ratio, 1.13, 1.17);

@@ -6,6 +6,7 @@ using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -54,7 +55,7 @@ public class SimEngineContractTests
     [Fact]
     public async Task A_Sim_With_No_Incoming_Hit_Has_No_Damage_Taken_Healing_Or_Deaths()
     {
-        var result = await _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(Iterations: 5, DurationSeconds: 30, DegreeOfParallelism: 1));
+        var result = await _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(Iterations: 5, DurationSeconds: 30, DegreeOfParallelism: 1, Seed: 1));
         AssertNewMembersNull(result);
     }
 
@@ -63,7 +64,7 @@ public class SimEngineContractTests
     {
         var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
         var result = SimResult.From(IncomingFights.Simulator(IncomingFights.Rolled, scripted: false)
-            .Run(SimTime.FromSeconds(60), 4, degreeOfParallelism: 1, fight: options, rollTypicalFight: true));
+            .Run(SimTime.FromSeconds(60), 4, degreeOfParallelism: 1, fight: options, rollTypicalFight: true, seeds: FightSeeds.Of(1)));
 
         Assert.NotNull(result.MeanDtps);
         Assert.NotNull(result.MeanUnmitigatedDtps);
@@ -125,7 +126,7 @@ public class SimEngineContractTests
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
-        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1, Seed: 1)).Format()
             + "incoming_damage=true\n");
         var request = new SimRequest(profile.Profile, profile.Settings);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
@@ -146,7 +147,7 @@ public class SimEngineContractTests
     public async Task A_Dungeon_Sim_Request_From_Json_Has_The_Result_Of_The_Request()
     {
         var settings = new SimSettings(Iterations: 10, DurationSeconds: DefaultDungeons.Default.TimeLimitSeconds, DegreeOfParallelism: 1,
-            Dungeon: DefaultDungeons.Default);
+            Dungeon: DefaultDungeons.Default, Seed: 1);
         var sent = JsonSerializer.Deserialize<SimSettings>(JsonSerializer.Serialize(settings, Web), Web)!;
 
         Assert.Equal(settings.Dungeon!.Format(), sent.Dungeon!.Format());
@@ -166,7 +167,7 @@ public class SimEngineContractTests
     public async Task A_Profile_With_Three_Party_Member_Lines_Round_Trips_Through_Json()
     {
         const string party = "party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900\nparty_member=Sam,role=healer\nparty_member=Ada,hero=Rime,armor=0\n";
-        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1, Seed: 1)).Format() + party);
         var request = new SimRequest(profile.Profile, profile.Settings);
 
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
@@ -182,7 +183,7 @@ public class SimEngineContractTests
     public void A_Tank_Members_Damage_Taken_Key_Round_Trips_Through_Json()
     {
         const string party = "party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3\nparty_member=Ada\nparty_member=Bo\n";
-        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1, Seed: 1)).Format() + party);
         var request = new SimRequest(profile.Profile, profile.Settings);
 
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
@@ -201,7 +202,7 @@ public class SimEngineContractTests
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
-        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1, Seed: 1)).Format()
             + "incoming_damage=true\ndeaths=false\nenemy_difficulty=35\ndamage_spread=0.1\ndamage_scale=1.5\n"
             + "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=150,interval=1.5,spread=1.2,interval_sigma=1.4\n"
             + "incoming_hit=rot,target=random,count=2,school=magic,preset=EnemyMagicalOT,amount=40,interval=8,first=2,burst=2,burst_gap=0.5,period=1,duration=4,phase=boss,spread=0,interval_spread=0.1\n");
@@ -226,7 +227,7 @@ public class SimEngineContractTests
     public async Task An_Imported_Profile_Reads_Back_From_Its_Json()
     {
         var character = SimcProfile.Parse(Profile);
-        var settings = new SimSettings(5, 60);
+        var settings = new SimSettings(5, 60, Seed: 1);
         var request = new SimRequest(character, settings);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
@@ -250,21 +251,37 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Ranking_Request_Its_Result_And_Its_Stream_Round_Trip_Through_Json()
+    {
+        var request = RankingFixture.Request("Helena", candidates: 3);
+        AssertRoundTrip(request);
+        AssertRoundTrip(request, SimChunks.Json);
+        var sent = JsonSerializer.Deserialize<RankRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+        var result = await _engine.RankAsync(sent);
+        Assert.Equal(JsonSerializer.Serialize(await _engine.RankAsync(request), Web), JsonSerializer.Serialize(result, Web));
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new RankStreamLine(Result: result), SimStreamLine.Json);
+        AssertRoundTrip(new RankStreamLine(Progress: new RankProgress(1, 3, 100, 2000)), SimStreamLine.Json);
+        AssertRoundTrip(new RankStreamLine(Error: "Candidate 3"), SimStreamLine.Json);
+    }
+
+    [Fact]
     public async Task A_Dungeon_With_A_Pull_Of_No_Hit_Points_Is_Refused()
     {
         var dungeon = new DungeonProfile("Broken", 600, [new DungeonPull("1", [new EnemyGroup(1, "Boss", HitPoints: 0, Boss: true)], 30)]);
-        await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(1, 10, Dungeon: dungeon)));
+        await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(1, 10, Dungeon: dungeon, Seed: 1)));
     }
 
     [Fact]
     public async Task A_Sims_Typical_Fight_Is_Traced_Again_From_Its_Seed()
     {
         var profile = SimcProfile.Parse(Profile);
-        var settings = new SimSettings(Iterations: 40, DurationSeconds: 90, TargetCount: 8, DegreeOfParallelism: 2, LengthVariance: 0.2);
+        var settings = new SimSettings(Iterations: 40, DurationSeconds: 90, TargetCount: 8, DegreeOfParallelism: 2, LengthVariance: 0.2, Seed: 1);
         var result = await _engine.SimulateAsync(profile, settings);
         var typical = result.TypicalFight!.Value;
 
-        var trace = await _engine.TraceFightAsync(profile, settings with { Iterations = 1, FirstSeed = settings.FirstSeed + typical });
+        var trace = await _engine.TraceFightAsync(profile, settings with { Iterations = 1, Seeds = result.Seeds!.Value with { FirstFight = typical } });
         Assert.Equal(result.Casts, trace.Casts);
     }
 
@@ -278,7 +295,7 @@ public class SimEngineContractTests
             30, Final: true)]);
         var profile = new SimcProfile(build, "actions=switch_target,target_if=target.is_boss\nactions+=/attack\n");
 
-        var trace = await _engine.TraceFightAsync(profile, new SimSettings(Iterations: 1, DurationSeconds: dungeon.TimeLimitSeconds, Dungeon: dungeon));
+        var trace = await _engine.TraceFightAsync(profile, new SimSettings(Iterations: 1, DurationSeconds: dungeon.TimeLimitSeconds, Dungeon: dungeon, Seed: 1));
         Assert.Contains(trace.Decisions.SelectMany(d => d.Steps), s => s.Outcome == AplStepOutcome.TargetSwitched && s.Target == "Boss");
         Assert.Contains(trace.Decisions.SelectMany(d => d.Steps), s => s.Outcome == AplStepOutcome.TargetKept);
         AssertRoundTrip(trace, SimChunks.Json);
@@ -293,7 +310,7 @@ public class SimEngineContractTests
         using var cancel = new CancellationTokenSource();
         var progress = new Collected(cancel.Cancel);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(100_000, 60, DegreeOfParallelism: 2), progress, cancel.Token));
+            _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(100_000, 60, DegreeOfParallelism: 2, Seed: 1), progress, cancel.Token));
     }
 
     private static void AssertRoundTrip<T>(T value, JsonSerializerOptions? options = null)

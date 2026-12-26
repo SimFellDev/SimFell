@@ -1,0 +1,28 @@
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 36px;
+  margin-top: 14px;
+}
+
+.count strong {
+  color: var(--heading);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  display: flex;
+  flex-basis: 100%;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100ch;
+  margin: 0;
+  font-size: 13px;
+}
+
+.line ::deep .icon {
+  margin-top: 2px;
+}

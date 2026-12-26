@@ -96,7 +96,7 @@ public class SimJobQueueTests
         var queue = new SimJobQueue(new SimJobQueueOptions { ThreadBudget = 2 });
         var profile = FellowshipSim.Core.Import.SimcProfile.Parse("rime=\"x\"\nprimary_stat=300\nactions+=/frost_bolt\n");
         var job = queue.Enqueue("a", SimJobKind.Sim, "sim", c => new LocalSimEngine().SimulateAsync(profile,
-            new SimSettings(1_000_000, 60, DegreeOfParallelism: c.DegreeOfParallelism), c, c.CancellationToken));
+            new SimSettings(1_000_000, 60, DegreeOfParallelism: c.DegreeOfParallelism, Seed: 1), c, c.CancellationToken));
         await Until(queue, job, j => j.Progress > 0);
         queue.Cancel("a", job.Id);
         await Until(queue, job, j => j.IsFinished);

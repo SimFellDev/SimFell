@@ -34,7 +34,7 @@ public class ExternalHealingTests
                 ctx.ScheduleAt(SimTime.FromSeconds(at), c =>
                     read.Add(new Probe(c.CurrentTime.TotalSeconds, c.HeroMember.Health.Current, c.HeroMember.Health.IsDead)));
             }
-        }).Run(Duration, iterations: 1, degreeOfParallelism: 1, fight: TankFights.Options(deaths), rollTypicalFight: true);
+        }).Run(Duration, iterations: 1, degreeOfParallelism: 1, fight: TankFights.Options(deaths), rollTypicalFight: true, seeds: FightSeeds.Of(1));
         return new FightRun(result, read);
     }
 
@@ -314,11 +314,13 @@ public class ExternalHealingTests
     {
         var incoming = new FightOptions { IncomingDamage = true, Pattern = TankFights.NoHits };
         var healer = new MonteCarloSimulator(() => HeroImporter.Import(new CharacterBuild { Hero = "Vigour" }), AplParser.ParseScript(""))
-            .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming);
+            .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming, seeds: FightSeeds.Of(1));
         var dps = IncomingFights.Simulator((ctx, _, _) => IncomingFights.Hit(ctx, ctx.HeroMember, 11, "Strike", 1000))
-            .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming);
+            .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming, seeds: FightSeeds.Of(1));
         Assert.Equal(Role.Healer, GameHeroData.ByName("Vigour")!.Role);
         Assert.NotNull(dps.MeanDtps);
+        Assert.Null(dps.HealingDeficit);
+        Assert.Equal(0, healer.HealingDeficit!.PerSecond);
         foreach (var result in new[] { healer, dps })
         {
             Assert.Null(result.MeanExternalHealingRequired);
@@ -333,7 +335,7 @@ public class ExternalHealingTests
     public void The_Standard_Deviation_Is_Over_The_Fights()
     {
         var result = TankFights.Simulator(Max, TankFights.Rolled(Max), scripted: false)
-            .Run(Duration, iterations: 20, degreeOfParallelism: 1, fight: TankFights.Options());
+            .Run(Duration, iterations: 20, degreeOfParallelism: 1, fight: TankFights.Options(), seeds: FightSeeds.Of(1));
         Assert.True(result.MeanExternalHealingRequired > 0);
         Assert.True(result.ExternalHealingRequiredStandardDeviation > 0);
         Assert.True(result.ExternalHealingRequiredShareStandardDeviation > 0);
@@ -362,7 +364,7 @@ public class ExternalHealingTests
         var result = TankFights.Simulator(Max, (ctx, _, _) =>
         {
             for (var i = 1; i < 10; i++) At(ctx, i, c => IncomingFights.Hit(c, c.HeroMember, 11, "Strike", 1000 * c.Outcomes.RollIncomingSpread(0.2, c)));
-        }, scripted: false).Run(Duration, iterations: 10_000, degreeOfParallelism: 4, fight: TankFights.Options(), targetError: 1);
+        }, scripted: false).Run(Duration, iterations: 10_000, degreeOfParallelism: 4, fight: TankFights.Options(), targetError: 1, seeds: FightSeeds.Of(1));
         var sim = SimResult.From(result);
 
         Assert.Equal(0, result.MeanExternalHealingRequired);
@@ -396,7 +398,7 @@ public class ExternalHealingTests
         Assert.Contains("Death-prevention healing 5,000.0", lines);
         Assert.Contains("EHRPS 7,500.0", lines);
         Assert.DoesNotContain(lines, l => l.StartsWith("External healing interval"));
-        var dps = Cli.TextSummary.Format(SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
+        var dps = Cli.TextSummary.Format(SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1))));
         Assert.DoesNotContain("External healing", dps);
     }
 }

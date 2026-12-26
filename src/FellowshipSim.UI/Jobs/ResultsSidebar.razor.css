@@ -251,6 +251,10 @@ h3 {
     white-space: nowrap;
   }
 
+  .item-meta.values > span {
+    white-space: normal;
+  }
+
   .backdrop {
     background: rgb(0 0 0 / 0.72);
   }

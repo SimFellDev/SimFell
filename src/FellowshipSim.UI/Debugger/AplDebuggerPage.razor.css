@@ -33,6 +33,7 @@
 
 .seed {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
 }
@@ -46,7 +47,8 @@
 }
 
 .seed input {
-  width: 130px;
+  width: 320px;
+  max-width: 100%;
   height: 36px;
   font-size: 14px;
 }

@@ -5,7 +5,7 @@ public partial class TheGryphon : ProtectiveEnchant
     public const int EffectId = 2851;
 
     public static readonly AuraDef Buff = AuraDef.Effect(ProtectiveEnchantName, EffectId,
-        modifiers: StatModifier.Add(StatType.MagicDamageReduction, Constants.PerkPassiveIncreasedIncomingMagicDamageAdditionalReduction));
+        modifiers: StatModifier.Add(StatType.MagicDamageReduction, Constants.AdditionalReduction));
 
     public override int Id => ProtectiveEnchantId;
     public override string Name => ProtectiveEnchantName;

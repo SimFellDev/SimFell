@@ -25,7 +25,7 @@ public class MonteCarloBenchmarks
     {
         _actions = Fight.Actions();
         _parallel = new MonteCarloSimulator(Fight.NewHero, _actions);
-        _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads);
+        _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads, seeds: Fight.Seeds);
     }
 
     [IterationSetup]
@@ -37,7 +37,7 @@ public class MonteCarloBenchmarks
     [Benchmark]
     [InvocationCount(1)]
     public double MonteCarloFight() =>
-        _simulators[0].Run(Fight.Duration, iterations: 1, targetCount: Targets, degreeOfParallelism: 1).TotalMeanDamage;
+        _simulators[0].Run(Fight.Duration, iterations: 1, targetCount: Targets, degreeOfParallelism: 1, seeds: Fight.Seeds).TotalMeanDamage;
 
     [Benchmark(OperationsPerInvoke = Fights)]
     [InvocationCount(1)]
@@ -46,7 +46,7 @@ public class MonteCarloBenchmarks
         var damage = 0.0;
         foreach (var simulator in _simulators)
         {
-            damage += simulator.Run(Fight.Duration, iterations: 1, targetCount: Targets, degreeOfParallelism: 1).TotalMeanDamage;
+            damage += simulator.Run(Fight.Duration, iterations: 1, targetCount: Targets, degreeOfParallelism: 1, seeds: Fight.Seeds).TotalMeanDamage;
         }
         return damage;
     }
@@ -54,12 +54,12 @@ public class MonteCarloBenchmarks
     [Benchmark(OperationsPerInvoke = Fights)]
     [InvocationCount(1)]
     public double TenFightsOneHero() =>
-        _simulators[0].Run(Fight.Duration, iterations: Fights, targetCount: Targets, degreeOfParallelism: 1).TotalMeanDamage;
+        _simulators[0].Run(Fight.Duration, iterations: Fights, targetCount: Targets, degreeOfParallelism: 1, seeds: Fight.Seeds).TotalMeanDamage;
 
     [Benchmark(OperationsPerInvoke = ParallelFights)]
     [InvocationCount(1)]
     public double EightyFightsEightThreads() =>
-        _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads).TotalMeanDamage;
+        _parallel.Run(Fight.Duration, ParallelFights, Targets, degreeOfParallelism: Threads, seeds: Fight.Seeds).TotalMeanDamage;
 }
 
 [MemoryDiagnoser]
@@ -77,7 +77,7 @@ public class IdleMonteCarloBenchmarks
     [Benchmark(OperationsPerInvoke = Fights)]
     [InvocationCount(1)]
     public double TenFightsOneHero() =>
-        _simulator.Run(Fight.Duration, iterations: Fights, targetCount: Targets, degreeOfParallelism: 1).TotalMeanDamage;
+        _simulator.Run(Fight.Duration, iterations: Fights, targetCount: Targets, degreeOfParallelism: 1, seeds: Fight.Seeds).TotalMeanDamage;
 }
 
 [MemoryDiagnoser]
@@ -105,9 +105,9 @@ public class FreeDiceBenchmarks
     }
 
     [Benchmark]
-    public double FreeDiceRun() => Run(_script, seed: 1);
+    public double FreeDiceRun() => Run(_script, Fight.Seeds[0]);
 
-    public static double Run(ReplayScript script, int seed)
+    public static double Run(ReplayScript script, FightSeed seed)
     {
         var hero = ReplayDriver.CreateHero(script);
         var options = new ReplayOptions { FreeDiceSeed = seed, StopOnFirstFailure = false, ForceCasts = true };

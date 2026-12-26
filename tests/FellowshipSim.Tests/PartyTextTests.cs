@@ -32,7 +32,7 @@ public class PartyTextTests(ITestOutputHelper output)
     private static SimcProfile Character(string hero = "Rime") => new(BuildEditor.NewBuild(hero), "actions=frost_bolt\n");
 
     private static SimProfile Profile(string party, string hero = "Rime") =>
-        SimProfile.Parse(new SimProfile(Character(hero), new SimSettings(10, 60)).Format() + "\n" + party + "\n");
+        SimProfile.Parse(new SimProfile(Character(hero), new SimSettings(10, 60, Seed: 1)).Format() + "\n" + party + "\n");
 
     [Fact]
     public void The_Lines_Text_Round_Trips()
@@ -190,7 +190,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Tank_Hero_Is_A_Healer_And_Two_Dps_Heroes()
     {
-        var settings = new SimSettings(10, 60, IncomingDamage: true);
+        var settings = new SimSettings(10, 60, IncomingDamage: true, Seed: 1);
 
         var members = settings.PartyFor(Role.Tank, "Xavian");
 
@@ -205,7 +205,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Healer_Hero_Is_A_Tank_And_Two_Dps_Heroes()
     {
-        var members = new SimSettings(10, 60, IncomingDamage: true).PartyFor(Role.Healer, "Aeona");
+        var members = new SimSettings(10, 60, IncomingDamage: true, Seed: 1).PartyFor(Role.Healer, "Aeona");
 
         Assert.Equal(
         [
@@ -218,7 +218,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Standard_Party_Of_A_Dps_Hero_Is_A_Tank_A_Healer_And_A_Dps_Hero()
     {
-        var settings = new SimSettings(10, 60, IncomingDamage: true);
+        var settings = new SimSettings(10, 60, IncomingDamage: true, Seed: 1);
 
         Assert.Equal(["Helena", "Vigour", "Elarion"], settings.PartyFor(Role.Dps, "Rime").Select(m => m.Name));
         Assert.Equal(["Helena", "Vigour", "Mara"], settings.PartyFor(Role.Dps, "Elarion").Select(m => m.Name));
@@ -245,7 +245,7 @@ public class PartyTextTests(ITestOutputHelper output)
         var profile = Character("Helena");
         var hero = HeroImporter.Import(profile.Build);
 
-        var party = new SimSettings(10, 60, IncomingDamage: true).FightFor(profile).Party;
+        var party = new SimSettings(10, 60, IncomingDamage: true, Seed: 1).FightFor(profile).Party;
 
         Assert.Equal([Role.Healer, Role.Dps, Role.Dps], party.Select(m => m.Role));
         Assert.Equal(["Vigour", "Elarion", "Mara"], party.Select(m => m.Hero));
@@ -393,7 +393,7 @@ public class PartyTextTests(ITestOutputHelper output)
         }
         var raw = File.ReadAllBytes(path);
 
-        var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300), raw, playerId: 1);
+        var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300, Seed: 1), raw, playerId: 1);
         var read = SimProfile.Parse(imported.Format());
 
         Assert.Equal(3, read.Settings.Party!.Count);

@@ -17,6 +17,8 @@ public sealed class DeferredFate
 
     public static readonly AuraDef Aura = AuraDef.Effect("Aura of Deferred Fate", AuraEffectId);
 
+    private static readonly DeathCause StaggerCause = new(TallyName.Of(Aura.Name), StaggerLogId);
+
     public Func<PartyMember, SimTime, double?> ShareOverride { get; set; } = (_, _) => null;
 
     public event Action<SimulationContext, PartyMember, double>? Staggered;
@@ -123,7 +125,7 @@ public sealed class DeferredFate
         if (amount > 0)
         {
             Ticked?.Invoke(ctx, member, amount);
-            member.TakeSelfDamage(amount, ctx);
+            member.TakeSelfDamage(amount, StaggerCause, ctx);
         }
         if (pool.Parts.Count == 0)
         {

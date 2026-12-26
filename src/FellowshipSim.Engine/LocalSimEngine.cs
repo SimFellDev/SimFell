@@ -2,6 +2,7 @@ using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Engine.Services;
 using Superpower;
@@ -84,9 +85,10 @@ public sealed class LocalSimEngine : ISimEngine
         {
             SimChunks.CheckDungeon(settings);
             var simulator = SimChunks.NewSimulator(profile);
+            var seeds = settings.Seeded().Seeds;
             object? error = null;
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
-                settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,
+                seeds, settings.DegreeOfParallelism, rollTypicalFight: true,
                 progress: progress == null ? null : completed => progress.Report(SimChunks.Progress(settings, completed, (double?)error)),
                 cancellationToken: ct, fight: settings.FightFor(profile), targetError: settings.TargetError,
                 merged: progress == null || settings.TargetError <= 0 ? null : moments => error = moments.MarginPercent);
@@ -94,11 +96,21 @@ public sealed class LocalSimEngine : ISimEngine
             return SimResult.From(result);
         }, ct);
 
+    public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
+    {
+        request = request with { Settings = request.Settings.Seeded() };
+        var run = new RankRun(request);
+        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        await run.RunStagesAsync(request.Settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism,
+            (_, batch, stop) => Task.Run(() => sims.Run(batch, stop), stop), progress, ct);
+        return await run.FinishAsync((profile, settings, fights) => SimulateAsync(profile, settings, fights, ct), progress);
+    }
+
     public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) =>
         Task.Run(() =>
         {
             SimChunks.CheckDungeon(settings);
-            return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
-                settings.FirstSeed, settings.FightFor(profile));
+            return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds),
+                settings.Seeded().Seeds!.Value, settings.TargetCount, settings.FightFor(profile));
         }, ct);
 }

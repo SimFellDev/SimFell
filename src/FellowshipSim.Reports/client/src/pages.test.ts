@@ -15,7 +15,7 @@ const report = () => document.getElementById('report')!
 const buttonNamed = (text: string) => [...report().querySelectorAll('button')].find((b) => b.textContent!.includes(text))!
 
 beforeEach(() => {
-  document.body.innerHTML = '<div id="overview"></div><div id="report" hidden></div>'
+  document.body.innerHTML = '<div id="overview" data-back="Back to all profiles"></div><div id="report" hidden></div>'
   for (const key of ['hr_rime', 'a <b>']) {
     const script = document.createElement('script')
     script.type = 'application/json'
@@ -36,6 +36,7 @@ test('the address of a profile has its sim report, and the address without one h
   expect(document.getElementById('overview')!.hidden).toBe(true)
   expect(report().querySelector('h1')!.textContent).toBe('hr_rime')
   expect(document.title).toContain('hr_rime')
+  expect(report().querySelector('.back')!.textContent).toContain('Back to all profiles')
   await go('#a%20%3Cb%3E')
   expect(report().querySelector('h1')!.textContent).toBe('a <b>')
   await go('')

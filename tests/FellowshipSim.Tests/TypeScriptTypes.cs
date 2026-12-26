@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests;
 
@@ -22,7 +23,7 @@ internal static class TypeScriptTypes
             text.Append("export interface ").Append(type.Name).Append(" {\n");
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                if (property.GetCustomAttribute<JsonIgnoreAttribute>() != null) continue;
+                if (property.GetCustomAttribute<JsonIgnoreAttribute>() != null || property.GetIndexParameters().Length > 0) continue;
                 var optional = Nullability.Create(property).ReadState == NullabilityState.Nullable;
                 text.Append("  ").Append(JsonNamingPolicy.CamelCase.ConvertName(property.Name)).Append(optional ? "?: " : ": ")
                     .Append(NameOf(property.PropertyType, waiting)).Append('\n');
@@ -35,7 +36,7 @@ internal static class TypeScriptTypes
     private static string NameOf(Type type, Queue<Type> waiting)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
-        if (type == typeof(string)) return "string";
+        if (type == typeof(string) || type == typeof(RunSeed)) return "string";
         if (type == typeof(bool)) return "boolean";
         if (type == typeof(double) || type == typeof(int)) return "number";
         if (type.IsEnum) return string.Join(" | ", Enum.GetNames(type).Select(n => $"'{n}'"));

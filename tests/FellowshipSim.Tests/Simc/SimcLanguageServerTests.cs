@@ -257,6 +257,7 @@ public class SimcLanguageServerTests
     [InlineData("weapon")]
     [InlineData("relic1")]
     [InlineData("legendary")]
+    [InlineData("bag")]
     public void A_Gear_Line_Picks_An_Item_That_Reads(string key)
     {
         var text = $"{Hero}{key}=|";
@@ -268,6 +269,15 @@ public class SimcLanguageServerTests
     public void A_Gear_Line_Has_Its_Options_After_A_Comma()
     {
         Assert.Equal(["id", "tempers"], Items(Hero + "ring1=x,|"));
+    }
+
+    [Fact]
+    public void A_Bag_Line_Has_The_Heros_Items_And_Its_Options_And_Its_Key_Repeats()
+    {
+        Assert.Contains("bag", Items(Hero + "bag=bonebleached_headwrap,id=5885,tempers=8\nba|"));
+        Assert.Equal("bonebleached_headwrap,id=5885,tempers=0", Pick(Hero + "bag=bonebl|", "bonebleached_headwrap").Written);
+        Assert.Contains("ashas_chronoshift_spire", Items(Hero + "bag=ashas|"));
+        Assert.Equal(["id", "tempers"], Items(Hero + "bag=x,|"));
     }
 
     [Fact]

@@ -1,0 +1,162 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.body.off {
+  opacity: 0.45;
+}
+
+.hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.empty,
+.items-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.empty {
+  gap: 8px 14px;
+  font-size: 14px;
+}
+
+.label {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kind {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+}
+
+.kind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.kind-head.pair .lock {
+  flex-basis: 100%;
+}
+
+.kind-name {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lock,
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.lock {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lock input,
+.option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.option {
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.option.on {
+  color: var(--text);
+}
+
+.kind.locked .option {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.item-icon {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.item-icon.legendary {
+  border-color: var(--legendary);
+}
+
+.option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option.on .legendary-name {
+  color: var(--legendary);
+}
+
+.equipped {
+  flex: none;
+  margin-left: auto;
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--heading);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+@media (max-width: 600px) {
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .option,
+  .lock {
+    min-height: 40px;
+  }
+
+  .small {
+    min-height: 40px;
+  }
+}

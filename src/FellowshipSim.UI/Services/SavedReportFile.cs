@@ -13,7 +13,17 @@ public sealed record SavedReportFile(int Schema, string EngineVersion, SavedSimS
         var summary = SavedSimSummary.Of(sim);
         var title = summary.Title.Length > SavedReportLimits.MaxTitleLength ? summary.Title[..SavedReportLimits.MaxTitleLength] : summary.Title;
         return new SavedReportFile(CurrentSchema, engineVersion, summary with { Title = title },
-            sim.Runs is { Count: > 0 } ? sim with { Result = null! } : sim);
+            sim.Ranking != null || sim.Runs is { Count: > 0 } ? sim with { Result = null! } : sim);
+    }
+
+    public static byte[] GzipWithinLimit(SavedSim sim, string engineVersion, int maxBytes = SavedReportLimits.MaxReportBytes)
+    {
+        var bytes = Of(sim, engineVersion).ToGzip();
+        for (var full = (sim.Ranking?.Result.Results.Count ?? 0) - 1; full > 0 && bytes.Length > maxBytes; full--)
+        {
+            bytes = Of(sim with { Ranking = sim.Ranking!.WithFullResults(full - 1) }, engineVersion).ToGzip();
+        }
+        return bytes;
     }
 
     public byte[] ToGzip()
@@ -28,7 +38,7 @@ public sealed record SavedReportFile(int Schema, string EngineVersion, SavedSimS
         try
         {
             if (JsonSerializer.Deserialize<SavedReportFile>(json, JsonSerializerOptions.Web) is not { Schema: CurrentSchema, Sim: { } sim }) return null;
-            var result = sim.Result ?? sim.Runs?.FirstOrDefault()?.Result;
+            var result = sim.Result ?? sim.Runs?.FirstOrDefault()?.Result ?? sim.Ranking?.Result.Results.FirstOrDefault()?.Result;
             return result == null ? null : sim with { Result = result };
         }
         catch (JsonException)

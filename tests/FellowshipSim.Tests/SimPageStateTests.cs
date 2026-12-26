@@ -59,7 +59,7 @@ public class SimPageStateTests
         {
             Iterations = 321,
             Threads = 1,
-            FirstSeed = 9,
+            Seed = 9,
             DurationSeconds = 123,
             TrainingDummies = 4,
             VaryLength = true,

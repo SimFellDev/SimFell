@@ -90,11 +90,11 @@ public sealed class PartyMember
 
     public event Action<PartyMember, double, double, SimulationContext>? SelfDamageTaken;
 
-    internal void TakeSelfDamage(double amount, SimulationContext ctx)
+    internal void TakeSelfDamage(double amount, DeathCause cause, SimulationContext ctx)
     {
         var absorbed = TakeByAbsorbs(amount, ctx);
         var lost = Math.Max(0.0, amount - absorbed);
-        Health.Lose(lost, ctx);
+        Health.Lose(lost, ctx, cause);
         SelfDamageTaken?.Invoke(this, lost, absorbed, ctx);
     }
 

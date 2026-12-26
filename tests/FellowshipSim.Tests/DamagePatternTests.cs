@@ -80,7 +80,7 @@ public class DamagePatternTests(ITestOutputHelper output)
             hero.Stats.Stamina = 500;
             hero.Stats.Armor = 700;
             var ctx = new SimulationContext(hero) { Deaths = false };
-            ctx.SeedRolls(fight);
+            ctx.SeedRolls(FightSeeds.Of(fight)[0]);
             hero.ResetForIteration();
             hero.BeginFight(ctx);
             ctx.MakeParty(party);
@@ -306,7 +306,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var share = DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion"));
         var party = new PartyMemberSpec[] { new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: share) };
         var taken = Fights(Of(Kind("physical", IncomingHitTarget.NotTank, preset: "EnemyPhysicalArea", school: DamageSchool.Physical),
-            Kind("magic", IncomingHitTarget.NotTank)), 1, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
+            Kind("magic", IncomingHitTarget.NotTank)), 5, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
         var raw = 100 * DifficultyScale47;
         var archer = taken.Where(t => t.Member.Spec.Name == "Archer").ToList();
         foreach (var archerHit in archer)
@@ -348,7 +348,7 @@ public class DamagePatternTests(ITestOutputHelper output)
             return hero;
         }, AplParser.ParseScript("actions=wait"));
         sim.Run(SimTime.FromSeconds(600), fights, degreeOfParallelism: 1,
-            fight: new FightOptions(Dungeon: dungeon) { IncomingDamage = true, Deaths = deaths, Pattern = pattern, Party = [] });
+            fight: new FightOptions(Dungeon: dungeon) { IncomingDamage = true, Deaths = deaths, Pattern = pattern, Party = [] }, seeds: FightSeeds.Of(1));
         return hits;
     }
 
@@ -381,15 +381,15 @@ public class DamagePatternTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Wipe_Pauses_The_Pattern_To_The_Partys_Revival()
+    public void Lethal_Hits_Leave_The_Pattern_Running()
     {
         var hits = Dungeon(Of(Kind("kill", IncomingHitTarget.All, amount: 1_000_000, interval: 1), Kind("small", IncomingHitTarget.All, amount: 1, interval: 0.25)),
             Vigour, TwoPulls with { Pulls = [TwoPulls.Pulls[0] with { DurationSeconds = 30 }] }, deaths: true);
         var kills = hits.Where(h => h.Name == "kill").Select(h => h.At).ToList();
         output.WriteLine(string.Join(", ", kills.Take(4)));
-        Assert.Equal(PartyRevival.Seconds, 8);
-        Assert.Equal([1.0, 10, 19, 28], kills.Take(4));
-        Assert.DoesNotContain(hits, h => h.At > 1 && h.At < 9);
+        Assert.Equal(Enumerable.Range(1, 29).Select(i => (double)i), kills);
+        Assert.Equal(119, hits.Count(h => h.Name == "small"));
+        Assert.All(hits, h => Assert.False(h.Dead));
     }
 
     [Fact]
@@ -424,7 +424,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var hero = PatternHero.Create(Unavoiding);
         hero.Stats.Stamina = 500;
         var ctx = new SimulationContext(hero) { Deaths = false };
-        ctx.SeedRolls(1);
+        ctx.SeedRolls(FightSeeds.Of(1)[0]);
         hero.ResetForIteration();
         hero.BeginFight(ctx);
         ctx.MakeParty(Party);
@@ -466,7 +466,7 @@ public class DamagePatternTests(ITestOutputHelper output)
             hero.Stats.Stamina = 500;
             return hero;
         }, AplParser.ParseScript("actions=wait"));
-        var result = sim.Run(SimTime.FromSeconds(600), 5, 3, degreeOfParallelism: 1, fight: new FightOptions { IncomingDamage = true, Deaths = false, Party = Party });
+        var result = sim.Run(SimTime.FromSeconds(600), 5, 3, degreeOfParallelism: 1, fight: new FightOptions { IncomingDamage = true, Deaths = false, Party = Party }, seeds: FightSeeds.Of(1));
         Assert.Equal(DamagePatternDefaults.Hits.Where(h => h.Phase != IncomingHitPhase.Trash).Select(h => h.Name).Order(StringComparer.Ordinal),
             result.PartyDamageTaken!.ByAbility.Select(r => r.Name).Distinct().Order(StringComparer.Ordinal));
         Assert.All(result.PartyDamageTaken.ByAbility, r => Assert.Equal("Training Dummy 1", r.Creature));

@@ -38,6 +38,7 @@ public static class SimFellUIServiceCollectionExtensions
         services.AddSingleton<ProfileStore>();
         services.AddSingleton<DungeonStore>();
         services.TryAddSingleton<SimResultLibrary>();
+        services.TryAddSingleton<ModifierValueLibrary>();
         services.TryAddSingleton(new SavedReportsOptions());
         services.AddSingleton<SavedReports>();
         services.AddSingleton<VisitorReviews>();

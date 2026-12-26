@@ -82,7 +82,7 @@ public class FellowshipLogsDtpsTests
             ctx.ScheduleAt(SimTime.FromSeconds(19), c => hero.AddAbsorb(new Absorb(c.AllEnemies[0], 78, 200, 1.0, c.CurrentTime + SimTime.FromSeconds(10))));
             ctx.ScheduleAt(SimTime.FromSeconds(20), c => IncomingFights.Hit(c, hero, 11, "Strike", 1000));
             ctx.ScheduleAt(SimTime.FromSeconds(25), c => IncomingFights.Hit(c, hero, 11, "Strike", 500));
-        }).Run(SimTime.FromSeconds(30), iterations: 1, degreeOfParallelism: 1);
+        }).Run(SimTime.FromSeconds(30), iterations: 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         var dtps = result.Dtps!;
 
         Assert.Equal(2300 / 30.0, dtps.Normal, 6);
@@ -110,7 +110,7 @@ public class FellowshipLogsDtpsTests
             ctx.ScheduleAt(SimTime.FromSeconds(2), c => IncomingFights.Hit(c, c.HeroMember, 11, "Strike", 30_000));
             ctx.ScheduleAt(SimTime.FromSeconds(3), c => IncomingFights.Hit(c, c.HeroMember, 11, "Strike", 30_000));
             ctx.ScheduleAt(SimTime.FromSeconds(seconds - 0.01), c => end = c.HeroMember.Health.Current);
-        }).Run(SimTime.FromSeconds(seconds), iterations: 1, degreeOfParallelism: 1, fight: TankFights.Options());
+        }).Run(SimTime.FromSeconds(seconds), iterations: 1, degreeOfParallelism: 1, fight: TankFights.Options(), seeds: FightSeeds.Of(1));
         var dtps = result.Dtps!;
         var prevention = result.MeanExternalHealingRequired!.Value * seconds;
 

@@ -34,7 +34,11 @@ SimFell runs in the following ways:
   with incoming damage gives the external healing the tank requires a second, lower being better: a hit that would kill
   the tank leaves it at a random 30% to 70% of its health, and that heal is the external healing. A boss mechanic's hit
   of at least the tank's max health after its mitigation and absorbs is a death of the count, and the tank then goes on
-  at full health.
+  at full health. In a healer's sim a hit that would kill the hero or a member is a death, and a heal leaves the member
+  at a random 30% to 70% of its health. Those heals a second are the healing deficit, apart from the hero's HPS.
+- **Gear rankings**: sims changes to a hero's gear and ranks them by their gain. **Droptimizer** ranks the items a
+  dungeon run can drop, **Best in bag** the combinations of the items a player owns, and **Customization optimizer**
+  changes of gems, modifiers and protective enchants. See [Gear rankings](docs/SIMULATING.md#gear-rankings).
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.
@@ -71,11 +75,11 @@ For the web app, the desktop app, the FellowshipLogs sign-in and the game data g
 
 The `docs/` folder has the following pages:
 
-- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text, the party's lines and the command line.
+- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text, the party's lines, the gear rankings and the command line.
 - [Action lists](docs/ACTION_LISTS.md): the editor, the action list text and the debugger.
 - [Edit .simc files in VS Code](docs/VSCODE_EXTENSION.md): the extension and its packaging.
 - [Development](docs/DEVELOPMENT.md): requirements, build, tests and each app's run commands.
-- [Architecture](docs/ARCHITECTURE.md): the projects, the rules between them and the folders.
+- [Architecture](docs/ARCHITECTURE.md): the projects, the rules between them, the gear rankings and the folders.
 - [Code conventions](docs/CONVENTIONS.md): the rules of the convention check.
 - [Adding a hero](docs/ADDING_A_HERO.md): the engine's layout, hooks and conventions for game content.
 - [Replay accuracy](docs/REPLAY_ACCURACY.md): the accuracy targets, the measure and the rules of evidence.

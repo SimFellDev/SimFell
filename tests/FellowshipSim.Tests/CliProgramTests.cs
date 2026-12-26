@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -41,7 +42,7 @@ public sealed class CliProgramTests : IDisposable
         var rows = SimProfileReportFixture.OneRowOfEachRole;
         var paths = FilesOfEachRole();
         var output = Path.Combine(_folder, "out", "report.json");
-        string[] args = [.. Profiles(paths), "--iterations", "2", "--threads", "1", "--format", "json", "--output", output];
+        string[] args = [.. Profiles(paths), "--iterations", "2", "--threads", "1", "--seed", "1", "--format", "json", "--output", output];
         var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
 
         Assert.Equal(0, Run(args));
@@ -56,7 +57,7 @@ public sealed class CliProgramTests : IDisposable
         for (var i = 0; i < rows.Count; i++)
         {
             var sim = options.Read(File.ReadAllText(paths[i]));
-            var result = await engine.SimulateAsync(sim.Profile, sim.Settings, null);
+            var result = await engine.SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(1, Build: i) }, null);
             Assert.Equal(options.Text(rows[i].Profile), report.Rows[i].Profile);
             Assert.Equal(2, report.Rows[i].Iterations);
             Assert.Equal(result.MeanDps, report.Rows[i].Dps);
@@ -73,9 +74,9 @@ public sealed class CliProgramTests : IDisposable
         var text = Path.Combine(_folder, "report.txt");
         var html = Path.Combine(_folder, "report.html");
 
-        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", json]));
-        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--output", text]));
-        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "html", "--output", html]));
+        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--seed", "1", "--format", "json", "--output", json]));
+        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--seed", "1", "--output", text]));
+        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--seed", "1", "--format", "html", "--output", html]));
 
         var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(json), JsonSerializerOptions.Web)!;
         Assert.Equal(TextSummary.Format(report), File.ReadAllText(text));
@@ -85,13 +86,27 @@ public sealed class CliProgramTests : IDisposable
     }
 
     [Fact]
+    public void Profiles_With_No_Seed_Are_One_Run_Of_Its_Own_Seed()
+    {
+        SimProfileReport Report(string name)
+        {
+            var path = Path.Combine(_folder, name);
+            Assert.Equal(0, Run([.. Profiles(FilesOfEachRole()), "--iterations", "2", "--threads", "1", "--format", "json", "--output", path]));
+            return JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(path), JsonSerializerOptions.Web)!;
+        }
+        var (first, second) = (Report("first.json"), Report("second.json"));
+        Assert.NotEqual(Assert.Single(first.Rows.Select(r => r.Seed).Distinct()), Assert.Single(second.Rows.Select(r => r.Seed).Distinct()));
+        Assert.NotEqual(first.Rows.Select(r => r.Dps), second.Rows.Select(r => r.Dps));
+    }
+
+    [Fact]
     public async Task One_Profile_Writes_Its_Summary_As_Text_Its_Sim_Result_As_Json_And_A_Page_Of_One_Row_As_Html()
     {
         var path = Write("rime.simc", Character());
         var json = Path.Combine(_folder, "result.json");
         var text = Path.Combine(_folder, "result.txt");
         var html = Path.Combine(_folder, "result.html");
-        string[] args = ["--profile", path, "--iterations", "2", "--duration", "30", "--threads", "1"];
+        string[] args = ["--profile", path, "--iterations", "2", "--duration", "30", "--threads", "1", "--seed", "1"];
         var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
         var sim = options.Read(Character());
         var expected = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings, null);

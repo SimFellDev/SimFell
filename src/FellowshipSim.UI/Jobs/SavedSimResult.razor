@@ -1,0 +1,22 @@
+@if (Sim.Ranking is { } ranking)
+{
+    <RankingResult Ranking="ranking" Profile="@Sim.Profile" Hero="@Sim.Hero" Report="Report" ReportChanged="ReportChanged" />
+}
+else if (Sim.Runs is { Count: > 0 } runs)
+{
+    <RunsResult Runs="runs" Settings="Sim.Settings" Report="Report" ReportChanged="ReportChanged" />
+}
+else
+{
+    <SimJobResult Result="Sim.Result" Title="@Title" Profile="@Sim.Profile" Settings="Sim.Settings" Hero="@Sim.Hero" />
+}
+
+@code {
+    [Parameter, EditorRequired] public SavedSim Sim { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public SimRun? Report { get; set; }
+
+    [Parameter] public EventCallback<SimRun?> ReportChanged { get; set; }
+}

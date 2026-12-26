@@ -3,17 +3,11 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Engine;
 
-public sealed class ExternalHealing
+public sealed class ExternalHealing : DeathPrevention
 {
-    public const double LowestLandingShare = 0.30;
-
-    public const double HighestLandingShare = 0.70;
-
     public const double MarginFloorShare = 0.01;
 
     private sealed record Defensive(Ability Ability, AbilityDefense? Defense, HashSet<int> LogIds);
-
-    private readonly record struct LethalHit(TallyName Name, int Id);
 
     private readonly SimulationContext _ctx;
 
@@ -21,15 +15,14 @@ public sealed class ExternalHealing
 
     private IncomingHitKind? _hitKind;
 
-    private LethalHit? _lethal;
+    private DeathCause? _lethal;
 
     private Ability? _missed;
 
-    public ExternalHealing(SimulationContext ctx)
+    public ExternalHealing(SimulationContext ctx) : base(ctx)
     {
         _ctx = ctx;
         Member = ctx.HeroMember;
-        ctx.ExternalHealing = this;
         if (Member.Actor is Hero hero)
         {
             foreach (var ability in hero.Abilities)
@@ -79,7 +72,7 @@ public sealed class ExternalHealing
     internal void Judge(in IncomingHit hit, double beforeAbsorbs, double absorbed, double amount, SimulationContext ctx)
     {
         if (_hitKind is not { } kind || !IsBossMechanic(kind) || amount < Member.Health.Current) return;
-        _lethal = new LethalHit(hit.AbilityTallyName ?? TallyName.Of(hit.AbilityName), hit.AbilityId);
+        _lethal = DeathCause.Of(hit);
         if (ctx.Deaths) _missed = MissedBy(hit.School, beforeAbsorbs, absorbed, ctx);
     }
 
@@ -106,14 +99,11 @@ public sealed class ExternalHealing
         return false;
     }
 
-    internal bool OneShot => _missed != null;
+    internal override bool Covers(PartyMember member) => ReferenceEquals(Member, member) && _missed == null;
 
-    internal double LandingHealth(SimulationContext ctx) =>
-        ctx.Outcomes.RollDeathPrevention(LowestLandingShare, HighestLandingShare, ctx) * Member.Health.Max;
+    private void Prevent(double healing, SimulationContext ctx) => Prevented?.Invoke(Member, healing, ctx);
 
-    internal void Prevent(double healing, SimulationContext ctx) => Prevented?.Invoke(Member, healing, ctx);
-
-    internal void Rescue(double healing, SimulationContext ctx)
+    internal override void Rescue(PartyMember member, double healing, DeathCause? cause, SimulationContext ctx)
     {
         Prevent(healing, ctx);
         if (_lethal is { } lethal) LethalBossMechanic?.Invoke(lethal.Name, lethal.Id, ctx);

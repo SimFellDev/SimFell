@@ -181,7 +181,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
         if (!File.Exists(path)) return "no profile";
         var profile = SimcProfile.Load(path);
         var actions = DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(500, 300, DegreeOfParallelism: 4, IncomingDamage: true, Deaths: true);
+        var settings = new SimSettings(500, 300, DegreeOfParallelism: 4, IncomingDamage: true, Deaths: true, Seed: 1);
         var options = settings.FightFor(profile with { ActionList = actions }) with { Pattern = DamagePattern.Default with { Hits = kinds } };
         var withDeath = new ConcurrentDictionary<object, byte>();
         var sim = new MonteCarloSimulator(() =>
@@ -197,7 +197,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             };
             return trainingHero;
         }, AplParser.ParseScript(actions));
-        var result = sim.Run(SimTime.FromSeconds(300), 500, 1, 1, 4, fight: options);
+        var result = sim.Run(SimTime.FromSeconds(300), 500, 1, FightSeeds.Of(1), 4, fight: options);
         var share = 1.0 - withDeath.Count / (double)result.Iterations;
         return $"no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}";
     }

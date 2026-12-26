@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="SimFellVersion" Value="$(SimFellVersion)" Condition="'$(SimFellVersion)' != ''" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="FellowshipSim.Tests" />
   </ItemGroup>
 

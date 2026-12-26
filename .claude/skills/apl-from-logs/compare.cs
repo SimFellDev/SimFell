@@ -63,7 +63,6 @@ var text = string.Join('\n',
     File.ReadAllText(Path.Combine(outDir, CharacterFile)).TrimEnd(),
     $"{SimProfile.Iterations}={iterations}",
     $"{SimProfile.Threads}={threads}",
-    $"{SimProfile.Seed}=1",
     $"{SimProfile.LengthVariance}=0",
     File.ReadAllText(Path.Combine(outDir, DungeonFile)).TrimEnd(),
     list);

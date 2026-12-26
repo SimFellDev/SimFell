@@ -59,6 +59,8 @@ export interface SimResult {
   healingByTarget?: HealingByTarget
   tank?: TankReport
   dtps?: DtpsReport
+  healingDeficit?: HealingDeficitReport
+  seeds?: FightSeeds
 }
 
 export interface SimReportIcons {
@@ -190,7 +192,6 @@ export interface DeathsReport {
 
 export interface PartyDeathsReport {
   members: MemberDeathsReport[]
-  fightsWithEveryMemberDead: number
 }
 
 export interface PartyDamageTakenReport {
@@ -283,6 +284,21 @@ export interface DtpsReport {
   ehrpsStandardDeviation?: number
 }
 
+export interface HealingDeficitReport {
+  perSecond: number
+  heroPerSecond: number
+  members: MemberHealingDeficitReport[]
+  timeline: number[]
+}
+
+export interface FightSeeds {
+  run: string
+  part: 'Sims' | 'Candidates' | 'ModifierValues' | 'Sample' | 'SampleChecks' | 'WholeGain' | 'FullResults'
+  round: number
+  build: number
+  firstFight: number
+}
+
 export interface DeathCauseReport {
   name: string
   id: number
@@ -292,6 +308,7 @@ export interface DeathCauseReport {
 export interface MemberDeathsReport {
   name: string
   deaths: number
+  byAbility?: DeathCauseReport[]
 }
 
 export interface PartyDamageTakenRow {
@@ -315,4 +332,9 @@ export interface MitigationReport {
   debuffed: number
   absorbed: number
   amount: number
+}
+
+export interface MemberHealingDeficitReport {
+  name: string
+  perSecond: number
 }

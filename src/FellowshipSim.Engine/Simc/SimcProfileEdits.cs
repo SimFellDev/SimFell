@@ -93,7 +93,7 @@ public static partial class SimcProfileEdits
         var items = new List<Completion>();
         if (block != null) items.AddRange(MemberKeys(block, Key));
         else if (file.ProfileHero == null) items.AddRange(BuildHeroes.Names.Select(h => Item(AplNames.Slug(h), AplTokenKind.List, endsAtEquals ? null : $"{AplNames.Slug(h)}=\"", h)));
-        else items.AddRange(SimcProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
+        else items.AddRange(SimcProfile.Keys.Where(k => k == SimcProfile.BagKey || !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
@@ -125,6 +125,7 @@ public static partial class SimcProfileEdits
         partial = PartBefore().Match(value).Value;
         if (SimProfile.BoolSettingNames.Contains(key) || key == SimcProfile.StatsFromOldProfileKey) return Words(Bools);
         if (key == SimProfile.Composition) return Words([PartyCompositionLine.Default]);
+        if (key == SimProfile.DropTempers) return Words([SimProfile.MostDropTempers]);
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
@@ -180,22 +181,23 @@ public static partial class SimcProfileEdits
         {
             return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{SimcProfile.IdOption}={r.Id}", r.Name)).ToList();
         }
-        if (hero == null) return key == SimcProfile.LegendaryKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
+        if (hero == null) return key is SimcProfile.LegendaryKey or SimcProfile.BagKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
         if (key == SimcProfile.LegendaryKey)
         {
             return (GameHeroData.Legendaries.GetValueOrDefault(hero) ?? new Dictionary<int, string>())
                 .Select(l => Item(AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value), AplTokenKind.Named, $"{AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value)},{SimcProfile.IdOption}={l.Key}", l.Value))
                 .ToList();
         }
+        if (key == SimcProfile.BagKey) return GearItem.Of(hero).Select(i => TemperedItem(AplNames.Slug(i.Name), i)).ToList();
         if (!GearSlots.All.Any(s => GearSlots.Key(s) == key)) return null;
 
         var slot = GearSlots.All.First(s => GearSlots.Key(s) == key);
-        return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot)).Select(i =>
-        {
-            var name = slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name);
-            return Item(name, AplTokenKind.Named, $"{name},{SimcProfile.IdOption}={i.Id},{SimcProfile.TempersOption}=0", $"{i.Name}, item level {i.ItemLevel}");
-        }).ToList();
+        return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot))
+            .Select(i => TemperedItem(slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name), i)).ToList();
     }
+
+    private static Completion TemperedItem(string name, GearItem item) =>
+        Item(name, AplTokenKind.Named, $"{name},{SimcProfile.IdOption}={item.Id},{SimcProfile.TempersOption}=0", $"{item.Name}, item level {item.ItemLevel}");
 
     private static string WeaponName(GearItem item) =>
         AplNames.Slug(Catalog.CreateWeapon(item.WeaponAbilityId)?.Name ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(item.WeaponAbilityId) ?? item.Name);

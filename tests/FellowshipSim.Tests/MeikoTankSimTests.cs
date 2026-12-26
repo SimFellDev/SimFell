@@ -55,7 +55,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
                 return hero;
             }, AplParser.ParseScript(list));
             var fight = new FightOptions { IncomingDamage = true };
-            var result = simulator.Run(SimTime.FromSeconds(300), Fights, 1, 1, Threads, fight: fight);
+            var result = simulator.Run(SimTime.FromSeconds(300), Fights, 1, FightSeeds.Of(1), Threads, fight: fight);
             return new(result.MeanExternalHealingRequired!.Value, Defensives.ToDictionary(d => d.Id, d => casts.GetValueOrDefault(d.Id) / (double)result.Iterations));
         }
 

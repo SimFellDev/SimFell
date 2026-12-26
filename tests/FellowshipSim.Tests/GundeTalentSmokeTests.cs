@@ -49,7 +49,7 @@ public class GundeTalentSmokeTests
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
-            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         return new TalentSmokeRun(result, hero, gained);
     }
 }

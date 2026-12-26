@@ -143,7 +143,7 @@ public class RandomOutcomeSource : IOutcomeSource
 
 public sealed class SimulationRng
 {
-    public const int DefaultSeed = 42;
+    public const ulong DefaultSeed = 42;
 
     public const int DoubleShift = 11;
 
@@ -175,17 +175,24 @@ public sealed class SimulationRng
 
     private ulong _state0, _state1, _state2, _state3;
 
-    public SimulationRng(int seed = DefaultSeed)
+    public SimulationRng(ulong seed = DefaultSeed)
     {
         Seed(seed);
     }
 
-    public SimulationRng(ulong seed)
+    public SimulationRng(FightSeed seed)
     {
         Seed(seed);
     }
 
-    public void Seed(int seed) => Seed((ulong)seed);
+    public void Seed(FightSeed seed)
+    {
+        var (high, low) = seed;
+        _state0 = SplitMix64(ref low);
+        _state1 = SplitMix64(ref high) ^ SplitMix64(ref low);
+        _state2 = SplitMix64(ref low);
+        _state3 = SplitMix64(ref high);
+    }
 
     public void Seed(ulong seed)
     {
@@ -213,17 +220,10 @@ public sealed class SimulationRng
         return result;
     }
 
-    public static ulong SeedHash(int seed)
-    {
-        var hash = unchecked((ulong)seed * SplitMixIncrement + SplitMixIncrement);
-        hash = unchecked((hash ^ (hash >> SplitMixFirstShift)) * SplitMixFirstMultiplier);
-        hash = unchecked((hash ^ (hash >> SplitMixSecondShift)) * SplitMixSecondMultiplier);
-        return hash ^ (hash >> SplitMixFinalShift);
-    }
+    private static ulong SplitMix64(ref ulong state) => Mix(state += SplitMixIncrement);
 
-    private static ulong SplitMix64(ref ulong state)
+    public static ulong Mix(ulong mixed)
     {
-        var mixed = state += SplitMixIncrement;
         mixed = (mixed ^ (mixed >> SplitMixFirstShift)) * SplitMixFirstMultiplier;
         mixed = (mixed ^ (mixed >> SplitMixSecondShift)) * SplitMixSecondMultiplier;
         return mixed ^ (mixed >> SplitMixFinalShift);

@@ -41,7 +41,7 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         Set(sim.Id, ReportSaveState.Saving);
         try
         {
-            var bytes = SavedReportFile.Of(sim, options.EngineVersion).ToGzip();
+            var bytes = SavedReportFile.GzipWithinLimit(sim, options.EngineVersion);
             if (bytes.Length > SavedReportLimits.MaxReportBytes) throw new SavedReportException();
             await SendSaveAsync(sim.Id, bytes, ct);
             Set(sim.Id, ReportSaveState.Saved);

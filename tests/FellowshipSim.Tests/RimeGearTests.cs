@@ -23,7 +23,7 @@ public class RimeGearTests
         var hits = new List<DamageHit>();
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == NaturesFury.AbilityId) hits.Add(new DamageHit(dmg.Timestamp.TotalSeconds, dmg.Amount, dmg.IsCrit)); };
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=natures_fury\nactions+=/frost_bolt"))
-            .Run(SimTime.FromSeconds(30), 1, NaturesFury.Hits, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(30), 1, NaturesFury.Hits, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.Equal(NaturesFury.Hits, hits.Count);
         for (var i = 1; i < hits.Count; i++) Assert.Equal(NaturesFury.BounceSeconds, hits[i].Time - hits[i - 1].Time, 3);
@@ -44,7 +44,7 @@ public class RimeGearTests
             if (dmg.AbilityId == frostBolt) bolts.Add(new BoltStacks(dmg.Timestamp.TotalSeconds, dmg.Target!.Auras.GetStacks(VoidbringersTouch.Debuff, dmg.Timestamp)));
         };
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=voidbringers_touch,if=!debuff.voidbringers_touch.up\nactions+=/frost_bolt"))
-            .Run(SimTime.FromSeconds(40), 1, 1, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(40), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.Contains(bolts, b => b.Time < 15);
         Assert.Contains(bolts, b => b.Time > 15);

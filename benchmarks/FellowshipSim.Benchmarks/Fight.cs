@@ -18,13 +18,15 @@ public static class Fight
     private const int EnemyIdOffset = 100;
     private const int TrainingDummyMaxHealth = 100_000_000;
     private const string FixturesFolder = "Fixtures";
-    private const string SolutionFile = "FellowshipSim.slnx";
+    internal const string SolutionFile = "FellowshipSim.slnx";
     private const string BenchmarksFolder = "benchmarks";
     private const string BenchmarksProject = "FellowshipSim.Benchmarks";
     private const string TestsFolder = "tests";
     private const string TestsProject = "FellowshipSim.Tests";
 
     public static readonly SimTime Duration = SimTime.FromSeconds(300);
+
+    public static readonly FightSeeds Seeds = FightSeeds.Of(1);
 
     public static readonly SimTime MidFight = SimTime.FromSeconds(60);
 

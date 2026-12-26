@@ -1,4 +1,5 @@
 using FellowshipSim.Engine.Jobs;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.UI.Services;
 
@@ -22,8 +23,8 @@ public sealed class VisitorJobs : IDisposable
 
     public SimJob? Get(string id) => _queue.Get(Visitor.Id, id);
 
-    public SimJob Enqueue<T>(SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null) =>
-        _queue.Enqueue(Visitor.Id, kind, title, work, input);
+    public SimJob Enqueue<T>(SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null, RankingKind? rankingKind = null) =>
+        _queue.Enqueue(Visitor.Id, kind, title, work, input, rankingKind);
 
     public int? JobsAhead(SimJob job) => _queue.JobsAhead(job);
 

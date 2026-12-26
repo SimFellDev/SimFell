@@ -137,25 +137,41 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var records = new List<Record>();
         if (entities != null)
         {
+            var abilities = new List<AbilityDocument>();
+            var granting = new Dictionary<int, List<EffectDocument>>();
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
                 var text = line.ToString();
-                if (!text.Contains(AbilityMarker)) continue;
-                AbilityDocument? ability;
+                if (!text.Contains(AbilityMarker) && !text.StartsWith(EffectLineStart, StringComparison.Ordinal)) continue;
                 try
                 {
-                    ability = JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options) as AbilityDocument;
+                    switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
+                    {
+                        case AbilityDocument read:
+                            abilities.Add(read);
+                            break;
+                        case EffectDocument effect:
+                            foreach (var granted in (effect.Grants ?? []).Where(g => g.Type == EntityType.Ability))
+                            {
+                                if (!granting.TryGetValue(granted.Id, out var effects)) granting[granted.Id] = effects = [];
+                                effects.Add(effect);
+                            }
+                            break;
+                    }
                 }
                 catch (JsonException)
                 {
                     continue;
                 }
-                if (ability == null) continue;
+            }
+            foreach (var ability in abilities)
+            {
+                ct.ThrowIfCancellationRequested();
                 var name = (ability.Name ?? "").Trim();
                 var heroes = (ability.Heroes ?? []).Select(h => h.ToString()).ToList();
                 if (name.Length == 0 || heroes.Count == 0) continue;
-                var fields = FieldsOf(ability);
+                var fields = FieldsOf(ability, GrantingEffect(ability, name, granting));
                 var keys = FieldTuning.KeysOf(ability, fields.Select(f => f.Field).OfType<string>(), ability);
                 var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
                 var tunings = TuningsOf(ability).Where(t => !merged.Contains(t.Key)).ToList();
@@ -177,7 +193,13 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         return new Export(new([.. records.OrderBy(r => r.Id)]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(AbilityDocument ability)
+    private static EffectDocument? GrantingEffect(AbilityDocument ability, string name, Dictionary<int, List<EffectDocument>> granting) =>
+        ability.Duration == null && ability.Period == null && granting.TryGetValue(ability.Id, out var effects)
+        && effects.Where(e => e.Infinite != true && (e.Name ?? "").Trim() == name).ToList() is [var effect]
+            ? effect
+            : null;
+
+    private static List<Constant> FieldsOf(AbilityDocument ability, EffectDocument? granting)
     {
         var fields = new List<Constant>();
         if (ability.Icon is { Length: > 0 } icon)
@@ -199,8 +221,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         AddNumber(fields, "ChannelTick", "channelTick", ability.ChannelTick);
         AddNumber(fields, "Cost", "cost", ability.Cost);
         if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", CSharpTypes.String, Literal(resource)));
-        AddNumber(fields, "Duration", "duration", ability.Duration);
-        AddNumber(fields, "Period", "period", ability.Period);
+        AddNumber(fields, "Duration", "duration", ability.Duration ?? granting?.Duration);
+        AddNumber(fields, "Period", "period", ability.Period ?? granting?.Period);
         AddNumber(fields, "Range", "range", ability.Range);
         AddNumber(fields, "MinRange", "minRange", ability.MinRange);
         AddNumber(fields, "Radius", "radius", ability.Radius);

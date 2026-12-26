@@ -41,11 +41,11 @@
     private bool _mounting;
     private bool _disposed;
 
-    private bool CanReplay => Profile != null && Settings != null && Result.TypicalFight != null;
+    private bool CanReplay => Profile != null && Settings != null && Result is { TypicalFight: not null, Seeds: not null };
 
     private string ReplayTip => CanReplay
         ? "Step through this sim's typical fight in the APL Debugger, decision by decision"
-        : "This sim was saved before sims kept their settings. Run it again to replay its typical fight.";
+        : "This sim was saved before results kept their seed. Run it again to replay its typical fight.";
 
     private SimReportData Data => SimReportData.Of(Title, Hero ?? "", Profile ?? "", Result);
 

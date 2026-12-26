@@ -1,5 +1,6 @@
 @page "/apl-debugger"
 @using System.Globalization
+@using FellowshipSim.Core.Engine
 @using FellowshipSim.Core.Import
 @implements IDisposable
 @inject ISimEngine Engine
@@ -82,11 +83,12 @@
                 <MoreSettings>
                     <AdvancedFightFields State="State.Fight" />
                     <div class="seed">
-                        <label class="field" data-tooltip="The first fight of a sim with this seed: the fight's length and every roll of the dice depend on it">
+                        <label class="field" data-tooltip="@SeedInput.Tip">
                             Seed
-                            <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" @bind="State.Seed" />
+                            <input autocomplete="off" spellcheck="false" placeholder="@SeedInput.Placeholder"
+                                   @bind:get="State.Seed?.ToString()" @bind:set="v => State.Seed = SeedInput.Read(v, State.Seed)" />
                         </label>
-                        <button type="button" class="secondary-button" data-tooltip="A random seed, from the current time" @onclick="RandomiseSeed">Randomise</button>
+                        <button type="button" class="secondary-button" data-tooltip="A new seed that each run repeats" @onclick="RandomiseSeed">Randomise</button>
                     </div>
                 </MoreSettings>
             </FightCards>
@@ -166,7 +168,7 @@
         var enemies = settings.Dungeon is { } dungeon ? $"dungeon {dungeon.Name}"
             : settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount} training dummies";
         var length = State.Trace is { } trace ? $", {trace.FightSeconds.ToString("0.#", CultureInfo.CurrentCulture)} s" : "";
-        return $"{profile.Build.Name} ({profile.Build.Hero}), {enemies}{length}, seed {settings.FirstSeed}.";
+        return $"{profile.Build.Name} ({profile.Build.Hero}), {enemies}{length}{(settings.Seeds is { } seeds ? $", seed {seeds.Run}, fight {seeds.FirstFight + 1}" : "")}.";
     }
 
     private async Task PickBuildAsync(string value)
@@ -193,8 +195,7 @@
         _ => State.SavedBuild,
     };
 
-    private void RandomiseSeed() =>
-        State.Seed = (int)new Random(unchecked((int)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())).NextInt64(int.MinValue, (long)int.MaxValue + 1);
+    private void RandomiseSeed() => State.Seed = RunSeed.New();
 
     private string BuildProfile() => Build() is { } build ? new SimcProfile(build, "").Format() : "";
 
@@ -210,7 +211,7 @@
             State.Status = MessageState.Error(problem);
             return;
         }
-        await RunAsync(new SimcProfile(build, State.ListText), State.Fight.FightSettings(1, 1, State.Seed), null);
+        await RunAsync(new SimcProfile(build, State.ListText), State.Fight.FightSettings(1, 1, State.Seed).Seeded(), null);
     }
 
     private Task RunSimFightAsync() => State.SimProfile is { } profile && State.SimSettings is { } settings
@@ -227,7 +228,7 @@
             var trace = await Engine.TraceFightAsync(profile, settings);
             State.Show(trace, profile.Build.Name);
             var counts = $"{trace.Decisions.Count} decisions and {trace.Decisions.Count(d => d.Cast != null)} casts in {trace.FightSeconds:0.#} s.";
-            State.Status = sim?.Casts is not { Count: > 0 } typical ? MessageState.Ok(counts)
+            State.Status = sim?.Casts is not { Count: > 0 } typical ? MessageState.Ok($"{counts} Seed {settings.Seeds?.Run}.")
                 : trace.Casts.SequenceEqual(typical) ? MessageState.Ok($"{counts} Its casts are the sim's typical fight's.")
                 : new MessageState($"{counts} Its casts differ from the sim's typical fight's: the engine has changed since the sim ran.", MessageKind.Warning);
             _focusDecisions = State.Source == AplDebuggerSource.ActionList;

@@ -399,7 +399,7 @@ public class DamageTakenTests
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Helena", Armor = 539, Stamina = 500 });
         var ctx = new SimulationContext(hero) { Deaths = false };
-        ctx.SeedRolls(7);
+        ctx.SeedRolls(FightSeeds.Of(7)[0]);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         var outcomes = new Dictionary<IncomingHitOutcome, int>();
         for (var i = 0; i < 20_000; i++)
@@ -410,7 +410,7 @@ public class DamageTakenTests
         }
 
         var fresh = new SimulationRng();
-        fresh.Seed(7);
+        fresh.Seed(FightSeeds.Of(7)[0]);
         Assert.Equal(fresh.NextDouble(), ctx.Rng.NextDouble());
         Assert.InRange(outcomes.GetValueOrDefault(IncomingHitOutcome.Dodge), 800, 1200);
         Assert.InRange(outcomes.GetValueOrDefault(IncomingHitOutcome.Parry), 800, 1200);
@@ -418,19 +418,19 @@ public class DamageTakenTests
     }
 
     [Fact]
-    public void The_Party_Rng_Is_Seeded_From_A_Hash_Of_The_Fights_Seed()
+    public void The_Party_Rng_Is_Seeded_From_The_Fights_Seed()
     {
         var firstContext = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
         var secondContext = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Rime" }));
-        firstContext.SeedRolls(3);
-        secondContext.SeedRolls(3);
+        firstContext.SeedRolls(FightSeeds.Of(3)[0]);
+        secondContext.SeedRolls(FightSeeds.Of(3)[0]);
         var first = firstContext.PartyRng.NextDouble();
         Assert.Equal(first, secondContext.PartyRng.NextDouble());
 
         var hero = new SimulationRng();
-        hero.Seed(3);
+        hero.Seed(FightSeeds.Of(3)[0]);
         Assert.NotEqual(hero.NextDouble(), first);
-        Assert.Equal(new SimulationRng(SimulationRng.SeedHash(3)).NextDouble(), first);
+        Assert.Equal(new SimulationRng(FightSeeds.Of(3)[0].ForParty()).NextDouble(), first);
     }
 
     [Fact]
@@ -501,7 +501,7 @@ public class DamageTakenTests
                 }
             };
             return hero;
-        }, actions).RollFight(0, SimTime.FromSeconds(60), options: options);
+        }, actions).RollFight(0, SimTime.FromSeconds(60), FightSeeds.Of(1), options: options);
 
         var without = Run(false);
         var with = Run(true);

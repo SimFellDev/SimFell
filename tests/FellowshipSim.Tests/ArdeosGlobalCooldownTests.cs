@@ -30,7 +30,7 @@ public class ArdeosGlobalCooldownTests
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ardeos_character.json")))!;
         var result = new MonteCarloSimulator(build, AplParser.ParseScript(apl))
-            .Run(SimTime.FromSeconds(10), iterations: 1, fight: new FightOptions(StartingSpirit: 100));
+            .Run(SimTime.FromSeconds(10), iterations: 1, fight: new FightOptions(StartingSpirit: 100), seeds: FightSeeds.Of(1));
         return result.Casts.Take(2).Select(c => new CastAt(c.Name, c.Time)).ToList();
     }
 }

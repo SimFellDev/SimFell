@@ -1,0 +1,273 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.card h3 {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--heading-font);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.none-better,
+.hint {
+  margin: 0;
+  font-size: 14px;
+}
+
+.hint {
+  font-size: 13px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.buttons button {
+  min-height: 0;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.buttons .load {
+  border-color: var(--accent);
+  color: var(--heading);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #1e1e22;
+  text-align: right;
+}
+
+th.l,
+td.l {
+  text-align: left;
+}
+
+.builds {
+  table-layout: fixed;
+}
+
+.builds th:first-child {
+  width: 150px;
+}
+
+.builds td {
+  vertical-align: top;
+}
+
+.kind {
+  color: var(--muted);
+}
+
+.changed td {
+  background: var(--selected);
+}
+
+.changed td:first-child {
+  color: var(--heading);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.none,
+.removed {
+  color: var(--muted);
+}
+
+.gain-cell {
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.gain-cell.same {
+  color: var(--muted);
+}
+
+.gain-cell.loss {
+  color: var(--bad);
+}
+
+.gain-cell strong {
+  display: block;
+  font-size: 14px;
+}
+
+.gain-cell span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.cost .meta,
+.total .meta {
+  display: block;
+  font-size: 11px;
+}
+
+.tag {
+  border-color: var(--accent);
+  color: var(--heading);
+}
+
+tfoot td {
+  background: var(--selected);
+  border-bottom: 0;
+}
+
+@media (max-width: 1180px) {
+  .card {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .buttons button {
+    min-height: 40px;
+  }
+
+  .changes,
+  .changes tbody,
+  .changes tfoot {
+    display: block;
+  }
+
+  .changes thead {
+    display: none;
+  }
+
+  .changes tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "place removed gain"
+      "place added gain"
+      "place sides sides"
+      "place cost cost";
+    gap: 4px 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1e1e22;
+  }
+
+  .changes td {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .changes tfoot tr {
+    padding-right: 8px;
+    border-bottom: 0;
+    background: var(--selected);
+  }
+
+  .place {
+    grid-area: place;
+  }
+
+  .changes .removed,
+  .changes .total {
+    grid-area: removed;
+  }
+
+  .changes .added {
+    grid-area: added;
+  }
+
+  .changes .gain-cell {
+    grid-area: gain;
+  }
+
+  .changes .sides {
+    grid-area: sides;
+  }
+
+  .changes .cost {
+    grid-area: cost;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .removed .entries::before,
+  .added .entries::before {
+    align-self: center;
+    width: 52px;
+    margin-right: -8px;
+    color: var(--muted);
+  }
+
+  .removed .entries::before {
+    content: "Remove";
+  }
+
+  .added .entries::before {
+    content: "Add";
+  }
+
+  .builds {
+    font-size: 12px;
+  }
+
+  .builds th,
+  .builds td {
+    padding-inline: 6px;
+  }
+
+  .builds th:first-child {
+    width: 74px;
+  }
+}

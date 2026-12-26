@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -7,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 
@@ -40,6 +42,32 @@ public static partial class WorkerMeasures
     public static Task<JSObject> ReviewFight(string reportCode, int fightId, int playerId) =>
         SimWorker.ReviewFight(FellowshipLogsClient.ForUser(new HttpClient(new FromScript()), "token"), reportCode, fightId, playerId,
             new Progress<string>());
+
+    internal static ISimEngine? PageEngine { get; set; }
+
+    [JSExport]
+    public static async Task<string> Rank(string requestJson, int cancelAfterMs)
+    {
+        var engine = PageEngine ?? throw new InvalidOperationException("A ranking runs on the page, not on a worker.");
+        var request = JsonSerializer.Deserialize<RankRequest>(requestJson, SimChunks.Json)!;
+        using var cancel = new CancellationTokenSource();
+        var clock = Stopwatch.StartNew();
+        double? cancelled = null;
+        cancel.Token.Register(() => cancelled = clock.Elapsed.TotalSeconds);
+        if (cancelAfterMs > 0) cancel.CancelAfter(cancelAfterMs);
+        RankResult? result = null;
+        string? error = null;
+        try
+        {
+            result = await engine.RankAsync(request, ct: cancel.Token);
+        }
+        catch (Exception exception)
+        {
+            error = $"{exception.GetType().Name}: {exception.Message}";
+        }
+        var seconds = clock.Elapsed.TotalSeconds;
+        return JsonSerializer.Serialize(new RankMeasureReply(result, error, seconds, seconds - cancelled), SimChunks.Json);
+    }
 
     [JSExport]
     public static int BuildScript(byte[] rawFight, int playerId) => ReplayScriptBuilder.Build(new RawFightHolder(rawFight), playerId).Length;

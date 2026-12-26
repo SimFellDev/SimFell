@@ -3,6 +3,7 @@ using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Pages;
@@ -58,7 +59,7 @@ public sealed class SimPageFightImportTests : IDisposable
         File.WriteAllText(Path.Combine(_library.FightsDirectory, $"{ReplayLibrary.PartyFightId(Report, Fight)}.raw.json"), text);
 
     private Task<ImportedProfile> ImportAsync(SimPageState page, string link = Link) =>
-        _import.ImportAsync(link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.FirstSeed));
+        _import.ImportAsync(link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.Seed));
 
     [Fact]
     public async Task The_Import_Loads_The_Fights_Dungeon_Party_And_Pattern_And_Keeps_The_Build_And_Tab()
@@ -70,7 +71,7 @@ public sealed class SimPageFightImportTests : IDisposable
         PartyFile();
         var progress = new List<string>();
 
-        var imported = await _import.ImportAsync(Link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.FirstSeed),
+        var imported = await _import.ImportAsync(Link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.Seed),
             new SyncProgress(progress));
         var status = page.UseImportedFight(imported);
 
@@ -167,6 +168,7 @@ public sealed class SimPageFightImportTests : IDisposable
         public Task<AplDocumentText> WriteActionListAsync(IReadOnlyList<AplDocumentAction> actions, CancellationToken ct = default) => _local.WriteActionListAsync(actions, ct);
         public Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null, CancellationToken ct = default) => _local.ReviewAsync(rawFight, playerId, progress, ct);
         public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null, CancellationToken ct = default) => _local.SimulateAsync(profile, settings, progress, ct);
+        public Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default) => _local.RankAsync(request, progress, ct);
         public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) => _local.TraceFightAsync(profile, settings, ct);
     }
 }

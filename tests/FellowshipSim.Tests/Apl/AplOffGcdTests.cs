@@ -41,7 +41,7 @@ public class AplOffGcdTests
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
-        var fight = new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5));
+        var fight = new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5), FightSeeds.Of(1));
         return fight.Casts.Select(c => new CastAt(c.Name, c.Time)).ToList();
     }
 }

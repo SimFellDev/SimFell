@@ -52,3 +52,14 @@ src/FellowshipSim.Core/Import/BuildHeroes.cs	Hero names for the UI's lists and a
 src/FellowshipSim.Engine/ISimEngine.cs	Every call a frontend makes. Each argument and result round-trips through JSON.
 src/FellowshipSim.Engine/LocalSimEngine.cs	ISimEngine in-process: the JSON arguments and results of a frontend's calls.
 src/FellowshipSim.Engine/Services/Vocabularies.cs	Action-list vocabularies by the hero name of a profile or the UI, for the editor and the language server.
+src/FellowshipSim.Core/Import/GearItem.cs	The dungeon names of the game data, for the pages' and the command line's dungeon lists.
+src/FellowshipSim.Engine/Ranking/DropCandidates.cs	The dungeon names a page or the command line picks.
+src/FellowshipSim.Engine/Ranking/DroptimizerRun.cs	The dungeon names a page or the command line picks.
+src/FellowshipSim.Engine/Ranking/DungeonRun.cs	The dungeon names offered to a hero, for the page and the command line.
+src/FellowshipSim.Engine/Ranking/RankingView.cs	The texts of a saved ranking, for display.
+src/FellowshipSim.Engine/Ranking/ExpectedGains.cs	The dungeon names picked, for the rows of the saved ranking.
+src/FellowshipSim.Engine/Ranking/DroptimizerResult.cs	The dungeon names picked, for the rows of the saved ranking.
+src/FellowshipSim.Engine/Ranking/SavedRanking.cs	A saved ranking: JSON, with its notes for display.
+src/FellowshipSim.Engine/Ranking/SavedRankingRow.cs	A row of a saved ranking: JSON, with its dungeon names for display.
+src/FellowshipSim.Engine/Ranking/BestInBagResult.cs	The notes of a saved ranking, for display.
+src/FellowshipSim.Engine/Ranking/CustomizationResult.cs	The notes of a saved ranking, for display.

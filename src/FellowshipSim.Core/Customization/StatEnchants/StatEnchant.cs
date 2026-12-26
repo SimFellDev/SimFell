@@ -6,6 +6,8 @@ public sealed record StatEnchant(int Id, string StrengthName, string AgilityName
 {
     public const int MaxRankPerItem = 300;
 
+    public const int RatingPerEnchant = 6;
+
     public static IReadOnlyList<StatEnchant> All { get; } =
     [
         new(65, "Jotunn's Might", "Wyvern's Guile", "Chimera's Cunning", StatType.CritRating, StatType.ExpertiseRating),

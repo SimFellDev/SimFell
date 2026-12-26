@@ -8,6 +8,7 @@ using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 
 namespace FellowshipSim.Service.Services;
@@ -72,15 +73,19 @@ public sealed class RemoteSimEngine : ISimEngine
         return (await SendAsync<ImportedProfile>(HttpMethod.Post, $"imports?playerId={playerId}", content, ct))!;
     }
 
-    public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
-        CancellationToken ct = default)
+    public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
+        CancellationToken ct = default) =>
+        StreamAsync<SimProgress, SimResult, SimStreamLine>("sims", JsonContent.Create(new SimRequest(profile, settings), options: Json), progress, ct);
+
+    public Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default) =>
+        StreamAsync<RankProgress, RankResult, RankStreamLine>("rankings", JsonContent.Create(request, options: Json), progress, ct);
+
+    private async Task<TResult> StreamAsync<TProgress, TResult, TLine>(string path, HttpContent content, IProgress<TProgress>? progress,
+        CancellationToken ct) where TProgress : class where TResult : class where TLine : StreamLine<TProgress, TResult>
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "sims")
-            {
-                Content = JsonContent.Create(new SimRequest(profile, settings), options: Json),
-            };
+            using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             await EnsureAcceptedAsync(response, ct);
             await using var body = await response.Content.ReadAsStreamAsync(ct);
@@ -88,12 +93,12 @@ public sealed class RemoteSimEngine : ISimEngine
             while (await reader.ReadLineAsync(ct) is { } text)
             {
                 if (text.Length == 0) continue;
-                var line = JsonSerializer.Deserialize<SimStreamLine>(text, SimStreamLine.Json);
+                var line = JsonSerializer.Deserialize<TLine>(text, SimStreamLine.Json);
                 if (line?.Error is { } error) throw new SimEngineException(error);
                 if (line?.Result is { } result) return result;
                 if (line?.Progress is { } report) progress?.Report(report);
             }
-            throw new HttpRequestException("The engine server ended the sim's stream with no result.");
+            throw new HttpRequestException($"The engine server ended the stream of {path} with no result.");
         }
         catch (Exception exception) when (ct.IsCancellationRequested && exception is not OperationCanceledException)
         {

@@ -13,6 +13,8 @@ public class TextSummaryTests
 
         var lines = TextSummary.Format(report).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
+        Assert.Equal("Seed: 1", lines[^1]);
+        lines = lines[..^1];
         Assert.Equal(report.Rows.Count + 1, lines.Length);
         Assert.Equal(["Hero", "Role", "DPS", "HPS", "DTPS", "Mitigated", "EHRPS"], lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries));
         Assert.Equal(report.Rows.OrderByDescending(r => r.Dps).Select(r => r.Hero), lines.Skip(1).Select(l => l.Split(' ')[0]));
@@ -53,7 +55,8 @@ public class TextSummaryTests
 
         var lines = TextSummary.Format(fixture with { Rows = [tank] }).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal(2, lines.Length);
+        Assert.Equal(3, lines.Length);
+        Assert.Equal("Seed: 1", lines[^1]);
         Assert.Equal([tank.Hero, "Tank", tank.Dps.ToString("N0", CultureInfo.InvariantCulture)], lines[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)[..3]);
     }
 }

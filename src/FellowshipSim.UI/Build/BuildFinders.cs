@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Import;
 
@@ -28,8 +27,7 @@ public static class BuildFinders
 
     public static int Count(CharacterBuild build, FinderKind kind, FinderRanks ranks) => Variants(build, kind, ranks).Count;
 
-    public static CharacterBuild Copy(CharacterBuild build) =>
-        JsonSerializer.Deserialize<CharacterBuild>(JsonSerializer.Serialize(build))!;
+    public static CharacterBuild Copy(CharacterBuild build) => build.Copy();
 
     private static List<BuildVariant> Ranked(CharacterBuild build, IReadOnlyList<BuildOption> options, FinderRanks ranks,
         Func<BuildEditor, BuildOption, int> rankOf, Action<BuildEditor, BuildOption, int> setRank)

@@ -82,14 +82,14 @@ public class SimulationContext
     public event Action<EnemyTarget>? EnemySpawned;
     public SimulationRng Rng { get; } = new();
 
-    public SimulationRng PartyRng { get; } = new(SimulationRng.SeedHash(DefaultSeed));
+    public SimulationRng PartyRng { get; } = new(SimulationRng.Mix(unchecked((DefaultSeed + 1) * SimulationRng.SplitMixIncrement)));
 
-    private const int DefaultSeed = 42;
+    private const ulong DefaultSeed = SimulationRng.DefaultSeed;
 
-    public void SeedRolls(int seed)
+    public void SeedRolls(FightSeed seed)
     {
         Rng.Seed(seed);
-        PartyRng.Seed(SimulationRng.SeedHash(seed));
+        PartyRng.Seed(seed.ForParty());
     }
 
     public IOutcomeSource Outcomes { get; set; }
@@ -159,7 +159,9 @@ public class SimulationContext
         }
     }
 
-    public ExternalHealing? ExternalHealing { get; internal set; }
+    public DeathPrevention? DeathPrevention { get; internal set; }
+
+    public ExternalHealing? ExternalHealing => DeathPrevention as ExternalHealing;
 
     public void MakeParty(IEnumerable<PartyMemberSpec> specs)
     {
@@ -716,7 +718,7 @@ public class SimulationContext
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome, Debuffed: debuffed, Armor: byArmor,
             Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed, HitReduced: reduced);
         if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
-        member.Health.Lose(amount, this);
+        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null);
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
     }

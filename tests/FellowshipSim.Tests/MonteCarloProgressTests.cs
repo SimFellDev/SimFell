@@ -20,7 +20,7 @@ public class MonteCarloProgressTests
     public void Progress_Rises_To_The_Fight_Count(int fights, int degreeOfParallelism)
     {
         var reports = new List<int>();
-        Simulator().Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: degreeOfParallelism, progress: reports.Add);
+        Simulator().Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: degreeOfParallelism, progress: reports.Add, seeds: FightSeeds.Of(1));
         Assert.NotEmpty(reports);
         Assert.Equal(fights, reports[^1]);
         Assert.Equal(reports.Order(), reports);
@@ -38,7 +38,7 @@ public class MonteCarloProgressTests
             {
                 last = completed;
                 cancel.Cancel();
-            }, cancellationToken: cancel.Token));
+            }, cancellationToken: cancel.Token, seeds: FightSeeds.Of(1)));
         Assert.True(last < fights, $"{last} fights completed");
     }
 
@@ -49,10 +49,10 @@ public class MonteCarloProgressTests
         var simulator = Simulator();
         using var cancel = new CancellationTokenSource();
         Assert.ThrowsAny<OperationCanceledException>(() => simulator.Run(SimTime.FromSeconds(Seconds), 10_000,
-            degreeOfParallelism: 4, progress: _ => cancel.Cancel(), cancellationToken: cancel.Token));
+            degreeOfParallelism: 4, progress: _ => cancel.Cancel(), cancellationToken: cancel.Token, seeds: FightSeeds.Of(1)));
 
-        var after = simulator.Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: 4, keepFightDamage: true);
-        var fresh = Simulator().Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: 4, keepFightDamage: true);
+        var after = simulator.Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: 4, keepFightDamage: true, seeds: FightSeeds.Of(1));
+        var fresh = Simulator().Run(SimTime.FromSeconds(Seconds), fights, degreeOfParallelism: 4, keepFightDamage: true, seeds: FightSeeds.Of(1));
         Assert.Equal(fresh.IterationDamage, after.IterationDamage);
     }
 

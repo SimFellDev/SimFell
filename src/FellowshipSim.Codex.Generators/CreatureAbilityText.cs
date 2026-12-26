@@ -54,6 +54,8 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
     private const string UserDefinedExecution = "UserDefined";
     private const string MaxHealthAttribute = "MaxHealth";
     private const string CoefficientSuffix = "Coefficient";
+    private const char KeySeparator = '.';
+    private const char RowTableSeparator = '_';
     private const string StrengthCoefficient = StrengthAttribute + CoefficientSuffix;
     private const string AgilityCoefficient = AgilityAttribute + CoefficientSuffix;
     private const string IntellectCoefficient = IntellectAttribute + CoefficientSuffix;
@@ -383,6 +385,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         var candidates = (effect.Tuning ?? new Dictionary<string, TuningReference>())
             .Where(t => t.Value.Name is { } tuningName && tuningName.EndsWith(CoefficientSuffix, StringComparison.Ordinal) && NumberOf(t.Value.Value) != null)
             .OrderBy(t => t.Value.Owner == null ? 0 : 1)
+            .ThenBy(t => t.Key.Split(KeySeparator)[0].Contains(RowTableSeparator) ? 1 : 0)
             .Select(t => new NamedCoefficient(t.Value.Name!, NumberOf(t.Value.Value)!.Value)).ToList();
         if (candidates.Count > 0)
         {

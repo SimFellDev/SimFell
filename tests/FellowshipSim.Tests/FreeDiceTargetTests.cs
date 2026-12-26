@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
@@ -46,7 +47,7 @@ public class FreeDiceTargetTests
             var hits = new Dictionary<int, int>();
             var heroUnit = ReplayDriver.CreateHero(script);
             heroUnit.OnDamageDealt += (in dmg) => hits[dmg.AbilityId] = hits.GetValueOrDefault(dmg.AbilityId) + 1;
-            new ReplayDriver(heroUnit, script, new ReplayOptions { FreeDiceSeed = 1, StopOnFirstFailure = false, ForceCasts = true }).Run();
+            new ReplayDriver(heroUnit, script, new ReplayOptions { FreeDiceSeed = FightSeeds.Of(1)[0], StopOnFirstFailure = false, ForceCasts = true }).Run();
             var log = script.Observations.Damage.GroupBy(d => d.AbilityId).ToDictionary(g => g.Key, g => g.Count());
             return new HitCounts(id => log.GetValueOrDefault(id), id => hits.GetValueOrDefault(id));
         }

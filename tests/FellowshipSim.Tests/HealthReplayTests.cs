@@ -420,7 +420,7 @@ public class HealthReplayTests
     [Fact]
     public void Free_Dice_Deals_The_Logged_Hits_And_Rolls_Their_Outcomes()
     {
-        var (result, _) = Replay(new ReplayOptions { FreeDiceSeed = 3, StopOnFirstFailure = false });
+        var (result, _) = Replay(new ReplayOptions { FreeDiceSeed = FightSeeds.Of(3)[0], StopOnFirstFailure = false });
         Assert.Empty(result.HitsTaken);
         Assert.Equal(6, result.ExpectedOutcomes.Hits);
         Assert.Equal(0.15, result.ExpectedOutcomes.Misses, 9);

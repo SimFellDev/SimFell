@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 using Xunit.Abstractions;
@@ -31,7 +32,7 @@ public class MaraReplayTests(ITestOutputHelper output)
                 }
                 var hero = ReplayDriver.CreateHero(script);
                 var options = int.TryParse(Environment.GetEnvironmentVariable("MARA_FREEDICE_SEED"), out var seed)
-                    ? new ReplayOptions { StopOnFirstFailure = false, FreeDiceSeed = seed, ForceCasts = true }
+                    ? new ReplayOptions { StopOnFirstFailure = false, FreeDiceSeed = FightSeeds.Of(seed)[0], ForceCasts = true }
                     : new ReplayOptions { StopOnFirstFailure = false };
                 var freeDice = options.FreeDiceSeed != null;
                 var tallies = new Dictionary<int, HitTally>();

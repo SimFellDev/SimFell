@@ -16,18 +16,18 @@ public class SimModesTests
 
     private static MonteCarloResult Run(FightOptions fight, int targets = 1) =>
         new MonteCarloSimulator(Rime(), AplParser.ParseScript(DefaultActionLists.Read("Rime", DefaultActionLists.DefaultName)!))
-            .Run(SimTime.FromSeconds(Seconds), Fights, targets, degreeOfParallelism: 2, keepFightDamage: true, fight: fight);
+            .Run(SimTime.FromSeconds(Seconds), Fights, targets, degreeOfParallelism: 2, keepFightDamage: true, fight: fight, seeds: FightSeeds.Of(1));
 
     [Fact]
     public void Fight_Lengths_Spread_Evenly_Over_The_Variance_And_Repeat_By_Seed()
     {
         var options = new FightOptions(LengthVariance: 0.2);
-        var lengths = Enumerable.Range(1, 2000).Select(seed => options.Length(SimTime.FromSeconds(300), seed).TotalSeconds).ToList();
+        var lengths = Enumerable.Range(1, 2000).Select(seed => options.Length(SimTime.FromSeconds(300), FightSeeds.Of(seed)[0]).TotalSeconds).ToList();
         Assert.All(lengths, l => Assert.InRange(l, 240, 360));
         Assert.InRange(lengths.Average(), 295, 305);
         Assert.True(lengths.Min() < 245 && lengths.Max() > 355);
-        Assert.Equal(lengths[6], options.Length(SimTime.FromSeconds(300), 7).TotalSeconds);
-        Assert.Equal(300, FightOptions.Default.Length(SimTime.FromSeconds(300), 7).TotalSeconds);
+        Assert.Equal(lengths[6], options.Length(SimTime.FromSeconds(300), FightSeeds.Of(7)[0]).TotalSeconds);
+        Assert.Equal(300, FightOptions.Default.Length(SimTime.FromSeconds(300), FightSeeds.Of(7)[0]).TotalSeconds);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class SimModesTests
     {
         static double Dps(CharacterBuild build, double spirit) =>
             new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read("Rime", DefaultActionLists.DefaultName)!))
-                .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: spirit)).MeanDps;
+                .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: spirit), seeds: FightSeeds.Of(1)).MeanDps;
 
         Assert.Equal(Dps(Rime(), 100), Dps(Rime(), 130));
         var sapphire = Rime();

@@ -29,7 +29,7 @@ public static class Counters
         {
             var script = ReplayScript.Load(path);
             var hero = ReplayDriver.CreateHero(script);
-            var driver = new ReplayDriver(hero, script, new ReplayOptions { FreeDiceSeed = 1, StopOnFirstFailure = false, ForceCasts = true });
+            var driver = new ReplayDriver(hero, script, new ReplayOptions { FreeDiceSeed = Fight.Seeds[0], StopOnFirstFailure = false, ForceCasts = true });
             var tally = new Tally(hero, driver.Context);
             driver.Run();
             tally.Print($"Free dice, {Path.GetFileName(path)} ({script.DurationSeconds:F0} s)", loop: null);
@@ -57,7 +57,7 @@ public static class Counters
         {
             (casts, hits) = (0, 0);
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var result = simulator.Run(Fight.Duration, iterations: 1, targetCount: targets, degreeOfParallelism: 1);
+            var result = simulator.Run(Fight.Duration, iterations: 1, targetCount: targets, degreeOfParallelism: 1, seeds: Fight.Seeds);
             clock.Stop();
             var events = (long)Sequence.GetValue(hero.SimContext!.Kernel)!;
             var timers = ((System.Collections.ICollection)Timers.GetValue(hero.Auras)!).Count;

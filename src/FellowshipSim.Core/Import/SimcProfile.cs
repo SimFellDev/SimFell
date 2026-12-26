@@ -20,13 +20,15 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     public const string SourceKey = "source", StatsFromOldProfileKey = "stats_from_old_profile", TalentsKey = "talents",
         AspectsKey = "aspects", SigilsKey = "sigils", ProtectiveEnchantKey = "protective_enchant", GlyphsKey = "glyphs", GemsKey = "gems",
         GemSocketsKey = "gem_sockets", GearGemBonusesKey = "gear_gem_bonuses", StatEnchantsKey = "stat_enchants",
-        StatEnchantCountsKey = "stat_enchant_counts", LegendaryKey = "legendary";
+        StatEnchantCountsKey = "stat_enchant_counts", LegendaryKey = "legendary", BagKey = "bag";
 
     public const string TrueText = "true", FalseText = "false";
 
     public const string CritPercentKey = "crit", HastePercentKey = "haste", ExpertisePercentKey = "expertise", SpiritPercentKey = "spirit";
 
-    public const string IdOption = "id", TempersOption = "tempers";
+    public const string IdOption = "id", TempersOption = "tempers", ItemLevelOption = "ilvl", RarityOption = "rarity";
+
+    private static readonly IReadOnlyList<string> HeldKeys = [TempersOption, ItemLevelOption, RarityOption];
 
     private const string PositionalOption = "";
 
@@ -35,6 +37,8 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     private readonly record struct RankedName(string Name, int Rank);
 
     private readonly record struct NamedValue(string Name, double Value);
+
+    private readonly record struct ItemLine(GearItem Item, BagItem Held);
 
     private readonly record struct GearStat(string Key, double Value, int Gear);
 
@@ -48,7 +52,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         SourceKey, PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey,
         StatsFromOldProfileKey, TalentsKey, AspectsKey, SigilsKey, ProtectiveEnchantKey, GlyphsKey, GemsKey, GemSocketsKey,
         GearGemBonusesKey, StatEnchantsKey, StatEnchantCountsKey, LegendaryKey,
-    }.Concat(GearSlots.All.Select(GearSlots.Key)).ToList();
+    }.Concat(GearSlots.All.Select(GearSlots.Key)).Append(BagKey).ToList();
 
     public static SimcProfile Load(string path) => Parse(File.ReadAllText(path));
 
@@ -222,6 +226,11 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 build.LegendaryItemIds.Add(itemId);
                 break;
             }
+            case BagKey:
+            {
+                build.AddToBag(ReadItem(build.Hero, key, value).Held);
+                break;
+            }
             default:
                 ReadGear(build, key, value);
                 break;
@@ -343,7 +352,12 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         foreach (var piece in build.Gear.Where(p => GearSlots.Kind(p.Slot) is not (GearKind.Relic or GearKind.Weapon)).OrderBy(p => p.Slot))
         {
             var item = GearItem.Find(build.Hero, piece.ItemId) ?? throw new InvalidOperationException($"{build.Hero} has no item {piece.ItemId}");
-            writer.AppendLine($"{GearSlots.Key(piece.Slot)}={AplNames.Slug(item.Name)},{IdOption}={piece.ItemId},{TempersOption}={piece.Tempers}");
+            writer.AppendLine($"{GearSlots.Key(piece.Slot)}={AplNames.Slug(item.Name)},{IdOption}={piece.ItemId}{HeldOptions(item, piece.ToBagItem())}");
+        }
+        var bag = build.Bag.Select(b => new ItemLine(GearItem.Find(build.Hero, b.ItemId) ?? throw new InvalidOperationException($"{build.Hero} has no item {b.ItemId}"), b));
+        foreach (var (item, held) in bag.OrderBy(l => l.Item.Kind).ThenBy(l => l.Item.Name, StringComparer.Ordinal).ThenBy(l => l.Item.Id))
+        {
+            writer.AppendLine($"{BagKey}={AplNames.Slug(item.Name)},{IdOption}={item.Id}{HeldOptions(item, held)}");
         }
         foreach (var (key, value, _) in gearStats.Where(g => fromGear && g.Value != g.Gear)) writer.AppendLine($"{key}={Text(value)}");
         if (fromGear && build.Armor > 0 && build.Armor != build.GearSheetArmor()) writer.AppendLine($"{ArmorKey}={Text(build.Armor)}");
@@ -389,34 +403,63 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     {
         if (itemId == 0) return;
         var relic = Catalog.RelicItemOf(itemId) ?? throw new InvalidOperationException($"Relic item {itemId} is not in the catalog");
-        var options = build.Gear.Any(p => p.Slot == slot && p.ItemId == itemId) ? $",{TempersOption}={build.Gear.First(p => p.Slot == slot).Tempers}" : "";
+        var options = build.Gear.FirstOrDefault(p => p.Slot == slot && p.ItemId == itemId) is { } piece ? HeldOptions(build.Hero, piece) : "";
         writer.AppendLine($"{GearSlots.Key(slot)}={AplNames.Slug(relic.Name)},{IdOption}={itemId}{options}");
     }
 
     private static string TempersOptions(CharacterBuild build, GearSlot slot) =>
-        build.Gear.FirstOrDefault(p => p.Slot == slot) is { } piece ? $",{IdOption}={piece.ItemId},{TempersOption}={piece.Tempers}" : "";
+        build.Gear.FirstOrDefault(p => p.Slot == slot) is { } piece ? $",{IdOption}={piece.ItemId}{HeldOptions(build.Hero, piece)}" : "";
 
-    private static GearPiece Worn(string hero, GearSlot slot, string value)
+    private static string HeldOptions(string hero, GearPiece piece) =>
+        HeldOptions(GearItem.Find(hero, piece.ItemId) ?? throw new InvalidOperationException($"{hero} has no item {piece.ItemId}"), piece.ToBagItem());
+
+    private static string HeldOptions(GearItem item, BagItem held) =>
+        $",{TempersOption}={held.Tempers}" +
+        (held.ItemLevel == item.ItemLevel ? "" : $",{ItemLevelOption}={held.ItemLevel}") +
+        (held.Rarity == item.Rarity ? "" : $",{RarityOption}={RarityText(held.Rarity)}");
+
+    public static string RarityText(GearRarity rarity) => rarity.ToString().ToLowerInvariant();
+
+    private static GearPiece Worn(string hero, GearSlot slot, string value) =>
+        ReadItem(hero, GearSlots.Key(slot), value, GearSlots.Kind(slot)).Held.In(slot);
+
+    private static ItemLine ReadItem(string hero, string key, string value, GearKind? kind = null)
     {
         var options = Options(value);
-        var itemId = (int)Number(options.GetValueOrDefault(IdOption) ?? throw new FormatException($"a {GearSlots.Key(slot)} line is <item>,id=<item id>,tempers=<count>"));
+        var itemId = (int)Number(options.GetValueOrDefault(IdOption) ?? throw new FormatException($"a {key} line is <item>,id=<item id>,tempers=<count>"));
         var item = GearItem.Find(hero, itemId) ?? throw new FormatException($"{hero} has no item {itemId}");
-        if (item.Kind != GearSlots.Kind(slot)) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a {GearSlots.Label(slot).ToLowerInvariant()}");
+        if (kind is { } expected && item.Kind != expected) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a {expected.ToString().ToLowerInvariant()}");
         if (AplNames.Slug(item.Name) != options[PositionalOption]) throw new FormatException($"item {itemId} is {AplNames.Slug(item.Name)}");
+        return new ItemLine(item, ReadHeld(item, options));
+    }
+
+    private static BagItem ReadHeld(GearItem item, IReadOnlyDictionary<string, string> options)
+    {
+        var name = AplNames.Slug(item.Name);
+        var rarity = item.Rarity;
+        if (options.TryGetValue(RarityOption, out var rarityText))
+        {
+            rarity = item.Rarities.FirstOrDefault(r => RarityText(r) == rarityText);
+            if (rarity == default) throw new FormatException($"{name} has the rarities {string.Join(", ", item.Rarities.Select(RarityText))}, not '{rarityText}'");
+        }
+        var itemLevel = options.TryGetValue(ItemLevelOption, out var levelText) ? (int)Number(levelText) : item.ItemLevel;
+        if (!item.ItemLevels.Contains(itemLevel))
+        {
+            throw new FormatException($"{name} has the item levels {item.ItemLevels[0]} to {item.ItemLevels[^1]} in steps of {GameGearData.ItemLevelStep}, not {itemLevel}");
+        }
         var tempers = (int)Number(options.GetValueOrDefault(TempersOption) ?? "0");
-        if (tempers < 0 || tempers > item.MaxTempers) throw new FormatException($"{AplNames.Slug(item.Name)} takes 0 to {item.MaxTempers} tempers");
-        return new GearPiece(slot, itemId, tempers);
+        var most = GearLevels.HighestMaxTempers(rarity);
+        if (tempers < 0 || tempers > most) throw new FormatException($"{name} takes 0 to {most} tempers");
+        return new BagItem(item.Id, tempers, itemLevel, rarity);
     }
 
     private static void AddWornWithTempers(CharacterBuild build, GearSlot slot, string value)
     {
         var options = Options(value);
-        if (!options.ContainsKey(TempersOption) || !options.TryGetValue(IdOption, out var id)) return;
+        if (!HeldKeys.Any(options.ContainsKey) || !options.TryGetValue(IdOption, out var id)) return;
         var item = GearItem.Find(build.Hero, (int)Number(id));
         if (item == null || item.Kind != GearSlots.Kind(slot)) return;
-        var tempers = (int)Number(options[TempersOption]);
-        if (tempers < 0 || tempers > item.MaxTempers) throw new FormatException($"{AplNames.Slug(item.Name)} takes 0 to {item.MaxTempers} tempers");
-        build.Gear.Add(new GearPiece(slot, item.Id, tempers));
+        build.Gear.Add(ReadHeld(item, options).In(slot));
     }
 
     private static Dictionary<string, string> Options(string value)

@@ -116,14 +116,14 @@ public static class Scaling
     private static Action MonteCarlo(int iterations, int targets, bool idle, int cores)
     {
         var simulator = new MonteCarloSimulator(Fight.NewHero, Fight.Actions(idle));
-        return () => simulator.Run(Fight.Duration, iterations, targets, degreeOfParallelism: cores);
+        return () => simulator.Run(Fight.Duration, iterations, targets, Fight.Seeds, degreeOfParallelism: cores);
     }
 
     private static Action FreeDice(int iterations)
     {
         var script = ReplayScript.Load(FreeDiceBenchmarks.ScriptPath
             ?? throw new InvalidOperationException($"{FreeDiceBenchmarks.ScriptVariable} names no replay script"));
-        return () => FreeDiceReplay.Run(script, iterations);
+        return () => FreeDiceReplay.Run(script, iterations, Fight.Seeds.Run);
     }
 
     private sealed record Measurement(double WallSeconds, double CpuSeconds, long AllocatedBytes, int Gen0, int Gen1, int Gen2, double PausePercent, long PeakWorkingSetBytes)

@@ -33,7 +33,7 @@
                             <li @key="job.Id" class="item">
                                 <button type="button" class="pick" @onclick="() => Show(job)">
                                     <span class="item-head">
-                                        <span class="kind">@job.Kind</span>
+                                        <span class="kind">@SavedSim.TitleOf(job)</span>
                                         <span class="item-title" data-tooltip="@job.Title">@job.Title</span>
                                         <span class="status @job.Status.ToString().ToLowerInvariant()">@job.Status</span>
                                     </span>
@@ -106,7 +106,7 @@
                             </span>
                             @if (result.Values is { } values)
                             {
-                                <span class="item-meta"><span>@values</span></span>
+                                <span class="item-meta values"><span>@values</span></span>
                             }
                         </button>
                     }

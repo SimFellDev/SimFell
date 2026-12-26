@@ -1,8 +1,12 @@
+using System.Globalization;
+using FellowshipSim.Core.Customization;
+using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Services;
@@ -14,7 +18,7 @@ public enum SimTab { Hero, Modes, Advanced }
 
 public enum SimMode { Dungeon, TrainingDummies }
 
-public enum SimExtra { None, Compare, Finder }
+public enum SimExtra { None, Compare, Finder, Droptimizer, BestInBag, Customizations }
 
 public sealed class CompareRow
 {
@@ -36,12 +40,117 @@ public sealed class SimPageState
         set
         {
             _editor = value;
+            _editor.MaxLegendaries = MaxLegendaries;
             BuildPlaced = true;
-            if (!value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) SwapActionList(value.Build.Hero);
+            if (value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) return;
+            SwapActionList(value.Build.Hero);
+            PickOfferedDungeons();
+            LeftOutItems.Clear();
+            LockedSlots.Clear();
+            LeftOutKinds.Clear();
+            Array.Clear(GemTiers);
         }
     }
 
     private BuildEditor _editor = new(BuildEditor.NewBuild("Rime"));
+
+    public int MaxLegendaries
+    {
+        get => _maxLegendaries;
+        set => _editor.MaxLegendaries = _maxLegendaries = Math.Max(1, value);
+    }
+
+    private int _maxLegendaries = SimSettings.DefaultMaxLegendaries;
+
+    public int? DropTempers { get; set; }
+
+    public DungeonRun DropRun
+    {
+        get => _dropRun;
+        set
+        {
+            var sameDungeons = value.League == _dropRun.League && value.Difficulty == _dropRun.Difficulty;
+            _dropRun = value;
+            if (!sameDungeons) PickOfferedDungeons();
+        }
+    }
+
+    private DungeonRun _dropRun = DungeonRun.Default;
+
+    public HashSet<string> LeftOutDungeons { get; } = [];
+
+    public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
+
+    public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
+
+    public void PickOfferedDungeons()
+    {
+        LeftOutDungeons.Clear();
+        LeftOutDungeons.UnionWith(DropDungeons.Except(DropRun.OfferedTo(Build.Hero)));
+    }
+
+    public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :
+        DropCandidates.For(Build, DropRun, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
+
+    public int DropCandidateCount => DropCandidates.Rows.Count;
+
+    public HashSet<int> LeftOutItems { get; } = [];
+
+    public HashSet<GearSlot> LockedSlots { get; } = [];
+
+    public BagPicks BagPicks => new(LeftOutItems.ToHashSet(), LockedSlots.ToHashSet());
+
+    public BagSelection BagSelection => BagPicks.SelectionOf(Build, MaxLegendaries);
+
+    public long BagCombinationCount => BagCombinations.Count(BagSelection);
+
+    public string? BagProblem => BestInBagRun.ProblemOf(Build, BagSelection);
+
+    public HashSet<CustomizationKind> LeftOutKinds { get; } = [];
+
+    public IReadOnlySet<CustomizationKind> CustomizationKinds => Engine.Ranking.CustomizationKinds.All.Except(LeftOutKinds).ToHashSet();
+
+    public int?[] GemTiers { get; } = new int?[GemItem.Sockets];
+
+    public int MostRounds { get; set; } = CustomizationOptions.DefaultMostRounds;
+
+    public CustomizationOptions CustomizationOptions => new(CustomizationKinds, [.. GemTiers], MostRounds);
+
+    public string? CustomizationProblem => CustomizationRun.ProblemOf(Build, CustomizationOptions);
+
+    public bool BagFocus { get; set; }
+
+    public void OpenBag()
+    {
+        CollapsedCards.Remove(BagCard.Title);
+        BagFocus = true;
+        Tab = SimTab.Hero;
+    }
+
+    public RankMeasure? PickedFocus { get; set; }
+
+    public IReadOnlyList<RankFocus> RankFocuses => RankFocus.AllOf(HeroRole, IncomingDamageOn);
+
+    public RankFocus RankFocus => RankFocuses.Where(f => f.Measure == PickedFocus).Append(RankFocus.DefaultOf(HeroRole, IncomingDamageOn)).First();
+
+    public string LossLimitText { get; set; } = "";
+
+    public bool HasLossLimit => Engine.Ranking.LossLimit.AppliesTo(RankFocus);
+
+    public double? LossLimit => HasLossLimit && double.TryParse(LossLimitText, NumberStyles.Float, CultureInfo.CurrentCulture, out var percent)
+        && Engine.Ranking.LossLimit.IsInRange(percent) ? percent : null;
+
+    public string? LossLimitProblem => HasLossLimit && LossLimitText.Trim().Length > 0 && LossLimit == null
+        ? $"{RankingView.LossLimitTitle} is {Engine.Ranking.LossLimit.RangeText}, or empty for no limit."
+        : null;
+
+    public RankingTotal TotalOf(RankingKind kind, CandidateLimits limits) => new(kind, kind switch
+    {
+        RankingKind.Droptimizer => DropCandidateCount,
+        RankingKind.BestInBag => BagCombinationCount,
+        _ when CustomizationProblem != null => 0,
+        _ => CustomizationRun.CandidatesOf(CustomizationRun.StartOf(Build, CustomizationOptions), CustomizationOptions),
+    }, limits.For(RankFocus));
 
     public bool BuildPlaced { get; private set; }
 
@@ -53,7 +162,11 @@ public sealed class SimPageState
 
     private string _cleanProfile;
 
-    public SimPageState() => _cleanProfile = new SimcProfile(Build, "").Format();
+    public SimPageState()
+    {
+        _cleanProfile = new SimcProfile(Build, "").Format();
+        PickOfferedDungeons();
+    }
 
     public bool HasBuildEdits => new SimcProfile(Build, "").Format() != _cleanProfile;
 
@@ -131,7 +244,9 @@ public sealed class SimPageState
             Threads = Math.Clamp(settings.DegreeOfParallelism!.Value, 1, SimThreads.Available);
             ThreadsRestored = true;
         }
-        if (keys.Contains(SimProfile.Seed)) FirstSeed = settings.FirstSeed;
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.DropTempers)) DropTempers = settings.DropTempers;
+        if (keys.Contains(SimProfile.Seed)) Seed = settings.Seed;
         if (keys.Contains(SimProfile.Dungeon))
         {
             var dungeon = settings.Dungeon!;
@@ -192,7 +307,7 @@ public sealed class SimPageState
     }
 
     public string SimProfileText(CharacterBuild build, string actionList) =>
-        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero))).Format();
+        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), Seed, RoleOf(build.Hero))).Format();
 
     public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
 
@@ -348,7 +463,7 @@ public sealed class SimPageState
     {
         if (keys.Contains(SimProfile.Party)) return SimProfile.FormatParty(PartyMembers).TrimEnd('\n');
         if (keys.Contains(SimProfile.Composition)) return $"{SimProfile.Composition}={PartyCompositionLine.Format(CompositionFromParty ? Others : Composition)}";
-        var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
+        var settings = FightSettings(Iterations, 1, Seed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))
             .Where(l => keys.Contains(SimProfile.KeyOf(l.Trim())));
@@ -357,7 +472,7 @@ public sealed class SimPageState
 
     public void UseLines(string text, IReadOnlyCollection<string> keys)
     {
-        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
+        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{SimProfile.MaxLegendaries}={MaxLegendaries}\n{text}").Settings;
         if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
@@ -387,7 +502,7 @@ public sealed class SimPageState
         TargetError = targetError;
     }
 
-    public int FirstSeed { get; set; } = 1;
+    public RunSeed? Seed { get; set; }
 
     public bool HealthFollowsTime { get; set; } = true;
 
@@ -425,7 +540,7 @@ public sealed class SimPageState
 
     public double ProcReactionMilliseconds { get; set; } = SimSettings.DefaultProcReactionSeconds * Core.Engine.SimTime.MillisecondsPerSecond;
 
-    public SimSettings FightSettings(int iterations, int threads, int firstSeed = 1, Role? role = null) => new(iterations, FightSeconds, Targets, firstSeed,
+    public SimSettings FightSettings(int iterations, int threads, RunSeed? seed = null, Role? role = null) => new(iterations, FightSeconds, Targets, seed,
         DegreeOfParallelism: threads,
         LengthVariance: VaryLength ? LengthVariancePercent / Core.Domain.Percentage.PerFraction : 0,
         HealthFollowsTime: HealthFollowsTime,
@@ -440,7 +555,9 @@ public sealed class SimPageState
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
         Pattern: PatternFor(role ?? HeroRole),
-        Composition: Party == null ? Composition : null);
+        Composition: Party == null ? Composition : null,
+        MaxLegendaries: MaxLegendaries,
+        DropTempers: DropTempers);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

@@ -64,7 +64,7 @@ public class BeguilersPresenceTests
             };
             return imported;
         }, AplParser.ParseScript("actions=attack"));
-        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, firstSeed: 1, degreeOfParallelism: 1,
+        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, seeds: FightSeeds.Of(1), degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon) { IncomingDamage = true, Pattern = DamagePattern.None, Deaths = false });
         return new Run(samples, [.. made!.SimContext!.AllEnemies], baseChances);
     }

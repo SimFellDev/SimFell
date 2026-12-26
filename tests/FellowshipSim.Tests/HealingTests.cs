@@ -470,7 +470,7 @@ public class HealingTests
                 };
             }
             return hero;
-        }, actions).RollFight(0, SimTime.FromSeconds(120));
+        }, actions).RollFight(0, SimTime.FromSeconds(120), FightSeeds.Of(1));
 
         var rolled = Run(false);
         var rolledHeals = heals;

@@ -302,7 +302,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
             };
             return hero;
         }, AplParser.ParseScript(DefaultActionLists.Read(self.Hero, DefaultActionLists.Names(self.Hero)[0])!));
-        var result = monteCarlo.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, degreeOfParallelism: 4, fight: options);
+        var result = monteCarlo.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, degreeOfParallelism: 4, fight: options, seeds: FightSeeds.Of(1));
         foreach (var (ctx, members) in recorded) foreach (var simMember in members) simMember.Seconds = ctx.CurrentTime.TotalSeconds;
         return new SimRun([.. recorded.SelectMany(r => r.Members)], result.MeanExternalHealingRequired);
     }

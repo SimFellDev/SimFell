@@ -44,7 +44,7 @@ public class AplSwitchTargetTests
 
     private static AplFightTrace Trace(string actions, DungeonProfile dungeon, CharacterBuild? build = null) =>
         new MonteCarloSimulator(build ?? Build(), AplParser.ParseScript(actions))
-            .TraceFight(0, SimTime.FromSeconds(dungeon.TimeLimitSeconds), options: new FightOptions(Dungeon: dungeon));
+            .TraceFight(0, SimTime.FromSeconds(dungeon.TimeLimitSeconds), FightSeeds.Of(1), options: new FightOptions(Dungeon: dungeon));
 
     private static AplStepTrace SwitchStep(AplDecision decision) => Assert.Single(decision.Steps, s => s.Line == 0);
 
@@ -332,8 +332,8 @@ public class AplSwitchTargetTests
         var duration = SimTime.FromSeconds(dungeon.TimeLimitSeconds);
         var options = new FightOptions(Dungeon: dungeon);
 
-        var rolled = simulator.RollFight(2, duration, firstSeed: 5, options: options);
-        var trace = simulator.TraceFight(2, duration, firstSeed: 5, options: options);
+        var rolled = simulator.RollFight(2, duration, FightSeeds.Of(5), options: options);
+        var trace = simulator.TraceFight(2, duration, FightSeeds.Of(5), options: options);
 
         Assert.Equal(rolled.Casts, trace.Casts);
         Assert.Contains(trace.Decisions, d => d.Steps.Any(s => s.Outcome == AplStepOutcome.TargetSwitched));

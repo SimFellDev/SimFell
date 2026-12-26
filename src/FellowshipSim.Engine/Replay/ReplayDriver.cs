@@ -46,7 +46,7 @@ public sealed class ReplayDriver
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
             ? new FreeDiceOutcomeSource(script, new SimulationRng(seed), _options)
             : _oracle;
-        if (_options.FreeDiceSeed is { } partySeed) _ctx.PartyRng.Seed(SimulationRng.SeedHash(partySeed));
+        if (_options.FreeDiceSeed is { } partySeed) _ctx.PartyRng.Seed(partySeed.ForParty());
         _hero.OnCastCompleted += (ability, _, now) => _lastCompletedCast = new CompletedCast(ability, now.TotalSeconds);
         _hero.PulsesFollowLog = true;
         if (_replaysHealth)

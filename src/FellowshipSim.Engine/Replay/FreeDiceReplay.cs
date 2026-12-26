@@ -13,7 +13,7 @@ public static class FreeDiceReplay
 
     public sealed record Result(
         string PlayerName, string FightName, double LogDamage, IReadOnlyList<double> EngineTotals,
-        double MeanForcedCasts, TimeSpan Elapsed, IReadOnlyList<FreeDiceAbility> Abilities, IncomingOutcomes? ExpectedOutcomes = null)
+        double MeanForcedCasts, TimeSpan Elapsed, IReadOnlyList<FreeDiceAbility> Abilities, RunSeed Seed, IncomingOutcomes? ExpectedOutcomes = null)
     {
         public double Mean => EngineTotals.Average();
         public double StdDev => Math.Sqrt(EngineTotals.Sum(t => (t - Mean) * (t - Mean)) / Math.Max(1, EngineTotals.Count - 1));
@@ -43,8 +43,9 @@ public static class FreeDiceReplay
         public int Crits;
     }
 
-    public static Result Run(ReplayScript script, int iterations, int firstSeed = 1, int? maxThreads = null)
+    public static Result Run(ReplayScript script, int iterations, RunSeed? seed = null, int? maxThreads = null)
     {
+        var seeds = seed is { } given ? FightSeeds.Of(given) : FightSeeds.New();
         var totals = new double[iterations];
         var forced = new int[iterations];
         var perRun = new Dictionary<int, Tally>[iterations];
@@ -62,7 +63,7 @@ public static class FreeDiceReplay
                 tally.Hits++;
                 if (dmg.IsCrit) tally.Crits++;
             };
-            var options = new ReplayOptions { FreeDiceSeed = firstSeed + i, StopOnFirstFailure = false, ForceCasts = true };
+            var options = new ReplayOptions { FreeDiceSeed = seeds[i], StopOnFirstFailure = false, ForceCasts = true };
             var result = new ReplayDriver(hero, script, options).Run();
             totals[i] = result.EngineTotalDamage;
             forced[i] = result.ForcedCasts.Count;
@@ -72,7 +73,7 @@ public static class FreeDiceReplay
         clock.Stop();
         var logDamage = script.Observations.Damage.Sum(d => d.TotalAmount);
         return new Result(script.Player.Name, script.FightName, logDamage, totals, forced.Average(), clock.Elapsed,
-            Abilities(script, perRun), outcomes.Aggregate(IncomingOutcomes.None, (sum, o) => sum.Add(o)).Scale(1.0 / Math.Max(1, iterations)));
+            Abilities(script, perRun), seeds.Run, outcomes.Aggregate(IncomingOutcomes.None, (sum, o) => sum.Add(o)).Scale(1.0 / Math.Max(1, iterations)));
     }
 
     private static List<FreeDiceAbility> Abilities(ReplayScript script, Dictionary<int, Tally>[] perRun)

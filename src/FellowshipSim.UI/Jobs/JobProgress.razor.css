@@ -37,3 +37,121 @@
 .percent {
   font-variant-numeric: tabular-nums;
 }
+
+.steps {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex: 1 1 0;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.step.waiting {
+  border-style: dashed;
+}
+
+.step.current {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--text);
+}
+
+.marker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.current .marker {
+  border: 2px solid var(--accent);
+  color: var(--heading);
+}
+
+.complete .marker {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.step-text strong {
+  font-size: 13px;
+}
+
+.current .step-text strong {
+  color: var(--heading);
+}
+
+.number,
+.state {
+  font-size: 11px;
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.counts {
+  display: flex;
+  gap: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.counts .percent {
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .steps {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .step {
+    flex: none;
+    align-items: center;
+    padding: 6px 10px;
+  }
+
+  .step-text {
+    flex: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+
+  .state {
+    margin-left: auto;
+  }
+}

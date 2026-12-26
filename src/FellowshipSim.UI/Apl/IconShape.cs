@@ -22,4 +22,6 @@ public enum IconShape
     Info,
     Cloud,
     Computer,
+    Warning,
+    Check,
 }

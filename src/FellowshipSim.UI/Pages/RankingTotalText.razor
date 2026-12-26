@@ -1,0 +1,32 @@
+@using System.Globalization
+@using FellowshipSim.Engine.Ranking
+<div class="count" role="status">
+    @if (Problem == null || Total.IsAboveTheMost)
+    {
+        <strong>@Total.Text(CultureInfo.CurrentCulture)</strong>
+        @ChildContent
+    }
+    @if (Problem is { } problem)
+    {
+        <span class="line field-error"><Icon Shape="IconShape.Warning" /><span>@problem</span></span>
+    }
+    else
+    {
+        @if (Total.HasWarning)
+        {
+            <span class="line field-warning"><Icon Shape="IconShape.Warning" /><span>@Total.WarningText(CultureInfo.CurrentCulture)</span></span>
+        }
+        @if (Total.HasSample)
+        {
+            <span class="line meta"><Icon Shape="IconShape.Info" /><span>@Total.SampleText(CultureInfo.CurrentCulture)</span></span>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RankingTotal Total { get; set; }
+
+    [Parameter] public string? Problem { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

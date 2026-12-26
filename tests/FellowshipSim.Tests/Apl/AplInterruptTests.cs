@@ -161,7 +161,7 @@ public class AplInterruptTests
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
-        return new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5), options: options);
+        return new MonteCarloSimulator(build, AplParser.ParseScript(apl)).RollFight(0, SimTime.FromSeconds(5), FightSeeds.Of(1), options: options);
     }
 
     private static List<double> Ticks(RolledFight fight) =>

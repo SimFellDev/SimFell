@@ -72,7 +72,7 @@ public class ProcReactionTests
         var lists = AplParser.ParseScript("actions=culling_strike,if=buff.executioners_grin.up\n"
             + DefaultActionLists.Read("Tariq", DefaultActionLists.DefaultName)!);
         var trace = new MonteCarloSimulator(build, lists)
-            .TraceFight(16, SimTime.FromSeconds(180), options: new FightOptions(LengthVariance: 0.2, HealthFollowsTime: true, ProcReactionSeconds: 0.5));
+            .TraceFight(16, SimTime.FromSeconds(180), FightSeeds.Of(1), options: new FightOptions(LengthVariance: 0.2, HealthFollowsTime: true, ProcReactionSeconds: 0.5));
 
         var refused = trace.Decisions.SelectMany(d => d.Steps)
             .Where(s => s.Outcome == AplStepOutcome.CastRefused && s.Refusal!.Contains("proc reaction time")).ToList();

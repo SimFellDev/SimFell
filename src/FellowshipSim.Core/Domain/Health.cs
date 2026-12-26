@@ -21,7 +21,7 @@ public sealed class Health
 
     public bool IsDead { get; private set; }
 
-    public double Lose(double amount, SimulationContext ctx)
+    public double Lose(double amount, SimulationContext ctx, DeathCause? cause = null)
     {
         if (IsDead || amount <= 0) return 0.0;
         var before = Current;
@@ -32,10 +32,10 @@ public sealed class Health
             return amount;
         }
         var kept = ctx.Deaths && _member.KeptFromDeath(ctx);
-        if (!kept && ctx.ExternalHealing is { } external && ReferenceEquals(external.Member, _member) && !external.OneShot)
+        if (!kept && ctx.DeathPrevention is { } prevention && prevention.Covers(_member))
         {
-            Current = external.LandingHealth(ctx);
-            external.Rescue(Current - (before - amount), ctx);
+            Current = DeathPrevention.LandingHealth(_member, ctx);
+            prevention.Rescue(_member, Current - (before - amount), cause, ctx);
             if (Current != before) _member.RaiseHealthChanged(before, ctx);
             return before;
         }

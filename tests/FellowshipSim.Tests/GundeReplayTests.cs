@@ -34,7 +34,7 @@ public class GundeReplayTests(ITestOutputHelper output)
                 ExactReplayAssertions.Hold(result);
                 if (int.TryParse(Environment.GetEnvironmentVariable("GUNDE_FREEDICE"), out var runs) && runs > 0)
                 {
-                    var dice = FreeDiceReplay.Run(script, runs, firstSeed: 1);
+                    var dice = FreeDiceReplay.Run(script, runs, seed: 1);
                     output.WriteLine($"free dice, {runs} runs: {dice.Mean / dice.LogDamage:P1} of log, log at the {dice.LogPercentile:P0} point");
                     output.WriteLine(dice.ToString());
                 }

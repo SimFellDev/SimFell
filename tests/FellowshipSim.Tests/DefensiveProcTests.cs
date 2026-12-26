@@ -28,7 +28,7 @@ public class DefensiveProcTests
         var fired = 0;
         hero.AddDefensiveProc(RubyStorm.ProcKey, (_, _) => fired++);
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=frost_bolt"))
-            .Run(SimTime.FromSeconds(60), 1, 3, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(60), 1, 3, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         Assert.Equal(0, fired);
     }
 
@@ -139,7 +139,7 @@ public class DefensiveProcTests
         var simmed = HeroImporter.Import(Character());
         var fired = 0;
         simmed.AddLoggedPulse(RubyStorm.ProcKey, (_, _) => fired++);
-        new MonteCarloSimulator(() => simmed, AplParser.ParseScript("actions=frost_bolt")).Run(SimTime.FromSeconds(30), 1, 1, degreeOfParallelism: 1);
+        new MonteCarloSimulator(() => simmed, AplParser.ParseScript("actions=frost_bolt")).Run(SimTime.FromSeconds(30), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         Assert.False(simmed.PulsesFollowLog);
         Assert.Equal(0, fired);
     }

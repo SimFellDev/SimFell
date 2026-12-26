@@ -46,7 +46,7 @@ public class HealthResultTests
             hits.Outcome = IncomingHitOutcome.Hit;
         });
         At(6.5, c => IncomingFights.Hit(c, hero, 11, "Strike", 100_000));
-    }).Run(Duration, iterations: 1, degreeOfParallelism: 1, rollTypicalFight: true);
+    }).Run(Duration, iterations: 1, degreeOfParallelism: 1, rollTypicalFight: true, seeds: FightSeeds.Of(1));
 
     [Fact]
     public void Each_Damage_Taken_Row_Has_Its_Hits_And_Amounts()
@@ -194,7 +194,7 @@ public class HealthResultTests
             {
                 foreach (var member in party) IncomingFights.Hit(c, member, 13, "Wipe", 1_000_000);
             });
-        }).Run(Duration, iterations: 1, degreeOfParallelism: 1, fight: options);
+        }).Run(Duration, iterations: 1, degreeOfParallelism: 1, fight: options, seeds: FightSeeds.Of(1));
 
         var partyTaken = result.PartyDamageTaken!;
         Assert.Equal(["Wipe", "Blast", "Strike"], partyTaken.ByAbility.Select(r => r.Name));
@@ -216,7 +216,7 @@ public class HealthResultTests
         Assert.Equal(1_000_100 / 10.0, result.MeanDtps!.Value, 6);
         var deaths = result.PartyDeaths!;
         Assert.Equal([new MemberDeaths("Tanky", 1.0), new MemberDeaths("Healy", 1.0)], deaths.Members.Select(m => new MemberDeaths(m.Name, m.Deaths)));
-        Assert.Equal(1, deaths.FightsWithEveryMemberDead);
+        Assert.All(deaths.Members, m => Assert.Equal([new DeathCauseReport("Wipe", 13, 1)], m.ByAbility!));
         Assert.Equal("Wipe", result.Deaths!.ByAbility.Single().Name);
         Assert.Equal(13, result.Deaths.ByAbility.Single().Id);
     }
@@ -242,7 +242,7 @@ public class HealthResultTests
         Assert.Contains("DTPS by enemy ability", lines);
         Assert.Contains("Strike 10,340.0", lines);
 
-        var dps = Cli.TextSummary.Format(Engine.SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1)));
+        var dps = Cli.TextSummary.Format(Engine.SimResult.From(IncomingFights.Simulator((_, _, _) => { }).Run(Duration, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1))));
         Assert.DoesNotContain("DTPS", dps);
         Assert.DoesNotContain("HPS", dps);
         Assert.DoesNotContain("Deaths", dps);
@@ -251,7 +251,7 @@ public class HealthResultTests
     [Fact]
     public void A_Fight_With_No_Hit_And_No_Heal_Has_Each_Member_Null()
     {
-        var result = IncomingFights.Simulator((_, _, _) => { }).Run(Duration, iterations: 3, degreeOfParallelism: 1, rollTypicalFight: true);
+        var result = IncomingFights.Simulator((_, _, _) => { }).Run(Duration, iterations: 3, degreeOfParallelism: 1, rollTypicalFight: true, seeds: FightSeeds.Of(1));
 
         Assert.True(result.MeanDps > 0);
         Assert.Null(result.MeanDtps);

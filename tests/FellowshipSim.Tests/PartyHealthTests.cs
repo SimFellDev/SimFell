@@ -383,8 +383,8 @@ public class PartyHealthTests
         var options = new FightOptions { Party = [new("Tanky", Role.Tank, "Helena", 600, 700)], Deaths = false };
         var lists = Core.APL.AplParser.ParseScript("actions=frost_bolt");
 
-        var withParty = new MonteCarloSimulator(build, lists).Run(SimTime.FromSeconds(30), iterations: 2, degreeOfParallelism: 1, fight: options);
-        var alone = new MonteCarloSimulator(build, lists).Run(SimTime.FromSeconds(30), iterations: 2, degreeOfParallelism: 1);
+        var withParty = new MonteCarloSimulator(build, lists).Run(SimTime.FromSeconds(30), iterations: 2, degreeOfParallelism: 1, fight: options, seeds: FightSeeds.Of(1));
+        var alone = new MonteCarloSimulator(build, lists).Run(SimTime.FromSeconds(30), iterations: 2, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.Equal(alone.MeanDps, withParty.MeanDps);
     }

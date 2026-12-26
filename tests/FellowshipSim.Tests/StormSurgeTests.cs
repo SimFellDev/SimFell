@@ -84,7 +84,7 @@ public class StormSurgeTests
             };
             return imported;
         }, AplParser.ParseScript("actions=attack,if=time>9999"));
-        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: iterations, firstSeed: 1, degreeOfParallelism: 1,
+        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: iterations, seeds: FightSeeds.Of(1), degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon) { IncomingDamage = true, Pattern = DamagePattern.None, Deaths = false });
         return new Run(samples, discharges, strikes, dungeon.Level!, primaryStat);
     }

@@ -29,16 +29,14 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public int CompositionDifficulty => Dungeon?.Difficulty ?? EnemyDifficulty;
 
-    public SimTime Length(SimTime duration, int seed)
+    public SimTime Length(SimTime duration, FightSeed seed)
     {
         var seconds = BaseSeconds(duration);
         if (LengthVariance <= 0 || Dungeon != null) return SimTime.FromSeconds(seconds);
         return SimTime.FromSeconds(Math.Max(1.0, seconds * VarianceScale(seed)));
     }
 
-    public double VarianceScale(int seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * Uniform(seed) - 1);
-
-    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> SimulationRng.DoubleShift) * SimulationRng.DoubleUnit;
+    public double VarianceScale(FightSeed seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * seed.LengthRoll - 1);
 
     public SimTime LongestLength(SimTime duration) => Dungeon != null
         ? SimTime.FromSeconds(Dungeon.TimeLimitSeconds)

@@ -46,7 +46,7 @@ public class TankWeaponTests
                 if (dmg.IsCrit) crits++;
             };
             new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=alzeracs_shackle\nactions+=/frost_bolt"))
-                .Run(SimTime.FromSeconds(25), 400, 1, degreeOfParallelism: 1);
+                .Run(SimTime.FromSeconds(25), 400, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
             return (double)crits / ticks;
         }
 
@@ -119,7 +119,7 @@ public class TankWeaponTests
                 Augmentations = [new BuildEntry(DiamondStrike.AspectId, 4)],
             });
             var ctx = new SimulationContext(hero);
-            ctx.Rng.Seed(seed);
+            ctx.Rng.Seed((ulong)seed);
             hero.ResetForIteration();
             hero.BeginFight(ctx);
             var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e9);
@@ -170,7 +170,7 @@ public class TankWeaponTests
         var hits = new List<Hit>();
         hero.OnDamageDealt += (in dmg) => hits.Add(new Hit(dmg.AbilityId, dmg.Timestamp.TotalSeconds, dmg.Amount));
         new MonteCarloSimulator(() => hero, AplParser.ParseScript($"actions={action}\nactions+=/frost_bolt"))
-            .Run(SimTime.FromSeconds(seconds), 1, 1, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(seconds), 1, 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         return hits;
     }
 }

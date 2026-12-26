@@ -28,9 +28,6 @@ internal sealed class DungeonFight
     private bool _inCombat, _bossFight;
     private readonly int _affixEnemyId;
     private readonly bool _partyRules;
-    private readonly Action<PartyMember, SimulationContext> _memberDied;
-    private bool _wiped;
-    private ScheduledEvent? _revival;
     private int _affixSlot = 1;
     private readonly DamagePatternRun? _pattern;
 
@@ -52,13 +49,12 @@ internal sealed class DungeonFight
         _affixes = new AffixRun(ctx, hero, dungeon, _enemyInCombat, () => _ctx.Boss, SpawnByAffix);
         ctx.EnemyDemising += Demising;
         _partyRules = incomingDamage && hero.Record.Role == Role.Healer;
-        _memberDied = MemberDied;
         if (incomingDamage && pattern != null && hero.Record.Role is Role.Tank or Role.Healer && dungeon.Level is { } level)
             _pattern = new DamagePatternRun(ctx, pattern, level, PhaseActive, PhaseEnemy);
     }
 
     private bool PhaseActive(IncomingHitPhase phase) =>
-        !_wiped && _inCombat && (phase == IncomingHitPhase.Any || phase == IncomingHitPhase.Boss == _bossFight);
+        _inCombat && (phase == IncomingHitPhase.Any || phase == IncomingHitPhase.Boss == _bossFight);
 
     private EnemyTarget? PhaseEnemy(IncomingHitPhase phase)
     {
@@ -70,7 +66,6 @@ internal sealed class DungeonFight
     public DungeonFightResult Run()
     {
         foreach (var affix in _dungeon.DungeonAffixes) affix.Begin(_affixes);
-        if (_partyRules) foreach (var member in _ctx.Party) member.Died += _memberDied;
         for (_run = 0; _run < _plans.Count; _run++)
         {
             var plan = _plans[_run];
@@ -82,12 +77,7 @@ internal sealed class DungeonFight
                 if (_ctx.CurrentTime >= _limit) break;
                 if (_partyRules)
                 {
-                    if (_wiped)
-                    {
-                        _revival?.Cancel();
-                        Revival(_ctx);
-                    }
-                    else RestoreParty();
+                    foreach (var member in _ctx.Party) member.Health.Restore(member.Health.Max - member.Health.Current, _ctx);
                 }
             }
             _current = new RunState();
@@ -108,7 +98,6 @@ internal sealed class DungeonFight
         }
         if (_bossSince != SimTime.Infinite) _bossSeconds += (end - _bossSince).TotalSeconds;
         _ctx.EnemyDemising -= Demising;
-        if (_partyRules) foreach (var member in _ctx.Party) member.Died -= _memberDied;
         _affixes.RaiseEnded();
         return new DungeonFightResult(end, _targetSeconds, _bossSeconds, enemies);
     }
@@ -258,43 +247,6 @@ internal sealed class DungeonFight
             if (due) JoinNow(host);
         }
         Refresh();
-    }
-
-    private void MemberDied(PartyMember member, SimulationContext ctx)
-    {
-        if (_wiped) return;
-        foreach (var partyMember in ctx.Party)
-        {
-            if (!partyMember.Health.IsDead) return;
-        }
-        _wiped = true;
-        _pattern?.Update();
-        _revival = ctx.Schedule(SimTime.FromSeconds(PartyRevival.Seconds), Revival, "Party revives");
-    }
-
-    private void Revival(SimulationContext ctx)
-    {
-        _wiped = false;
-        _revival = null;
-        RestoreParty();
-        _pattern?.Update();
-    }
-
-    private void RestoreParty()
-    {
-        foreach (var member in _ctx.Party)
-        {
-            if (member.Health.IsDead)
-            {
-                _ctx.Revive(member, 1.0);
-                if (member.Actor is Hero hero)
-                {
-                    var spirit = hero.ResourceAmount(Hero.SpiritPoints);
-                    if (spirit > 0) hero.SpendResource(Hero.SpiritPoints, spirit * (1 - PartyRevival.SpiritShare), _ctx);
-                }
-            }
-            else member.Health.Restore(member.Health.Max - member.Health.Current, _ctx);
-        }
     }
 
     private void Refresh()

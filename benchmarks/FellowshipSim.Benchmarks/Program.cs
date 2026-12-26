@@ -12,6 +12,7 @@ const string ScaleCommand = "scale";
 const string ScaleRunCommand = "scale-run";
 const string ProfileCommand = "profile";
 const string HeroCommand = "hero";
+const string RankCommand = "rank";
 const string JobOption = "--job";
 const string JobShortOption = "-j";
 const string DefaultProfileSeconds = "30";
@@ -35,6 +36,9 @@ switch (args.FirstOrDefault())
         return;
     case ProfileCommand:
         Profile(args.ElementAtOrDefault(1) ?? Fight.SingleTargetWorkload, double.Parse(args.ElementAtOrDefault(ProfileSecondsArgument) ?? DefaultProfileSeconds, System.Globalization.CultureInfo.InvariantCulture));
+        return;
+    case RankCommand:
+        await Rankings.RunAsync(args);
         return;
     case HeroCommand:
         FirstHero();
@@ -78,7 +82,7 @@ static void Profile(string workload, double seconds)
         var simulator = new MonteCarloSimulator(Fight.NewHero, Fight.Actions(idle));
         while (clock.Elapsed.TotalSeconds < seconds)
         {
-            simulator.Run(Fight.Duration, iterations: FightsPerProfilePass, targetCount: targets, degreeOfParallelism: 1);
+            simulator.Run(Fight.Duration, iterations: FightsPerProfilePass, targetCount: targets, degreeOfParallelism: 1, seeds: Fight.Seeds);
             fights += FightsPerProfilePass;
         }
     }
@@ -88,7 +92,7 @@ static void Profile(string workload, double seconds)
             ?? throw new InvalidOperationException($"{FreeDiceBenchmarks.ScriptVariable} names no replay script"));
         while (clock.Elapsed.TotalSeconds < seconds)
         {
-            FreeDiceBenchmarks.Run(script, seed: 1 + fights);
+            FreeDiceBenchmarks.Run(script, Fight.Seeds[fights]);
             fights++;
         }
     }

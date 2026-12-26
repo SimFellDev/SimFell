@@ -1,0 +1,30 @@
+.slot-stats {
+  grid-area: stats;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.slot-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.slot-stat strong {
+  color: var(--text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot-stat.primary strong {
+  color: var(--heading);
+}

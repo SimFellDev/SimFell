@@ -12,7 +12,7 @@ public class TankReportTests
     public void A_Tanks_Report_Has_Its_Self_Sustain_Share_Mitigation_By_Kind_And_FellowshipLogs_Damage_Taken()
     {
         var result = TankFights.Simulator(MaxHealth, TankFights.Rolled(MaxHealth), scripted: false)
-            .Run(SimTime.FromSeconds(60), iterations: 4, degreeOfParallelism: 1, fight: TankFights.Options());
+            .Run(SimTime.FromSeconds(60), iterations: 4, degreeOfParallelism: 1, fight: TankFights.Options(), seeds: FightSeeds.Of(1));
         var tank = result.Tank!;
         var mitigation = tank.Mitigation;
 
@@ -39,7 +39,7 @@ public class TankReportTests
     [Fact]
     public void A_Report_Of_A_Hero_Other_Than_A_Tank_Has_No_Tank_Part()
     {
-        var result = IncomingFights.Simulator(IncomingFights.Rolled).Run(SimTime.FromSeconds(60), iterations: 2, degreeOfParallelism: 1);
+        var result = IncomingFights.Simulator(IncomingFights.Rolled).Run(SimTime.FromSeconds(60), iterations: 2, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
 
         Assert.NotNull(result.DamageTaken);
         Assert.Null(result.Tank);
@@ -55,7 +55,7 @@ public class TankReportTests
             ctx.Schedule(SimTime.FromSeconds(1), c => IncomingFights.Hit(c, hero, 11, "Strike", 1000));
             ctx.Schedule(SimTime.FromSeconds(2), c => heal.HealAmount(c, hero, 1500));
             ctx.Schedule(SimTime.FromSeconds(3), c => heal.HealAmount(c, c.Party[1], 2000));
-        }).Run(SimTime.FromSeconds(10), iterations: 1, degreeOfParallelism: 1, fight: options);
+        }).Run(SimTime.FromSeconds(10), iterations: 1, degreeOfParallelism: 1, fight: options, seeds: FightSeeds.Of(1));
         var byTarget = result.HealingByTarget!;
         var row = result.Healing!.Single();
 

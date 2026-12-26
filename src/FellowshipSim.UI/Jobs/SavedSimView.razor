@@ -2,19 +2,12 @@
 <ResultNav ShowAllRuns="_report != null" OnAllRuns="() => _report = null" />
 <Card>
     <div class="head">
-        <span class="kind">Sim</span>
+        <span class="kind">@Sim.KindTitle</span>
         <h2 class="title">@Sim.Title</h2>
         <SavedPlace Id="@Sim.Id" />
         <span class="meta">@Sim.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</span>
     </div>
-    @if (Sim.Runs is { Count: > 0 } runs)
-    {
-        <RunsResult Runs="runs" Settings="Sim.Settings" @bind-Report="_report" />
-    }
-    else
-    {
-        <SimJobResult Result="Sim.Result" Title="@Sim.Title" Profile="@Sim.Profile" Settings="Sim.Settings" Hero="@Sim.Hero" />
-    }
+    <SavedSimResult Sim="Sim" Title="@Sim.Title" @bind-Report="_report" />
 </Card>
 
 @code {

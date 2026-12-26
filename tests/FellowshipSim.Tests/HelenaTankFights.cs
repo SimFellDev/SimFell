@@ -47,7 +47,7 @@ public static class HelenaTankFights
         var build = Build(File.ReadAllBytes(wholeFightPath), player);
         var (simulator, casts) = Simulator(build, actions);
         var options = new FightOptions { IncomingDamage = true };
-        return RatesOf(simulator.Run(SimTime.FromSeconds(300), iterations, 1, 1, threads, fight: options), casts);
+        return RatesOf(simulator.Run(SimTime.FromSeconds(300), iterations, 1, FightSeeds.Of(1), threads, fight: options), casts);
     }
 
     public static CharacterBuild Build(byte[] raw, int player) => CharacterReader.FromCombatantInfo(CombatantInfo(raw, player), "Helena", "Helena");

@@ -1,0 +1,80 @@
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.Engine.Ranking
+@if (State.RankFocuses is { Count: > 1 } focuses)
+{
+    <fieldset class="focus">
+        <legend>Focus</legend>
+        <div class="choices">
+            @foreach (var focus in focuses)
+            {
+                var picked = focus == State.RankFocus;
+                <label @key="focus" class="choice @(picked ? "on" : "")">
+                    <input type="radio" name="@_group" checked="@picked" @onchange="() => Pick(focus.Measure)" />
+                    <span class="mark" aria-hidden="true"></span>
+                    <span class="texts">
+                        <strong>@focus.Name</strong>
+                        <span class="meta">@TextOf(focus)</span>
+                    </span>
+                </label>
+            }
+        </div>
+    </fieldset>
+    @if (State.HasLossLimit)
+    {
+        <div class="limit">
+            <label class="field" for="@_limit">@RankingView.LossLimitTitle (%)</label>
+            <input id="@_limit" inputmode="decimal" autocomplete="off" placeholder="No limit" value="@State.LossLimitText" aria-describedby="@($"{_limit}-text")"
+                   aria-invalid="@(State.LossLimitProblem == null ? "false" : "true")" @oninput="SetLimit" />
+            <p id="@($"{_limit}-text")" class="limit-text">
+                <span class="meta">@LimitText(RankFocus.UnitOf(State.RankFocus.Survival!.Value))</span>
+                @if (State.LossLimitProblem is { } problem)
+                {
+                    <span class="field-error" role="alert">@problem</span>
+                }
+            </p>
+        </div>
+    }
+}
+else if (State.HasIncomingDamageFields)
+{
+    <p class="hint">The ranking is by DPS. With Incoming damage on, a @(State.HeroRole == Role.Tank ? "tank" : "healer") has a choice of focus.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter, EditorRequired] public RankingKind Kind { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _group = $"focus-{Guid.NewGuid():N}";
+
+    private readonly string _limit = $"loss-limit-{Guid.NewGuid():N}";
+
+    private Task SetLimit(ChangeEventArgs change)
+    {
+        State.LossLimitText = change.Value?.ToString() ?? "";
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Pick(RankMeasure measure)
+    {
+        State.PickedFocus = measure;
+        return OnChanged.InvokeAsync();
+    }
+
+    private string LimitText(string unit) => Kind switch
+    {
+        RankingKind.Droptimizer => $"An item that loses more than this of DPS or {unit} ranks below the others.",
+        RankingKind.BestInBag => $"A combination that loses more than this of DPS or {unit} ranks below the others.",
+        _ => $"The limit is for all the changes together: at most this loss of DPS or {unit} from your current build.",
+    };
+
+    private static string TextOf(RankFocus focus) => focus.Measure switch
+    {
+        RankMeasure.Dps => "Ranks by damage done.",
+        RankMeasure.Ehrps => "Ranks by external healing required (EHRPS), lowest first.",
+        RankMeasure.Hps => "Ranks by healing and absorbs (HPS).",
+        _ => $"Ranks by the mean of the DPS gain and the {(focus.Survival == RankMeasure.Ehrps ? "fall of EHRPS" : "HPS gain")}.",
+    };
+}

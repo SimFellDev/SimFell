@@ -28,7 +28,7 @@ public class FightImportTests(ITestOutputHelper output)
         var character = new SimcProfile(CharacterReader.FromCombatantInfo(CombatantInfo(raw, player.ActorId), player.Name, hero),
             DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!);
 
-        var imported = await _engine.ImportFightAsync(raw, player.ActorId, character, new SimSettings(2, 300, DegreeOfParallelism: 2));
+        var imported = await _engine.ImportFightAsync(raw, player.ActorId, character, new SimSettings(2, 300, DegreeOfParallelism: 2, Seed: 1));
 
         Assert.Null(imported.Problem);
         Assert.True(imported.CurrentPatch);
@@ -60,7 +60,7 @@ public class FightImportTests(ITestOutputHelper output)
         Assert.False(mara.HasCombatantInfo);
         var character = new SimcProfile(new CharacterBuild { Hero = "Mara", Name = "Faeyurae", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Mara", DefaultActionLists.DefaultName)!);
-        var settings = new SimSettings(2, 300);
+        var settings = new SimSettings(2, 300, Seed: 1);
 
         var imported = await _engine.ImportFightAsync(raw, mara.ActorId, character, settings);
 
@@ -78,7 +78,7 @@ public class FightImportTests(ITestOutputHelper output)
         if (Raw(TankFight) is not { } raw) return;
         var xavian = FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
         var own = SimProfile.Parse(new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },
-            "actions=auto_attack\n"), new SimSettings(2, 300)).Format()
+            "actions=auto_attack\n"), new SimSettings(2, 300, Seed: 1)).Format()
             + "party_member=Gwen,role=healer\nparty_member=Sam,role=dps\nparty_member=Bo,role=dps\nincoming_hit=none\ndamage_scale=1.5\n");
 
         var imported = await _engine.ImportFightAsync(raw, xavian.ActorId, own.Profile, own.Settings);
@@ -93,7 +93,7 @@ public class FightImportTests(ITestOutputHelper output)
     public async Task A_Fight_The_Readers_Cannot_Read_Has_A_Problem()
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
-        var settings = new SimSettings(2, 300);
+        var settings = new SimSettings(2, 300, Seed: 1);
         foreach (var text in new[] { "{}", "[]", "", """{"fight":{"id":7},"master_data":{"actors":[]},"events":[""" })
         {
             var imported = await _engine.ImportFightAsync(Encoding.UTF8.GetBytes(text), 1, character, settings);
@@ -120,7 +120,7 @@ public class FightImportTests(ITestOutputHelper output)
               "events": [ { "timestamp": 100, "type": "dungeonstart", "encounterID": 7, "name": "Cithrel's Fall", "level": {{level}}, "affixes": [], "gameMode": {{gameMode}} } ] }
             """;
 
-        var imported = await _engine.ImportFightAsync(Encoding.UTF8.GetBytes(text), 1, character, new SimSettings(2, 300));
+        var imported = await _engine.ImportFightAsync(Encoding.UTF8.GetBytes(text), 1, character, new SimSettings(2, 300, Seed: 1));
 
         Assert.Null(imported.Text);
         Assert.Equal(problem, imported.Problem);
@@ -144,7 +144,7 @@ public class FightImportTests(ITestOutputHelper output)
             var player = int.Parse(Path.GetFileName(slice).Split("_p")[1].Split('.')[0]);
             Assert.Equal(4, FightParty.Read(raw).Members.Count);
 
-            var imported = await _engine.ImportFightAsync(raw, player, character, new SimSettings(2, 300));
+            var imported = await _engine.ImportFightAsync(raw, player, character, new SimSettings(2, 300, Seed: 1));
 
             Assert.Null(imported.Text);
             Assert.Equal(FightImport.OnePlayersEventsProblem, imported.Problem);
@@ -153,9 +153,9 @@ public class FightImportTests(ITestOutputHelper output)
         var rime = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "r", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
         var first = File.ReadAllBytes(slices[0]);
         var id = int.Parse(Path.GetFileName(slices[0]).Split("_p")[1].Split('.')[0]);
-        var dps = await _engine.ImportFightAsync(first, id, rime, new SimSettings(2, 300));
+        var dps = await _engine.ImportFightAsync(first, id, rime, new SimSettings(2, 300, Seed: 1));
         Assert.Null(dps.Problem);
-        Assert.Equal(SimProfile.FromFight(rime, new SimSettings(2, 300), first, id).Format(), dps.Text);
+        Assert.Equal(SimProfile.FromFight(rime, new SimSettings(2, 300, Seed: 1), first, id).Format(), dps.Text);
     }
 
     private byte[]? Raw(string file)

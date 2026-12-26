@@ -52,7 +52,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
                 return hero;
             }, AplParser.ParseScript(actions));
             var options = new FightOptions { IncomingDamage = true };
-            return new DefensiveRun(sim.Run(SimTime.FromSeconds(300), Fights, degreeOfParallelism: 4, fight: options), casts);
+            return new DefensiveRun(sim.Run(SimTime.FromSeconds(300), Fights, degreeOfParallelism: 4, fight: options, seeds: FightSeeds.Of(1)), casts);
         }
         var (with, casts) = Run(list);
         var (bare, _) = Run(without);

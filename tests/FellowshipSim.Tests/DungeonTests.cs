@@ -58,7 +58,7 @@ public class DungeonTests
         }, AplParser.ParseScript(actions));
         deaths.Clear();
         hits.Clear();
-        var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, firstSeed: seed, degreeOfParallelism: 1,
+        var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, seeds: FightSeeds.Of(seed), degreeOfParallelism: 1,
             fight: new FightOptions(LengthVariance: lengthVariance, Dungeon: dungeon));
         return new FightLog(result, deaths, hits);
     }
@@ -72,7 +72,7 @@ public class DungeonTests
 
     private static IReadOnlyList<CastReport> Casts(DungeonProfile dungeon, string condition) =>
         new MonteCarloSimulator(Build(), AplParser.ParseScript($"actions+=/frost_bolt,if={condition}"))
-            .Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon))
+            .Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1))
             .Casts.Where(c => c.Name == "Frost Bolt").ToList();
 
     [Fact]
@@ -214,7 +214,7 @@ public class DungeonTests
         var party = result.Timeline!.PartyDps!;
         Assert.Equal(result.Timeline.Dps.Count, party.Count);
         Assert.Equal(0, party[29], 6);
-        var dummies = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts)).Run(SimTime.FromSeconds(30), iterations: 1, degreeOfParallelism: 1);
+        var dummies = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts)).Run(SimTime.FromSeconds(30), iterations: 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
         Assert.Null(dummies.PartyDps);
         Assert.Null(dummies.GroupDamageShare);
         Assert.Null(dummies.Timeline!.PartyDps);
@@ -473,7 +473,7 @@ public class DungeonTests
             };
             return imported;
         }, AplParser.ParseScript("actions=alzeracs_shackle\nactions+=/frost_bolt"));
-        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1));
 
         Assert.Contains(slowTicks, t => t < pullEnds);
         Assert.Contains(slowTicks, t => t > pullEnds + 5.0);
@@ -484,10 +484,10 @@ public class DungeonTests
     {
         var dungeon = Dungeon(Trash(1, 1, 30) with { Join = new PullJoin("2", OffsetMs: 28_000) }, Trash(2, 1, 10));
         var fight = new FightOptions(LengthVariance: 0.2, Dungeon: dungeon);
-        var seed = Enumerable.Range(1, 100).First(s => fight.VarianceScale(s) < 0.9);
+        var seed = Enumerable.Range(1, 100).First(s => fight.VarianceScale(FightSeeds.Of(s)[0]) < 0.9);
         var result = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts))
-            .Run(SimTime.FromSeconds(600), iterations: 1, firstSeed: seed, degreeOfParallelism: 1, fight: fight);
-        Assert.Equal(38 * fight.VarianceScale(seed), result.DurationSeconds, 2);
+            .Run(SimTime.FromSeconds(600), iterations: 1, seeds: FightSeeds.Of(seed), degreeOfParallelism: 1, fight: fight);
+        Assert.Equal(38 * fight.VarianceScale(FightSeeds.Of(seed)[0]), result.DurationSeconds, 2);
     }
 
     [Fact]
@@ -548,7 +548,7 @@ public class DungeonTests
             };
             return imported;
         }, AplParser.ParseScript($"actions+=/{interrupt},if=target.casting&target.cast.remains>0\nactions+=/{filler}"));
-        simulator.Run(SimTime.FromSeconds(100), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+        simulator.Run(SimTime.FromSeconds(100), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1));
 
         Assert.Equal(3, interrupts);
         Assert.Equal(3, casts.Count);
@@ -628,7 +628,7 @@ public class DungeonTests
         }, AplParser.ParseScript(DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!));
         var dungeon = DefaultDungeons.Default;
         var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 5, degreeOfParallelism: 1,
-            fight: new FightOptions(LengthVariance: 0.2, Dungeon: dungeon));
+            fight: new FightOptions(LengthVariance: 0.2, Dungeon: dungeon), seeds: FightSeeds.Of(1));
 
         Assert.True(result.MeanDps > 0);
         Assert.True(result.BossDps > 0);
@@ -644,12 +644,12 @@ public class DungeonTests
         var fight = new FightOptions(LengthVariance: 0.2, Dungeon: dungeon);
         var duration = SimTime.FromSeconds(dungeon.TimeLimitSeconds);
         const int iterations = 6;
-        var run = simulator.Run(duration, iterations, degreeOfParallelism: 1, fight: fight);
+        var run = simulator.Run(duration, iterations, degreeOfParallelism: 1, fight: fight, seeds: FightSeeds.Of(1));
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(iterations))
-            .Select(i => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(simulator.RunChunk(i, duration, iterations, fight: fight)))!)
+            .Select(i => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(simulator.RunChunk(i, duration, iterations, FightSeeds.Of(1), fight: fight)))!)
             .ToList();
         Assert.All(chunks, c => Assert.True(c.Report.DamageSum.Length < dungeon.TimeLimitSeconds));
-        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, FightSeeds.Of(1));
         Assert.Equal(JsonSerializer.Serialize(run), JsonSerializer.Serialize(combined));
     }
 
@@ -658,7 +658,7 @@ public class DungeonTests
     {
         var dungeon = Dungeon(Trash(1, 3, 5), Boss(2, 15));
         var result = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts))
-            .Run(SimTime.FromSeconds(600), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+            .Run(SimTime.FromSeconds(600), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1));
         Assert.True(result.BossDps > 0);
         Assert.Equal(0, result.PrimaryTargetDps);
     }
@@ -680,7 +680,7 @@ public class DungeonTests
             };
             return imported;
         }, AplParser.ParseScript(FrostBolts));
-        var result = simulator.Run(SimTime.FromSeconds(600), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+        var result = simulator.Run(SimTime.FromSeconds(600), iterations: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon), seeds: FightSeeds.Of(1));
 
         Assert.True(boss > 0);
         Assert.True(bossFight > boss);
@@ -795,8 +795,8 @@ public class DungeonTests
     {
         var dungeon = Dungeon(new DungeonPull("1", [Trash("Early", 1, dies: 10), Trash("Late", 1, firstSeen: 4)], 30));
         var options = new FightOptions(LengthVariance: 0.2, Dungeon: dungeon);
-        var seed = Enumerable.Range(1, 100).First(s => options.VarianceScale(s) < 0.9);
-        var scale = options.VarianceScale(seed);
+        var seed = Enumerable.Range(1, 100).First(s => options.VarianceScale(FightSeeds.Of(s)[0]) < 0.9);
+        var scale = options.VarianceScale(FightSeeds.Of(seed)[0]);
         var log = Fight(dungeon, Swings, hero: "Gunde", seed: seed, lengthVariance: 0.2);
         Assert.Equal(10 * scale, Assert.Single(log.Deaths, d => d.Enemy.Name == "Early").Time, 0.001);
         Assert.Equal(30 * scale, Assert.Single(log.Deaths, d => d.Enemy.Name == "Late").Time, 0.001);

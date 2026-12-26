@@ -35,15 +35,15 @@ public class MonteCarloChunkTests
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
         var duration = SimTime.FromSeconds(60);
         var whole = new MonteCarloSimulator(build, AplParser.ParseScript(Apl))
-            .Run(duration, iterations, targets, firstSeed: 5, degreeOfParallelism: 4, keepFightDamage: keepFightDamage, rollTypicalFight: true);
+            .Run(duration, iterations, targets, seeds: FightSeeds.Of(5), degreeOfParallelism: 4, keepFightDamage: keepFightDamage, rollTypicalFight: true);
 
         var workers = new[] { new MonteCarloSimulator(build, AplParser.ParseScript(Apl)), new MonteCarloSimulator(build, AplParser.ParseScript(Apl)) };
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(iterations))
-            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, targets, firstSeed: 5, keepFightDamage: keepFightDamage))
+            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, FightSeeds.Of(5), targets, keepFightDamage: keepFightDamage))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
-        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, keepFightDamage);
-        var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, targets, firstSeed: 5);
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, FightSeeds.Of(5), keepFightDamage);
+        var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, FightSeeds.Of(5), targets);
 
         Assert.Equal(JsonSerializer.Serialize(whole.Hits, Json), JsonSerializer.Serialize(rolled.Hits, Json));
         Assert.Equal(JsonSerializer.Serialize(whole.Casts, Json), JsonSerializer.Serialize(rolled.Casts, Json));
@@ -69,15 +69,15 @@ public class MonteCarloChunkTests
         var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
         var duration = SimTime.FromSeconds(60);
         var whole = IncomingFights.Simulator(IncomingFights.Rolled, scripted: false)
-            .Run(duration, iterations, firstSeed: 3, degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
+            .Run(duration, iterations, seeds: FightSeeds.Of(3), degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
 
         var workers = new[] { IncomingFights.Simulator(IncomingFights.Rolled, scripted: false), IncomingFights.Simulator(IncomingFights.Rolled, scripted: false) };
         var chunks = Enumerable.Range(0, chunkCount)
-            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, firstSeed: 3, fight: options))
+            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, FightSeeds.Of(3), fight: options))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
-        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
-        var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, firstSeed: 3, options: options);
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, FightSeeds.Of(3));
+        var rolled = workers[1].RollFight(combined.TypicalFight!.Value, duration, FightSeeds.Of(3), options: options);
 
         Assert.NotNull(whole.DamageTaken);
         Assert.NotNull(whole.Healing);
@@ -107,14 +107,14 @@ public class MonteCarloChunkTests
         var duration = SimTime.FromSeconds(60);
         const double max = 50_000;
         var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
-            .Run(duration, iterations, firstSeed: 3, degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
+            .Run(duration, iterations, seeds: FightSeeds.Of(3), degreeOfParallelism: 4, fight: options, rollTypicalFight: true);
 
         var workers = new[] { TankFights.Simulator(max, TankFights.Rolled(max), scripted: false), TankFights.Simulator(max, TankFights.Rolled(max), scripted: false) };
         var chunks = Enumerable.Range(0, chunkCount)
-            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, firstSeed: 3, fight: options))
+            .Select(i => workers[i % 2].RunChunk(i, duration, iterations, FightSeeds.Of(3), fight: options))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
-        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
+        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations, FightSeeds.Of(3));
 
         Assert.NotNull(whole.MeanExternalHealingRequired);
         Assert.NotNull(whole.ExternalHealingTimeline);
@@ -140,13 +140,13 @@ public class MonteCarloChunkTests
         var options = TankFights.Options();
         var duration = SimTime.FromSeconds(20);
         var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
-            .Run(duration, most, firstSeed: 3, degreeOfParallelism: 4, fight: options, targetError: target);
+            .Run(duration, most, seeds: FightSeeds.Of(3), degreeOfParallelism: 4, fight: options, targetError: target);
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(most, target))
-            .Select(i => TankFights.Simulator(max, TankFights.Rolled(max), scripted: false).RunChunk(i, duration, most, firstSeed: 3, fight: options, targetError: target))
+            .Select(i => TankFights.Simulator(max, TankFights.Rolled(max), scripted: false).RunChunk(i, duration, most, FightSeeds.Of(3), fight: options, targetError: target))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, Json), Json)!)
             .ToList();
 
-        var progress = new Engine.SimChunkProgress(new Engine.SimSettings(most, duration.TotalSeconds, FirstSeed: 3, TargetError: target));
+        var progress = new Engine.SimChunkProgress(new Engine.SimSettings(most, duration.TotalSeconds, Seed: 3, TargetError: target));
         foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, chunk.ErrorMoments);
         Assert.True(progress.ResultChunks < chunks.Count);
         Assert.Equal(whole.Iterations, chunks.Take(progress.ResultChunks).Sum(c => (int)c.Count));
@@ -154,7 +154,7 @@ public class MonteCarloChunkTests
         Assert.True(result.MarginPercent < target);
         Assert.NotEqual(Core.Engine.DpsMoments.MarginPercentOf(result.StandardDeviation, result.Iterations, result.MeanDps), result.MarginPercent);
 
-        var combined = MonteCarloSimulator.Combine(chunks.Take(progress.ResultChunks).ToList(), duration, most, targetError: target);
+        var combined = MonteCarloSimulator.Combine(chunks.Take(progress.ResultChunks).ToList(), duration, most, FightSeeds.Of(3), targetError: target);
         Assert.Equal(JsonSerializer.Serialize(whole, Json), JsonSerializer.Serialize(combined, Json));
     }
 
@@ -165,9 +165,9 @@ public class MonteCarloChunkTests
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
         var simulator = new MonteCarloSimulator(build, AplParser.ParseScript(Apl));
         var duration = SimTime.FromSeconds(30);
-        var first = simulator.RunChunk(0, duration, 3);
-        var second = simulator.RunChunk(1, duration, 3);
-        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([second, first, simulator.RunChunk(2, duration, 3)], duration, 3));
-        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([first, second], duration, 3));
+        var first = simulator.RunChunk(0, duration, 3, FightSeeds.Of(1));
+        var second = simulator.RunChunk(1, duration, 3, FightSeeds.Of(1));
+        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([second, first, simulator.RunChunk(2, duration, 3, FightSeeds.Of(1))], duration, 3, FightSeeds.Of(1)));
+        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([first, second], duration, 3, FightSeeds.Of(1)));
     }
 }

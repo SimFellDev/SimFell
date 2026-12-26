@@ -27,7 +27,7 @@ public class ReplayOptions
     public const double TrailingHitLateSeconds = 0.25;
     public const double MultishotGroupSeconds = 0.2;
 
-    public int? FreeDiceSeed { get; set; }
+    public FightSeed? FreeDiceSeed { get; set; }
 
     public bool StopOnFirstFailure { get; set; } = true;
     public int? MaxSteps { get; set; }

@@ -27,7 +27,7 @@ export function startPages(overview: HTMLElement, report: HTMLElement): () => vo
     if (text) {
       const data: SimReportData = JSON.parse(text)
       document.title = `${data.title} · ${pageTitle}`
-      app = createApp(ReportPage, { data, back: true })
+      app = createApp(ReportPage, { data, back: overview.dataset.back ?? 'Back' })
       app.mount(report)
       window.scrollTo(0, 0)
     } else {
@@ -43,5 +43,5 @@ export function startPages(overview: HTMLElement, report: HTMLElement): () => vo
 
 export function showOnlyReport(report: HTMLElement) {
   const data: SimReportData = JSON.parse(document.querySelector('script[data-report]')!.textContent!)
-  createApp(ReportPage, { data, back: false }).mount(report)
+  createApp(ReportPage, { data }).mount(report)
 }

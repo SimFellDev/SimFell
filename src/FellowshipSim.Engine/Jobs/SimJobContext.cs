@@ -1,8 +1,8 @@
-using System.Globalization;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Engine.Jobs;
 
-public sealed class SimJobContext : IProgress<SimProgress>, IProgress<string>
+public sealed class SimJobContext : IProgress<SimProgress>, IProgress<string>, IProgress<RankingProgress>
 {
     private readonly SimJobQueue _queue;
 
@@ -24,4 +24,6 @@ public sealed class SimJobContext : IProgress<SimProgress>, IProgress<string>
     public void Report(SimProgress value) => Report(value.Fraction, value.Text);
 
     public void Report(string value) => Report(null, value);
+
+    public void Report(RankingProgress value) => _queue.Report(Job, value.Fraction, value.Text, value);
 }

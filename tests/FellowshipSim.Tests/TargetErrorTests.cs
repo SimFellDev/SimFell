@@ -34,7 +34,7 @@ public class TargetErrorTests
 
     private static List<MonteCarloChunk> AllChunks() =>
         Enumerable.Range(0, MonteCarloSimulator.ChunkCount(MostFights, Target))
-            .Select(i => Simulator().RunChunk(i, Duration, MostFights, firstSeed: 3, fight: Fight, targetError: Target)).ToList();
+            .Select(i => Simulator().RunChunk(i, Duration, MostFights, FightSeeds.Of(3), fight: Fight, targetError: Target)).ToList();
 
     private static int ChunksReaching(IReadOnlyList<MonteCarloChunk> chunks)
     {
@@ -57,7 +57,7 @@ public class TargetErrorTests
 
         foreach (var threads in new[] { 1, 4 })
         {
-            var result = Simulator().Run(Duration, MostFights, firstSeed: 3, degreeOfParallelism: threads, fight: Fight, targetError: Target);
+            var result = Simulator().Run(Duration, MostFights, seeds: FightSeeds.Of(3), degreeOfParallelism: threads, fight: Fight, targetError: Target);
             Assert.Equal(fights, result.Iterations);
             Assert.Equal(Target, result.TargetError);
             Assert.Equal(fights, result.Distribution!.Counts.Sum());
@@ -70,22 +70,22 @@ public class TargetErrorTests
     {
         var chunks = AllChunks();
         var reaching = ChunksReaching(chunks);
-        var whole = Simulator().Run(Duration, MostFights, firstSeed: 3, degreeOfParallelism: 4, fight: Fight, targetError: Target);
-        var combined = MonteCarloSimulator.Combine(chunks.Take(reaching).ToList(), Duration, MostFights, targetError: Target);
+        var whole = Simulator().Run(Duration, MostFights, seeds: FightSeeds.Of(3), degreeOfParallelism: 4, fight: Fight, targetError: Target);
+        var combined = MonteCarloSimulator.Combine(chunks.Take(reaching).ToList(), Duration, MostFights, FightSeeds.Of(3), targetError: Target);
 
         var wholeJson = JsonSerializer.SerializeToNode(whole, SimChunks.Json)!.AsObject();
         var combinedJson = JsonSerializer.SerializeToNode(combined, SimChunks.Json)!.AsObject();
         Assert.Equal(wholeJson.ToJsonString(), combinedJson.ToJsonString());
 
-        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine(chunks.Take(reaching + 1).ToList(), Duration, MostFights, targetError: Target));
-        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine(chunks.Take(reaching - 1).ToList(), Duration, MostFights, targetError: Target));
+        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine(chunks.Take(reaching + 1).ToList(), Duration, MostFights, FightSeeds.Of(3), targetError: Target));
+        Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine(chunks.Take(reaching - 1).ToList(), Duration, MostFights, FightSeeds.Of(3), targetError: Target));
     }
 
     [Fact]
     public void The_Page_Ends_A_Browser_Run_At_The_Same_Chunk_Whatever_Order_Chunks_Finish()
     {
         var chunks = AllChunks();
-        var settings = new SimSettings(MostFights, 60, FirstSeed: 3, LengthVariance: 0.2, TargetError: Target);
+        var settings = new SimSettings(MostFights, 60, Seed: 3, LengthVariance: 0.2, TargetError: Target);
         var progress = new SimChunkProgress(settings);
         foreach (var chunk in chunks.AsEnumerable().Reverse()) progress.Add(chunk.Index, new DpsMoments(chunk.Count, chunk.Mean, chunk.SquaredDeviations));
         Assert.Equal(ChunksReaching(chunks), progress.ResultChunks);
@@ -101,13 +101,13 @@ public class TargetErrorTests
         var merged = new DpsMoments();
         while (!merged.Reached(Target))
         {
-            var chunk = Simulator().RunChunk(chunks.Count, Duration, most, firstSeed: 3, fight: Fight, targetError: Target);
+            var chunk = Simulator().RunChunk(chunks.Count, Duration, most, FightSeeds.Of(3), fight: Fight, targetError: Target);
             Assert.Equal(DpsMoments.TargetErrorMinimumFights, chunk.Count);
             chunks.Add(chunk);
             merged = merged.Merge(new DpsMoments(chunk.Count, chunk.Mean, chunk.SquaredDeviations));
         }
-        var whole = Simulator().Run(Duration, most, firstSeed: 3, degreeOfParallelism: 4, fight: Fight, targetError: Target);
-        var combined = MonteCarloSimulator.Combine(chunks, Duration, most, targetError: Target);
+        var whole = Simulator().Run(Duration, most, seeds: FightSeeds.Of(3), degreeOfParallelism: 4, fight: Fight, targetError: Target);
+        var combined = MonteCarloSimulator.Combine(chunks, Duration, most, FightSeeds.Of(3), targetError: Target);
         Assert.Equal(JsonSerializer.Serialize(whole, SimChunks.Json), JsonSerializer.Serialize(combined, SimChunks.Json));
     }
 

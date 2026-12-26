@@ -71,7 +71,7 @@ public class DungeonAffixTests
             imported.OnEnemyDefeated += (_, e) => deaths.Add(e);
             return imported;
         }, AplParser.ParseScript(actions));
-        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, firstSeed: seed, degreeOfParallelism: 1,
+        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, seeds: FightSeeds.Of(seed), degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon));
         return new FightLog(hits, casts, interrupts, deaths, auras, made!);
     }
@@ -332,7 +332,7 @@ public class DungeonAffixTests
             };
             return hero;
         }, AplParser.ParseScript("actions=switch_target,target_if=target.is_priority\nactions+=/heart_splitter\nactions+=/grim_carve\nactions+=/blood_arc\nactions+=/attack"));
-        simulator.Run(SimTime.FromSeconds(600), iterations: 1, firstSeed: 1, degreeOfParallelism: 1,
+        simulator.Run(SimTime.FromSeconds(600), iterations: 1, seeds: FightSeeds.Of(1), degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: Dungeon(OrbPull(dies: 50))));
         var onOrb = hits.Where(h => h.Target.Name == AnomalousOrbs.OrbName && h.Incoming == 4.0).ToList();
         Assert.NotEmpty(onOrb);
@@ -375,7 +375,7 @@ public class DungeonAffixTests
             };
             return hero;
         }, AplParser.ParseScript("actions=heart_splitter\nactions+=/grim_carve\nactions+=/blood_arc\nactions+=/attack"));
-        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: iterations, firstSeed: 1, degreeOfParallelism: 1,
+        simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: iterations, seeds: FightSeeds.Of(1), degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon));
         return new CastsResult(casts, made!);
     }
@@ -462,7 +462,7 @@ public class DungeonAffixTests
             };
             return hero;
         }, AplParser.ParseScript("actions=ice_blitz\nactions+=/frost_bolt"));
-        simulator.Run(SimTime.FromSeconds(40), iterations: 2, firstSeed: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+        simulator.Run(SimTime.FromSeconds(40), iterations: 2, seeds: FightSeeds.Of(1), degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
         return new RimeFightLog(iceBlitz, spirit);
     }
 
@@ -547,7 +547,7 @@ public class DungeonAffixTests
             var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=24\ntime_limit=300\n{affixLine}pull.1=/duration=290\npull.1+=/count=2,name=Trash Mob,hit_points=100000000\n"
                 + "pull.2=/duration=60,downtime=5\npull.2+=/boss.1,name=Big Boss,hit_points=500000000");
             var simulator = new MonteCarloSimulator(() => HeroImporter.Import(Build("Gunde")), AplParser.ParseScript("actions=attack"));
-            return JsonSerializer.Serialize(simulator.Run(SimTime.FromSeconds(300), 10, firstSeed: 1, degreeOfParallelism: 1,
+            return JsonSerializer.Serialize(simulator.Run(SimTime.FromSeconds(300), 10, seeds: FightSeeds.Of(1), degreeOfParallelism: 1,
                 fight: new FightOptions(Dungeon: dungeon)));
         }
         Assert.Equal(Json(""), Json("affixes=vayrs_legacy,ashas_regret,blood_shards,challenge,binding_ice,empowered_minions,meteor_rain,stone_skin,"

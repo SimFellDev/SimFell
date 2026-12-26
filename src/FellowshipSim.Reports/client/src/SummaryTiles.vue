@@ -73,6 +73,16 @@ const hpsTip = computed(() => {
   return parts.join(' ')
 })
 
+const deathNotes = computed(() => {
+  const { deaths, partyDeaths, healingDeficit } = result.value
+  if (!deaths) return []
+  const party = deaths.deaths + sum(partyDeaths?.members ?? [], (m) => m.deaths)
+  return [healingDeficit && `${upTo(party, 2)} in the party`, `${percent(deaths.fightsWithDeath)} of fights with a death`]
+})
+
+const deficitTip =
+  "Lower is better. The heals a second that keep each dying member in the fight: from the health the lethal hit would have left, below zero, to 30% to 70% of the member's health. HPS excludes them."
+
 const note = (value: number | undefined, text: (value: number) => string) => (value === undefined ? undefined : text(value))
 </script>
 
@@ -114,7 +124,14 @@ const note = (value: number | undefined, text: (value: number) => string) => (va
       v-if="result.deaths"
       name="Deaths"
       :value="upTo(result.deaths.deaths, 2)"
-      :notes="[`${percent(result.deaths.fightsWithDeath)} of fights with a death`]"
+      :notes="deathNotes"
+    />
+    <SummaryTile
+      v-if="result.healingDeficit"
+      name="Healing deficit"
+      :value="whole(result.healingDeficit.perSecond)"
+      :tip="deficitTip"
+      :notes="['a second']"
     />
     <SummaryTile name="Range" :value="`${whole(result.minDps)} – ${whole(result.maxDps)}`" :notes="['DPS']" />
     <SummaryTile name="Std dev" :value="whole(result.standardDeviation)" :notes="[`${ofMean(result.standardDeviation)} of mean`]" />

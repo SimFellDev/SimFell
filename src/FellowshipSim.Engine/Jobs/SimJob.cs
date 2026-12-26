@@ -1,13 +1,16 @@
+using FellowshipSim.Engine.Ranking;
+
 namespace FellowshipSim.Engine.Jobs;
 
 public sealed class SimJob
 {
-    internal SimJob(string owner, SimJobKind kind, string title, object? input, Func<SimJobContext, Task<object?>> work)
+    internal SimJob(string owner, SimJobKind kind, string title, object? input, RankingKind? rankingKind, Func<SimJobContext, Task<object?>> work)
     {
         Owner = owner;
         Kind = kind;
         Title = title;
         Input = input;
+        RankingKind = rankingKind;
         Work = work;
     }
 
@@ -16,9 +19,11 @@ public sealed class SimJob
     public SimJobKind Kind { get; }
     public string Title { get; }
     public object? Input { get; }
+    public RankingKind? RankingKind { get; }
     public SimJobStatus Status { get; internal set; } = SimJobStatus.Queued;
     public double? Progress { get; internal set; }
     public string? Message { get; internal set; }
+    public RankingProgress? Ranking { get; internal set; }
     public DateTime CreatedAt { get; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; internal set; }
     public DateTime? FinishedAt { get; internal set; }

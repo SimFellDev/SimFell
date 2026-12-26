@@ -96,8 +96,8 @@ Free dice runs from the tests, over downloaded fights:
 FREEDICE_REVIEW=all FREEDICE_ITERATIONS=1000 dotnet test tests/FellowshipSim.Tests -c Release --filter FreeDice
 ```
 
-`FREEDICE_REVIEW` is `all` or a review ID from `data/reviews` (`yMAZVJL9hTpFjqbC_fight7_p1`). `FREEDICE_SEED` is the first
-seed (1), or `random`.
+`FREEDICE_REVIEW` is `all` or a review ID from `data/reviews` (`yMAZVJL9hTpFjqbC_fight7_p1`). `FREEDICE_SEED` is a
+whole number or a UUID that repeats a run; without it each run has its own seeds.
 
 ## Tools
 

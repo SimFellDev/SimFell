@@ -1,4 +1,5 @@
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.Service.Components;
 using FellowshipSim.Service.Services;
@@ -58,6 +59,7 @@ public static class ServiceApp
             .AddHubOptions(o => o.MaximumReceiveMessageSize = MaximumReceiveMessageBytes);
         if (local) builder.Services.AddSingleton<ISimEngine, LocalSimEngine>();
         else builder.Services.AddHttpClient<ISimEngine, RemoteSimEngine>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        builder.Services.AddSingleton(local ? CandidateLimits.Desktop : CandidateLimits.Server);
         builder.Services.AddSingleton<IReviewPages, ReviewPages>();
         builder.Services.AddSimFellUI(dataDirectory).AddSimFellWebShell();
 

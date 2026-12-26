@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Engine;
 
-internal sealed class FightRecorder
+internal sealed class FightRecorder : IFightRecorder
 {
     public const int BandFights = 1000;
     public const double RollingSeconds = SimTimeline.WindowSeconds;
@@ -65,8 +65,11 @@ internal sealed class FightRecorder
 
     public RolledFight Fight => new(_casts?.ToList() ?? [], _hits?.ToList() ?? [], _health.HitsTaken, _health.Heals, _health.Deaths);
 
-    public void Begin(int fight, int seconds, Tally tally)
+    public Tally Into { get; set; } = new();
+
+    public void Begin(int fight, int seconds)
     {
+        var tally = Into;
         _tally = tally;
         _fight = fight;
         _lastName = null;
@@ -111,7 +114,7 @@ internal sealed class FightRecorder
 
     private SimulationContext? _ctx;
 
-    public void End(SimTime duration, double targetSeconds, double bossSeconds, IReadOnlyList<PartyEnemy>? party = null)
+    public void End(SimTime duration, double targetSeconds, double bossSeconds, IReadOnlyList<PartyEnemy>? party)
     {
         var tally = _tally!;
         tally.TargetSeconds += targetSeconds;

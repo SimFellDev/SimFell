@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Engine.Jobs;
 
@@ -23,9 +24,9 @@ public sealed class SimJobQueue
 
     public event Action? QueueMoved;
 
-    public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null)
+    public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null, RankingKind? rankingKind = null)
     {
-        var job = new SimJob(owner, kind, title, input, async context => await work(context));
+        var job = new SimJob(owner, kind, title, input, rankingKind, async context => await work(context));
         lock (_lock)
         {
             _jobs.Add(job);
@@ -96,11 +97,12 @@ public sealed class SimJobQueue
 
     private SimJob? Find(string owner, string id) => _jobs.FirstOrDefault(j => j.Id == id && j.Owner == owner);
 
-    internal void Report(SimJob job, double? fraction, string? message)
+    internal void Report(SimJob job, double? fraction, string? message, RankingProgress? ranking = null)
     {
         if (job.IsFinished) return;
         if (fraction is { } done) job.Progress = Math.Max(job.Progress ?? 0, Math.Clamp(done, 0, 1));
         if (message != null) job.Message = message;
+        if (ranking != null) job.Ranking = ranking;
         RaiseThrottled(job);
     }
 

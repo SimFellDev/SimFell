@@ -7,17 +7,17 @@ namespace FellowshipSim.Tests;
 public class MonteCarloSeedTests
 {
     [Theory]
-    [InlineData("Rime", 120, 3, new[] { 2929425.0346213374, 3074465.9013403784, 2816687.8423429285, 3677946.9078206043 })]
-    [InlineData("Ardeos", 120, 3, new[] { 3043983.4315884793, 2737396.240047782, 3110946.0574197033, 3602122.549704236 })]
-    [InlineData("Gunde", 120, 3, new[] { 4999359.902104066, 4807402.171209579, 4516812.817961196, 4384357.293768404 })]
-    [InlineData("Mara", 120, 3, new[] { 3124989.6926505645, 2766690.2049627015, 2332102.5091176094, 3030644.2019420704 })]
-    [InlineData("Tariq", 120, 3, new[] { 2136555.4029877842, 2167647.2189678145, 1984154.5208044397, 2407320.1092881397 })]
+    [InlineData("Rime", 120, 3, new[] { 3113732.5989324721, 2796753.1478638356, 3000804.2659834633, 2946364.1172045236 })]
+    [InlineData("Ardeos", 120, 3, new[] { 3322118.1843703487, 2833502.7861538753, 2995794.2208656636, 3243276.5523785553 })]
+    [InlineData("Gunde", 120, 3, new[] { 4376756.1890332438, 4191060.6033665854, 5177053.8364191586, 4668979.1758540208 })]
+    [InlineData("Mara", 120, 3, new[] { 2944768.9739385108, 2716317.9985307776, 2404752.0767699354, 2527464.1928688004 })]
+    [InlineData("Tariq", 120, 3, new[] { 2364185.9497682089, 2106120.8266265905, 2481085.8239275916, 2088418.238063989 })]
     public void Each_Seed_Gives_Its_Pinned_Totals(string hero, int seconds, int targets, double[] totals)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{hero.ToLowerInvariant()}_character.json")))!;
         var result = new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!))
-            .Run(SimTime.FromSeconds(seconds), totals.Length, targets, firstSeed: 1, degreeOfParallelism: 1, keepFightDamage: true);
+            .Run(SimTime.FromSeconds(seconds), totals.Length, targets, seeds: FightSeeds.Of(1), degreeOfParallelism: 1, keepFightDamage: true);
         Assert.Equal(totals, result.IterationDamage);
     }
 }

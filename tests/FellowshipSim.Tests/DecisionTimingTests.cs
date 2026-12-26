@@ -172,7 +172,7 @@ public class DecisionTimingTests
 
     private static void Fight(Hero hero, string apl, double seconds, FightOptions? fight = null) =>
         new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl))
-            .Run(SimTime.FromSeconds(seconds), iterations: 1, 1, degreeOfParallelism: 1, fight: fight);
+            .Run(SimTime.FromSeconds(seconds), iterations: 1, 1, degreeOfParallelism: 1, fight: fight, seeds: FightSeeds.Of(1));
 
     private static CharacterBuild Fixture() => System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;

@@ -12,7 +12,10 @@
                      @bind-Open="State.ActionListEditorOpen" />
 }
 <CompareCard Heroes="Heroes" Lists="Lists" OnChanged="OnChanged" />
-<FinderCard OnChanged="OnChanged" />
+<FinderCard State="State" OnChanged="OnChanged" />
+<DroptimizerCard State="State" OnChanged="OnChanged" />
+<BestInBagCard State="State" OnChanged="OnChanged" />
+<CustomizationCard State="State" OnChanged="OnChanged" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Heroes { get; set; } = [];

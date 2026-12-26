@@ -13,7 +13,7 @@ public class AbilityGroupTests(ITestOutputHelper output)
     {
         var build = new CharacterBuild { Hero = "Tariq", PrimaryStat = 1000, CritRating = 400 };
         var result = new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read("Tariq", DefaultActionLists.DefaultName)!))
-            .Run(SimTime.FromSeconds(120), 20, 3, degreeOfParallelism: 2);
+            .Run(SimTime.FromSeconds(120), 20, 3, degreeOfParallelism: 2, seeds: FightSeeds.Of(1));
         foreach (var ability in result.Abilities) output.WriteLine($"{ability.Name} ({ability.Group ?? "-"}): {ability.Damage:N0}, {ability.Casts:N1} casts");
 
         var lightning = result.Abilities.Single(a => a.Name == HammerStorm.LightningName);

@@ -51,7 +51,7 @@ public class SimProfileReportRowTests
     [Fact]
     public void A_Profile_Of_No_Catalog_Hero_Is_Refused()
     {
-        var sim = new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Nobody" }, "actions=frost_bolt\n"), new SimSettings(1, 10));
+        var sim = new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Nobody" }, "actions=frost_bolt\n"), new SimSettings(1, 10, Seed: 1));
         var result = new SimResult(0, 0, 0, 0, new Dictionary<string, double>(), 1, 10);
 
         Assert.Throws<SimEngineException>(() => SimProfileReportRow.Of(sim.Format(), sim, result));

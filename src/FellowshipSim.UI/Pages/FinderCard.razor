@@ -1,4 +1,3 @@
-@inject SimPageState State
 <Card>
     <div class="head">
         <label class="switch">
@@ -7,7 +6,7 @@
         </label>
         @if (!On)
         {
-            <span class="meta">Off. Enable Finder to sim changes to your build. This disables Compare.</span>
+            <span class="meta">Off. Enable Finder to sim changes to your build. One mode is on at a time.</span>
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
@@ -38,6 +37,8 @@
 </Card>
 
 @code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private bool On => State.Extra == SimExtra.Finder;

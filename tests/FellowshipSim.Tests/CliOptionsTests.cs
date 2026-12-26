@@ -69,7 +69,7 @@ public class CliOptionsTests
     [Fact]
     public void Options_Replace_The_Profiles_Settings()
     {
-        var profileSettings = new SimSettings(750, 200, TargetCount: 2, FirstSeed: 4, LengthVariance: 0.2, Boss: false);
+        var profileSettings = new SimSettings(750, 200, TargetCount: 2, Seed: 4, LengthVariance: 0.2, Boss: false);
         var profile = new SimProfile(new SimcProfile(BuildEditor.NewBuild("Rime"), "actions=frost_bolt\n"), profileSettings).Format();
         var options = Options("--profile", "rime.simc", "--iterations", "50", "--reactions", "off");
 
@@ -108,7 +108,7 @@ public class CliOptionsTests
         var expected = SimProfile.FromFight(read.Profile, read.Settings with { IncomingDamage = true }, raw, xavian.ActorId);
         Assert.Equal(expected.Format(), sim.Format());
         Assert.Equal(3, sim.Settings.Iterations);
-        Assert.Equal(9, sim.Settings.FirstSeed);
+        Assert.Equal(9, sim.Settings.Seed);
         Assert.True(sim.Settings.IncomingDamage);
         Assert.Equal(3, sim.Settings.Party!.Count);
         Assert.NotEmpty(sim.Settings.Pattern!.Hits!);

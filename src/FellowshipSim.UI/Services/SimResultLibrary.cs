@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
@@ -53,7 +54,8 @@ public sealed class SimResultLibrary(IBlobStore store)
             {
                 summary = new SavedSimSummary(source.Id, source.Title, source.Hero, result.MeanDps, source.CreatedAt, source.Favorite,
                     result.MeanExternalHealingRequired, result.MeanDtps, result.MeanHps, result.Deaths?.Deaths, result.Dtps?.Dtps,
-                    result.MeanExternalHealingRequired != null ? result.Dtps?.Ehrps : null);
+                    result.MeanExternalHealingRequired != null ? result.Dtps?.Ehrps : null, source.Ranking?.Kind,
+                    result.PartyDeathsAFight, result.HealingDeficit?.PerSecond);
                 await WriteSummaryAsync(visitor, summary, ct);
                 sims.Add(summary);
             }
@@ -92,10 +94,20 @@ public sealed class SimResultLibrary(IBlobStore store)
         }
     }
 
-    private sealed record SummarySource(string Id, string Title, string Hero, DateTime CreatedAt, SourceResult Result, bool Favorite = false);
+    private sealed record SummarySource(string Id, string Title, string Hero, DateTime CreatedAt, SourceResult Result, bool Favorite = false,
+        SourceRanking? Ranking = null);
+
+    private sealed record SourceRanking(RankingKind Kind);
 
     private sealed record SourceResult(double MeanDps, double? MeanExternalHealingRequired = null, double? MeanDtps = null, double? MeanHps = null, SourceDeaths? Deaths = null,
-        SourceDtps? Dtps = null);
+        SourceDtps? Dtps = null, SourcePartyDeaths? PartyDeaths = null, SourceDeficit? HealingDeficit = null)
+    {
+        public double? PartyDeathsAFight => HealingDeficit == null ? null : (Deaths?.Deaths ?? 0) + (PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
+    }
+
+    private sealed record SourcePartyDeaths(IReadOnlyList<SourceDeaths> Members);
+
+    private sealed record SourceDeficit(double PerSecond);
 
     private sealed record SourceDtps(double Dtps, double Ehrps);
 

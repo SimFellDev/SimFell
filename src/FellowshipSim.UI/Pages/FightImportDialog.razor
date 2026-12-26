@@ -66,7 +66,7 @@
         var progress = new Progress<string>(m => { _status = new MessageState($"{m}..."); InvokeAsync(StateHasChanged); });
         try
         {
-            var settings = State.FightSettings(State.Iterations, Math.Clamp(State.Threads, 1, SimThreads.Available), State.FirstSeed);
+            var settings = State.FightSettings(State.Iterations, Math.Clamp(State.Threads, 1, SimThreads.Available), State.Seed);
             var imported = await Imports.ImportAsync(_link, new SimcProfile(State.Build, ""), settings, progress);
             var status = await OnImported(imported);
             if (status.Kind == MessageKind.Error)
