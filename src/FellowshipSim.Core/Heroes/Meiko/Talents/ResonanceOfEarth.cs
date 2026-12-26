@@ -6,8 +6,8 @@ public partial class ResonanceOfEarth : Talent
 {
     public const int BuffEffectId = 1512;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.IncomingDamageMultiplierDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageMultiplierDamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().IncomingDamageMultiplierDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomingDamageMultiplierDamageMultiplier)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

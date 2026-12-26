@@ -10,14 +10,14 @@ public partial class ParadoxicalTwist : Talent
         var aeona = (Aeona)hero;
         var barrage = aeona.TemporalBarrage;
         var hour = aeona.FleetingHour;
-        barrage.PrimaryMultiplier = now => hour.IsActive(now) ? Constants.EmpoweredDamageMultiplier : 1.0;
-        barrage.CleaveTargets = now => hour.IsActive(now) ? Constants.EmpoweredCleaveMaxAdditionalTargets : 0;
-        barrage.CleaveMultiplier = Constants.EmpoweredCleaveDamageMultiplier;
-        barrage.CleaveChrona = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
+        barrage.PrimaryMultiplier = now => hour.IsActive(now) ? Tuned.EmpoweredDamageMultiplier : 1.0;
+        barrage.CleaveTargets = now => hour.IsActive(now) ? Tuned.EmpoweredCleaveMaxAdditionalTargets : 0;
+        barrage.CleaveMultiplier = Tuned.EmpoweredCleaveDamageMultiplier;
+        barrage.CleaveChrona = Tuned.EmpoweredCleaveResourceGainPerAdditionalTarget;
         barrage.HealedBolt += (ctx, member) =>
         {
             if (hour.IsActive(ctx.CurrentTime))
-                aeona.DeferredFate.Cleanse(member, Constants.EmpoweredStaggerRemovalInPercentage * aeona.DeferredFate.StaggerOf(member));
+                aeona.DeferredFate.Cleanse(member, Tuned.EmpoweredStaggerRemovalInPercentage * aeona.DeferredFate.StaggerOf(member));
         };
     }
 }

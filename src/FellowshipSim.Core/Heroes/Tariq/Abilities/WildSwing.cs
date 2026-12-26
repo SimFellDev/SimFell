@@ -7,20 +7,21 @@ public partial class WildSwing : TariqAbility
     public WildSwing(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
-        SetCooldown(AbilityGlobalCooldown, scalesWithHaste: true);
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        SetCooldown(tuned.AbilityGlobalCooldown, scalesWithHaste: true);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
-        AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
+        AoeTargetThreshold = tuned.TargetThresholdForDamageScale;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        Tariq.GainFury(FuryGain, ctx, target);
+        Tariq.GainFury(Tuned.FuryGain, ctx, target);
         var recklessness = 1.0 + Owner.CritChance(ctx.CurrentTime);
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, AreaAround(ctx, target), ctx);
-        var falloff = struck.Count > Constants.TargetThresholdForDamageScale ? Math.Sqrt((double)Constants.TargetThresholdForDamageScale / struck.Count) : 1.0;
+        var falloff = struck.Count > Tuned.TargetThresholdForDamageScale ? Math.Sqrt((double)Tuned.TargetThresholdForDamageScale / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++)
         {
             DealDamage(ctx, struck[i], recklessness * falloff, canCrit: false);

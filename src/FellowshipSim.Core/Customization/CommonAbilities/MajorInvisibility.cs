@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class MajorInvisibility : RelicPower
+public partial class MajorInvisibility : RelicPower
 {
     public const int AbilityId = 1486;
     public const string AbilityName = "Major Invisibility";
@@ -8,7 +10,11 @@ public class MajorInvisibility : RelicPower
     public const int BuffEffectId = 2146;
     public const double BuffSeconds = 15.0;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffSeconds));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public MajorInvisibility(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {

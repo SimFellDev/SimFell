@@ -6,7 +6,7 @@ public partial class StalkerStep : MaraAbility
 
     public const double BuffSeconds = 4.0;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffSeconds));
 
     public StalkerStep(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

@@ -8,5 +8,5 @@ public partial class LastLights : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        hero.TargetCritChanceBonuses.Add((target, _) => target.HealthFraction < HealthThreshold ? Constants.IncreasedCritChanceAtLowHealthAdditionalCritChance : 0.0);
+        hero.TargetCritChanceBonuses.Add((target, _) => target.HealthFraction < Tuned.HealthThreshold ? Tuned.IncreasedCritChanceAtLowHealthAdditionalCritChance : 0.0);
 }

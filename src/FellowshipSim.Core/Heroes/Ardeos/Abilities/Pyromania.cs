@@ -31,7 +31,7 @@ public partial class Pyromania : ArdeosAbility
         var chosen = 0;
         foreach (var enemy in _others)
         {
-            if (chosen == Constants.MaxNumSpreads) break;
+            if (chosen == Tuned.MaxNumSpreads) break;
             if (!ctx.Outcomes.RollProc(TargetProcKey, 1.0, ctx, enemy)) continue;
             dots.Apply(ctx, _dot, enemy);
             chosen++;

@@ -7,11 +7,13 @@ public partial class VanguardOfVengeance : Talent
     public static readonly ProcKey CounterAttackProcKey = ProcKey.Of("counter_attack");
     public static readonly ProcKey StackProcKey = ProcKey.Of("vanguard_of_vengeance_parry");
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.BuffDuration, Constants.BuffStackCap,
-        StatModifier.Add(StatType.Spirit, Constants.BuffAdditionalSpiritPerStack));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().BuffDuration, t.Of<Tuning>().BuffStackCap,
+        StatModifier.Add(StatType.Spirit, t.Of<Tuning>().BuffAdditionalSpiritPerStack)));
 
-    public static readonly AuraDef Parry = AuraDef.Effect("Vanguard of Vengeance: Parry", 2654,
-        modifiers: StatModifier.Add(StatType.ParryChance, Constants.IncreasedParryChanceIncrease));
+    public const int ParryEffectId = 2654;
+
+    public static readonly AuraDef Parry = AuraDef.Tuned(t => AuraDef.Effect("Vanguard of Vengeance: Parry", ParryEffectId,
+        modifiers: StatModifier.Add(StatType.ParryChance, t.Of<Tuning>().IncreasedParryChanceIncrease)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -25,7 +27,7 @@ public partial class VanguardOfVengeance : Talent
         {
             if (enemy is not { IsSleeping: false }) return;
             counter.DealDamage(ctx, enemy);
-            xavian.GainMana(Xavian.HeroMaxMana * Constants.ManaGain, ctx, enemy);
+            xavian.GainMana(xavian.Tuned.HeroMaxMana * Tuned.ManaGain, ctx, enemy);
         }
         hero.AddDefensiveProc(StackProcKey, Stack);
         hero.AddDefensiveProc(CounterAttackProcKey, Counter);
@@ -41,7 +43,7 @@ public partial class VanguardOfVengeance : Talent
     {
         public CounterAttack(Xavian owner) : base(owner, LogIds.Effect(CounterAttackEffectId), "Counter-Attack")
         {
-            BaseCoefficient = Constants.DamageStrengthCoefficient;
+            BaseCoefficient = Tunings.Of<Tuning>().DamageStrengthCoefficient;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

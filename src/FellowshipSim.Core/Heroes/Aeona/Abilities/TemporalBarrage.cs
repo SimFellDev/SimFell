@@ -14,16 +14,17 @@ public partial class TemporalBarrage : AeonaAbility
 
     public TemporalBarrage(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageIntellectCoefficient;
+        BaseCoefficient = tuned.DamageIntellectCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
-        ManaCost = AbilityCost;
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
+        ManaCost = tuned.AbilityCost;
         HealsAnAlly = true;
         Dealt += (ctx, target, dealt, crit) =>
         {
             Aeona.Relay(ctx, this, dealt);
-            if (target == _boltTarget) GainChrona(ctx, crit, Constants.ResourceGain, Constants.ResourceGainCrit, target);
+            if (target == _boltTarget) GainChrona(ctx, crit, Tuned.ResourceGain, Tuned.ResourceGainCrit, target);
             else Aeona.GainChrona(ctx, CleaveChrona, target);
         };
     }
@@ -60,8 +61,8 @@ public partial class TemporalBarrage : AeonaAbility
         }
         var member = HealedMember(ctx);
         if (member == null) return;
-        var done = Heal(ctx, member, Constants.HealIntellectCoefficient * fraction);
-        GainChrona(ctx, done.IsCrit, Constants.ResourceGain, Constants.ResourceGainCrit);
+        var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
+        GainChrona(ctx, done.IsCrit, Tuned.ResourceGain, Tuned.ResourceGainCrit);
         HealedBolt?.Invoke(ctx, member);
     }
 

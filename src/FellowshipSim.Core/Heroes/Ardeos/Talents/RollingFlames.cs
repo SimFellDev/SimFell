@@ -14,11 +14,11 @@ public partial class RollingFlames : Talent
         if (engulfing == null) return;
         if (searing != null)
         {
-            searing.Hit += (in DamageContext hit) => hero.ReduceCooldown(engulfing, SimTime.FromSeconds(Constants.InstantSingleDotReducesCooldownReductionInSeconds), hit.Timestamp);
+            searing.Hit += (in DamageContext hit) => hero.ReduceCooldown(engulfing, SimTime.FromSeconds(Tuned.InstantSingleDotReducesCooldownReductionInSeconds), hit.Timestamp);
         }
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (ability is InfernalWave) hero.ReduceCooldown(engulfing, SimTime.FromSeconds(Constants.ReductionInSeconds), now);
+            if (ability is InfernalWave) hero.ReduceCooldown(engulfing, SimTime.FromSeconds(Tuned.ReductionInSeconds), now);
         };
     }
 }

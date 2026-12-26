@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
 using FellowshipSim.UI.Services;
@@ -34,6 +35,41 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
         try
         {
             return await pool.InvokeAsync<string>("simulate", CancellationToken.None, run, profileJson, settingsJson, chunkCount, workers, sink);
+        }
+        catch (JSException) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
+        }
+        catch (JSException exception)
+        {
+            throw new SimEngineException(Reason(exception));
+        }
+    }
+
+    public async Task<Ranking> StartRankingAsync(string profileJson, string settingsJson, string optionsJson, int? workers)
+    {
+        var pool = await PoolAsync();
+        var run = Interlocked.Increment(ref _nextRun);
+        try
+        {
+            return new Ranking(pool, run,
+                await pool.InvokeAsync<int>("startRanking", CancellationToken.None, run, profileJson, settingsJson, optionsJson, workers));
+        }
+        catch (JSException exception)
+        {
+            throw new SimEngineException(Reason(exception));
+        }
+    }
+
+    public async Task<string> BagAsync(BagCall call, string json, CancellationToken ct)
+    {
+        var pool = await PoolAsync();
+        ct.ThrowIfCancellationRequested();
+        var run = Interlocked.Increment(ref _nextRun);
+        await using var stop = ct.Register(() => _ = pool.InvokeVoidAsync("cancelBag", run).AsTask());
+        try
+        {
+            return await pool.InvokeAsync<string>("bag", CancellationToken.None, run, JsonNamingPolicy.CamelCase.ConvertName(call.ToString()), json);
         }
         catch (JSException) when (ct.IsCancellationRequested)
         {
@@ -122,6 +158,25 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
     {
         var line = exception.Message.Split('\n')[0].Trim();
         return line.StartsWith(ErrorPrefix, StringComparison.Ordinal) ? line[ErrorPrefix.Length..] : line;
+    }
+
+    public sealed class Ranking(IJSObjectReference pool, int run, int workers) : IAsyncDisposable
+    {
+        public int Workers { get; } = workers;
+
+        public async Task<string> RunAsync(int worker, string batchJson)
+        {
+            try
+            {
+                return await pool.InvokeAsync<string>("rankBatch", CancellationToken.None, run, worker, batchJson);
+            }
+            catch (JSException exception)
+            {
+                throw new SimEngineException(Reason(exception));
+            }
+        }
+
+        public ValueTask DisposeAsync() => pool.InvokeVoidAsync("finishRanking", run);
     }
 
     public sealed class Sink(Func<int, TargetErrorMoments, int>? chunkDone, IProgress<string>? progress)

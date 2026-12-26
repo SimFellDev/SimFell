@@ -6,11 +6,12 @@ public partial class SweepingStrike : HelenaAbility
     public const int BloodRallyEffectId = 3098;
     public const double BloodRallySeconds = 6.0;
 
-    public static readonly AuraDef BloodRally = AuraDef.Effect("Sweeping Strike: Blood Rally", BloodRallyEffectId, BloodRallySeconds);
+    public static readonly AuraDef BloodRally = AuraDef.Tuned(t => AuraDef.Effect("Sweeping Strike: Blood Rally", BloodRallyEffectId,
+        t.Of<Tuning>().BloodRallySeconds));
 
-    public AuraDef BloodRallyBuff { get; set; } = BloodRally;
+    public AuraDef BloodRallyBuff { get; set; }
 
-    public double BloodRallyHealShare { get; set; } = Constants.HealthRegenPercentOfMaxHealth;
+    public double BloodRallyHealShare { get; set; }
 
     private Heal? _bloodRallyHeal;
     private PeriodicEffect? _bloodRallyTicks;
@@ -20,9 +21,12 @@ public partial class SweepingStrike : HelenaAbility
     public SweepingStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
+        var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = Constants.DamageDamageScalingTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageDamageScalingTargetCountThreshold;
+        BloodRallyBuff = Tunings.Aura(BloodRally);
+        BloodRallyHealShare = tuned.HealthRegenPercentOfMaxHealth;
     }
 
     public override void Connect()
@@ -35,8 +39,8 @@ public partial class SweepingStrike : HelenaAbility
     {
         TriggerCooldown(ctx);
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
-        var falloff = targets.Count > Constants.DamageDamageScalingTargetCountThreshold
-            ? Math.Sqrt((double)Constants.DamageDamageScalingTargetCountThreshold / targets.Count)
+        var falloff = targets.Count > Tuned.DamageDamageScalingTargetCountThreshold
+            ? Math.Sqrt((double)Tuned.DamageDamageScalingTargetCountThreshold / targets.Count)
             : 1.0;
         for (var i = 0; i < targets.Count; i++)
         {
@@ -51,7 +55,7 @@ public partial class SweepingStrike : HelenaAbility
     {
         if (_bloodRallyTicks is { IsActive: true }) _bloodRallyTicks.Stop(ctx);
         var heal = _bloodRallyHeal ??= new Heal(Helena);
-        _bloodRallyTicks = PeriodicEffect.Begin(ctx, BloodRally.Name, BloodRallyBuff.Duration.TotalSeconds, Constants.HealthRegenPeriod,
+        _bloodRallyTicks = PeriodicEffect.Begin(ctx, BloodRally.Name, BloodRallyBuff.Duration.TotalSeconds, Tuned.HealthRegenPeriod,
             tickOnStart: false, partialFinalTick: false, onTick: (c, _) => heal.HealHealthShare(c, c.HeroMember, BloodRallyHealShare));
     }
 

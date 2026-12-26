@@ -26,7 +26,7 @@ public sealed partial class Vigour : Hero
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
-    public const double DragonMaxHealthShare = 0.10;
+    public static readonly double DragonMaxHealthShare = 0.10;
 
     public override PerkHeroRow PerkRow { get; } = new(Levitate.AbilityId, DragonMaxHealthShare);
 
@@ -38,6 +38,7 @@ public sealed partial class Vigour : Hero
 
     public ManaRegeneration ManaRegeneration { get; private set; } = null!;
 
+    public double ManaMax => Resources.Get(Mana).Max;
     public double ManaHeld => ResourceAmount(Mana);
     public double RunesHeld => ResourceAmount(RadiantRunes);
 
@@ -68,14 +69,17 @@ public sealed partial class Vigour : Hero
 
     public override void Initialize()
     {
-        AddResource(Mana);
-        AddResource(RadiantRunes);
+        AddResource(Mana, Tuned.HeroMaxMana, Tuned.HeroMana);
+        AddResource(RadiantRunes, Tuned.HeroMaxResources, Tuned.HeroResources);
         SpiritRefundResource = Mana;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        ClassHealTuning = HeroBalancingHealAura;
-        ManaRegeneration = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime,
-            HeroOutOfCombatManaRegenRate, HeroOutOfCombatManaRegenTickTime);
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        ClassHealTuning = Tuned.HeroBalancingHealAura;
+        ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
+            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
 
+        Tunings.NoteRecord(typeof(GrandDesign));
         Abilities.Add(Dawnflare = new Dawnflare(this));
         Abilities.Add(RadiantBlast = new RadiantBlast(this));
         Abilities.Add(CircleOfLight = new CircleOfLight(this));
@@ -90,7 +94,7 @@ public sealed partial class Vigour : Hero
         Abilities.Add(Levitate = new Levitate(this));
         Abilities.Add(new RemoveMagic(this));
 
-        OnSpiritRefund += (_, _, ctx) => GainRunes(SpiritRefundRunes, ctx);
+        OnSpiritRefund += (_, _, ctx) => GainRunes(Tuned.SpiritRefundRunes, ctx);
     }
 
     public void GainRunes(double runes, SimulationContext ctx)

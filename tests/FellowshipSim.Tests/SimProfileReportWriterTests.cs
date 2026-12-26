@@ -253,6 +253,18 @@ public class SimProfileReportWriterTests
     }
 
     [Fact]
+    public void ARowWithOverridesHasTheirCountBesideItsName()
+    {
+        var row = Report.Rows.First(r => r.Role == Role.Dps) with { ProfileName = "hr", Overrides = 2 };
+
+        var html = SimProfileReportFixture.Render(Report with { Rows = [row, row with { ProfileName = "one", Overrides = 1 }] });
+
+        Assert.Contains("data-label=\"Profile\">hr <span class=\"overrides\">2 overrides</span></td>", html);
+        Assert.Contains("data-label=\"Profile\">one <span class=\"overrides\">1 override</span></td>", html);
+        Assert.DoesNotContain("<span class=\"overrides\">", Html);
+    }
+
+    [Fact]
     public void APageNeedsAResultForEachRow()
     {
         Assert.Throws<ArgumentException>(() => SimProfileReportWriter.Render(Report, []));

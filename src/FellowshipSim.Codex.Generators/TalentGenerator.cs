@@ -42,10 +42,10 @@ public sealed class TalentGenerator : IIncrementalGenerator
 
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<Listed> All, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    private sealed record Declared(string Namespace, string Name, string Hero, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
+    private sealed record Declared(string Namespace, string Name, string Hero, EquatableArray<string> Members, EquatableArray<string> Fields, DeclaredTuning Tuning, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Hero == other.Hero
-            && Members.Equals(other.Members) && Fields.Equals(other.Fields);
+            && Members.Equals(other.Members) && Fields.Equals(other.Fields) && Tuning.Equals(other.Tuning);
 
         public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
@@ -88,7 +88,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
         if (!talent) return null;
         var namespaceName = NamespaceOf(node)!;
         var hero = namespaceName.Substring(HeroesNamespace.Length).Split('.')[0];
-        return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
+        return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]), DeclaredTuning.Of(type),
             node.Identifier.GetLocation());
     }
 
@@ -202,7 +202,9 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
         var matched = new HashSet<int>();
-        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First())
+        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).Where(d => !d.Tuning.IsHandWritten).ToList();
+        var classNames = new HashSet<string>(classes.Select(d => d.Namespace + "." + d.Name), StringComparer.Ordinal);
+        foreach (var declaredClass in classes
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
             var candidates = byClass[declaredClass.Name].Where(r => r.Heroes.Contains(declaredClass.Hero)).ToList();
@@ -261,6 +263,10 @@ public sealed class TalentGenerator : IIncrementalGenerator
                     TuningNames.Write(source, tunings, false, !first);
                 }
             }
+            TuningNames.WriteTuned(context, source, DeclaredName, declaredClass.Location, declaredClass.Name, record.Id, declaredClass.Tuning,
+                declaredClass.Tuning.Hides(classNames),
+                constants.Where(c => !members.Contains(c.Name)).Select(c => new TuningField(c.Name, c.Type)),
+                members.Contains(TuningNames.ConstantsName) ? [] : tunings);
             if (written.Contains(TalentIconName))
             {
                 source.Append("\n    public override string? Icon => TalentIcon;\n");

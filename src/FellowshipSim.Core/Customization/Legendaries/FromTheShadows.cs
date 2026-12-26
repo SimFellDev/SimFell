@@ -12,11 +12,11 @@ public partial class FromTheShadows : Legendary
     public override void Bind(Hero hero)
     {
         if (hero is not Mara mara || mara.GetAbility<QueensFang>() is not { } queensFang) return;
-        mara.Hemorrhage.ApplicationPeriodMultipliers.Add(Constants.TickPeriodMultiplier);
+        mara.Hemorrhage.ApplicationPeriodMultipliers.Add(Tuned.TickPeriodMultiplier);
         hero.OnDamageDealt += (in hit) =>
         {
             if (hit.Amount <= 0 || hit.Target is not { } target || hit.SimContext is not { } ctx || !mara.Hemorrhage.IsOn(target, ctx)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.ActivationChancePerTarget, ctx, target)) queensFang.CloneStrike(ctx, target, CloneComboPoints, ClonePower);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ActivationChancePerTarget, ctx, target)) queensFang.CloneStrike(ctx, target, Tuned.CloneComboPoints, Tuned.ClonePower);
         };
     }
 }

@@ -6,5 +6,5 @@ public partial class VestigeOfEternity : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Aeona)hero).RelayHealMultipliers.Add(_ => Constants.TalentIncreasedDamageToHealingHealMultiplier);
+        ((Aeona)hero).RelayHealMultipliers.Add(_ => Tuned.TalentIncreasedDamageToHealingHealMultiplier);
 }

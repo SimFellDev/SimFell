@@ -5,6 +5,7 @@ using FellowshipSim.Core.APL.Editing;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 using FellowshipSim.LanguageServer;
 
@@ -35,7 +36,7 @@ public class SimcLanguageServerTests
     {
         Assert.Null(SimcFile.Of(null, "actions+=/x").Hero);
         var check = Language.Check(null, "actions+=/x")!;
-        Assert.Null(check.ActionList);
+        Assert.Empty(check.ActionLists);
         Assert.Empty(check.Tokens);
         Assert.Empty(check.Problems);
     }
@@ -257,6 +258,7 @@ public class SimcLanguageServerTests
     [InlineData("weapon")]
     [InlineData("relic1")]
     [InlineData("legendary")]
+    [InlineData("bag")]
     public void A_Gear_Line_Picks_An_Item_That_Reads(string key)
     {
         var text = $"{Hero}{key}=|";
@@ -268,6 +270,15 @@ public class SimcLanguageServerTests
     public void A_Gear_Line_Has_Its_Options_After_A_Comma()
     {
         Assert.Equal(["id", "tempers"], Items(Hero + "ring1=x,|"));
+    }
+
+    [Fact]
+    public void A_Bag_Line_Has_The_Heros_Items_And_Its_Options_And_Its_Key_Repeats()
+    {
+        Assert.Contains("bag", Items(Hero + "bag=bonebleached_headwrap,id=5885,tempers=8\nba|"));
+        Assert.Equal("bonebleached_headwrap,id=5885,tempers=0", Pick(Hero + "bag=bonebl|", "bonebleached_headwrap").Written);
+        Assert.Contains("ashas_chronoshift_spire", Items(Hero + "bag=ashas|"));
+        Assert.Equal(["id", "tempers"], Items(Hero + "bag=x,|"));
     }
 
     [Fact]
@@ -398,5 +409,334 @@ public class SimcLanguageServerTests
         ExtensionContributes.Apply(expected, css);
         Assert.True(JsonNode.DeepEquals(expected, package),
             "package.json's token types or colours are out of date: run `npm run package` in src/FellowshipSim.VsCode.");
+    }
+
+    private const string Base = "rime=\"Base\"\ntalents=avalanche\nactions=/call_action_list,name=burst\nactions.burst=/ice_comet\n";
+
+    public static TheoryData<string, string, string, string> Operations() => new()
+    {
+        { "override.ability.frost_bolt.coefficient=2.2\n" + Base, "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
+            "[override.ability.frost_bolt.coefficient]\n" + Base, "an override is override.<kind>.<record>.<value>=<number>" },
+        { "override.ability.frost_bolt.coefficient=2.2\n" + Base, "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
+            "override.[abilty].frost_bolt.coefficient=2.2\n" + Base, "'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)" },
+        { Base + "override.ability.frost_bolt.coefficient=2.2", "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
+            Base + "override.ability.[fros_bolt].coefficient=2.2", "Rime has no ability 'fros_bolt'" },
+        { Base + "override.ability.ice_blitz.cooldown=90", "override:Keyword .:Operator ability:Keyword .:Operator ice_blitz:Named .:Operator cooldown:Keyword =:Operator 90:Number",
+            Base + "override.ability.frost_bolt.[cooldown]=90", "Frost Bolt has no cooldown in this build" },
+        { Base + "copy=One\n  override.ability.ice_blitz.cooldown = 90", "override:Keyword .:Operator ability:Keyword .:Operator ice_blitz:Named .:Operator cooldown:Keyword  =:Operator 90:Number",
+            Base + "copy=One\n  override.ability.ice_blitz.cooldown = [-1]", "'-1' is not a number of at least 0" },
+        { Base + "copy=\"Longer blitz\"", "copy:Keyword =:Operator \"Longer blitz\":Named", Base + "copy=[\"Base\"]", "'Base' is already a profile of this file" },
+        { Base + "copy=Longer blitz", "copy:Keyword =:Operator Longer blitz:Named", "copy=[One]\n" + Base, "a copy goes below the profile it copies" },
+        { Base + "copy=\"One, two\" , Base", "copy:Keyword =:Operator \"One, two\":Named ,:Operator Base:Named",
+            Base + "copy=\"One, two\",[Bass]", "there is no profile 'Bass' above this line" },
+        { Base + "copy=One\ntalents=chilling_finesse", "talents:Keyword =:Operator chilling_finesse:Named", Base + "copy=One\ntalents=[nothing]", "no talent 'nothing'" },
+        { Base + "copy=One\ntalents+=chilling_finesse", "talents:Keyword +=:Operator chilling_finesse:Named", Base + "copy=One\ntalents+=[nothing]", "no talent 'nothing'" },
+        { Base + "copy=One\nactions=/frost_bolt", "actions:List frost_bolt:Cooldown", Base + "copy=One\nactions=/[fros_bolt]", "Rime has no ability named `fros_bolt`." },
+        { Base + "copy=One\nactions+=/ice_comet", "actions:List ice_comet:Cooldown", Base + "copy=One\nactions+=/[ice_come]", "Rime has no ability named `ice_come`." },
+    };
+
+    [Theory]
+    [MemberData(nameof(Operations))]
+    public void Each_Operation_Has_Its_Colours_And_Its_Problem_On_Its_Part(string good, string tokens, string marked, string problem)
+    {
+        foreach (var newLine in new[] { "\n", "\r\n" })
+        {
+            var text = good.ReplaceLineEndings(newLine);
+            var check = Language.Check(null, text)!;
+            Assert.Empty(SimcLanguageServer.Diagnostics(text, check));
+            var operation = good.StartsWith(Base, StringComparison.Ordinal) ? text.Split('\n').Length - 1 : 0;
+            Assert.Equal(tokens, string.Join(' ', LineTokens(text, check, operation)));
+
+            var bad = marked.ReplaceLineEndings(newLine);
+            var start = bad.IndexOf('[');
+            var end = bad.IndexOf(']') - 1;
+            bad = bad.Remove(start, 1).Remove(end, 1);
+            var badCheck = Language.Check(null, bad)!;
+            var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(bad, badCheck))!;
+            Assert.Contains(problem, (string)diagnostic["message"]!);
+            var line = bad[..start].Count(c => c == '\n');
+            var lineStart = bad.LastIndexOf('\n', start) + 1;
+            Assert.Equal([line, start - lineStart, line, end - lineStart], Range(diagnostic));
+            if (problem.Contains("talent", StringComparison.Ordinal)) continue;
+            Assert.All(badCheck.Tokens.Where(t => t.Start >= start && t.Start < end && t.Kind != AplTokenKind.Operator), t => Assert.Equal(AplTokenKind.Unknown, t.Kind));
+            Assert.All(badCheck.Tokens.Where(t => t.Start < start || t.Start >= end), t => Assert.NotEqual(AplTokenKind.Unknown, t.Kind));
+        }
+    }
+
+    private static IEnumerable<string> LineTokens(string text, SimcCheck check, int line)
+    {
+        var map = new LineMap(text);
+        return check.Tokens.OrderBy(t => t.Start).Where(t => map.PositionOf(t.Start).Line == line).Select(t => $"{text.Substring(t.Start, t.Length)}:{t.Kind}");
+    }
+
+    private static int[] Range(JsonNode diagnostic)
+    {
+        var range = diagnostic["range"]!;
+        return [(int)range["start"]!["line"]!, (int)range["start"]!["character"]!, (int)range["end"]!["line"]!, (int)range["end"]!["character"]!];
+    }
+
+    private static string Applied(string text, string item)
+    {
+        var at = text.IndexOf('|');
+        text = text.Remove(at, 1);
+        var list = Language.Complete(null, text, at, true)!;
+        return text[..list.From] + list.Items.Single(i => i.Text == item).Written + text[list.To..];
+    }
+
+    private static string Detail(string text, string item) => Pick(text, item).Node.Detail;
+
+    [Theory]
+    [InlineData("{0}\nrime=\"Base\"\ntalents=avalanche")]
+    [InlineData("rime=\"Base\"\n{0}\ntalents=avalanche")]
+    [InlineData("rime=\"Base\"\ncopy=One\n{0}\ntalents=avalanche")]
+    public void Each_Part_Of_An_Override_Completes_In_Each_Section(string file)
+    {
+        string At(string line) => file.Replace("{0}", line);
+
+        Assert.Equal(At("override."), Applied(At("over|"), "override"));
+        Assert.Contains("override", Items(At("|")));
+        Assert.Equal(EngineOverrideLine.KindNames, Items(At("override.|")));
+        Assert.Equal(At("override.ability."), Applied(At("override.ab|"), "ability"));
+        Assert.Equal(At("override.ability.frost_bolt."), Applied(At("override.ability.fro|"), "frost_bolt"));
+        Assert.Equal("Frost Bolt", Detail(At("override.ability.|"), "frost_bolt"));
+        Assert.Equal(["coefficient", "cast_time", "damage_multiplier", "intellect_coefficient", "resource_gain"], Items(At("override.ability.frost_bolt.|")));
+        Assert.Equal(["coefficient", "cast_time", "damage_multiplier", "intellect_coefficient", "resource_gain"], Items(At("override.ability.frostbolt.|")));
+        Assert.Equal("2.017", Detail(At("override.ability.frost_bolt.|"), "coefficient"));
+        Assert.Equal(At("override.ability.frost_bolt.coefficient="), Applied(At("override.ability.frost_bolt.co|"), "coefficient"));
+        Assert.Equal(At("override.ability.frost_bolt.coefficient=2"), Applied(At("override.ability.fro|.coefficient=2"), "frost_bolt"));
+        Assert.Equal(At("override.ability.frost_bolt.coefficient=2"), Applied(At("override.ability.frost_bolt.cast|_time=2").Replace("cast|", "c|"), "coefficient"));
+        Assert.Empty(Items(At("override.gem.|")));
+        Assert.Empty(Items(At("override.ability.frost_bolt.coefficient=|")));
+        Assert.Empty(Items(At("override.ability.frost_bolt.coefficient.|")));
+    }
+
+    [Fact]
+    public void An_Override_With_No_Hero_Completes_To_Its_Kind()
+    {
+        Assert.Equal(EngineOverrideLine.KindNames, Items("override.|"));
+        Assert.Empty(Items("override.ability.|"));
+    }
+
+    [Fact]
+    public void A_Name_With_Several_Coefficients_Has_No_Coefficient_To_Complete() =>
+        Assert.DoesNotContain("coefficient", Items("ardeos=\"x\"\noverride.ability.incinerate.|"));
+
+    [Fact]
+    public void Every_Completed_Value_Is_Accepted()
+    {
+        foreach (var hero in BuildHeroes.Names)
+        {
+            var build = new CharacterBuild { Hero = hero, Name = "x" };
+            var names = OverrideNames.Of(build);
+            var lines = EngineOverrideLine.Kinds.SelectMany(kind => names.Records(kind).SelectMany(r => r.Values
+                .Select(v => EngineOverrideLine.Format(new EngineOverride(kind, r.Slug, v.Name, v.Default))))).ToList();
+            Assert.NotEmpty(lines);
+            Assert.Empty(SimProfile.Problems($"{AplNames.Slug(hero)}=\"x\"\n{string.Join('\n', lines)}"));
+        }
+    }
+
+    [Fact]
+    public void A_Talents_Ability_Completes_In_The_Section_With_The_Talent()
+    {
+        const string file = "{0}\nxavian=\"Base\"\n{1}\ncopy=One\ntalents=invictus\n{2}\ncopy=Two,Base\n{3}";
+        string At(int section) => string.Join(section < 0 ? "" : "override.ability.invic|", file.Split($"{{{section}}}"));
+        string Clean(string text) => Enumerable.Range(0, 4).Aggregate(text, (all, n) => all.Replace($"{{{n}}}", ""));
+
+        Assert.Equal(["invictus"], Items(Clean(At(0))));
+        Assert.Empty(Items(Clean(At(1))));
+        Assert.Equal(["invictus"], Items(Clean(At(2))));
+        Assert.Empty(Items(Clean(At(3))));
+    }
+
+    [Fact]
+    public void A_Copy_Line_Completes_Below_The_Hero_Line_With_The_Profiles_Above()
+    {
+        Assert.Equal(Base + "copy=\"", Applied(Base + "cop|", "copy"));
+        Assert.DoesNotContain("copy", Items("cop|\n" + Base));
+        Assert.DoesNotContain("copy", Items("cop|"));
+        const string copies = Base + "copy=\"Longer blitz\"\ncopy=\"One, two\",Base\n";
+        Assert.Equal(["Base", "Longer blitz", "One, two"], Items(copies + "copy=Last,|\ncopy=After"));
+        Assert.Empty(Items(copies + "copy=La|"));
+        Assert.Empty(Items("copy=Last,|\n" + Base));
+        Assert.Equal(copies + "copy=Last,Base\ncrit_rating=1", Applied(copies + "copy=Last,|\ncrit_rating=1", "Base"));
+        Assert.Equal(copies + "copy=Last, \"Longer blitz\"\r\ncrit_rating=1", Applied(copies + "copy=Last, \"Lon|ger things\"\r\ncrit_rating=1", "Longer blitz"));
+        Assert.Equal(copies + "copy=\"a, b\",\"One, two\"", Applied(copies + "copy=\"a, b\",One|", "One, two"));
+    }
+
+    [Fact]
+    public void A_Copys_Section_Lists_Its_Character_Keys_And_Leaves_Out_Its_Own()
+    {
+        const string file = Base + "copy=One\ncrit_rating=1\n|\ncopy=Two\nhaste_rating=1";
+        var keys = Items(file).ToList();
+        Assert.Equal(["actions", .. SimcProfile.Keys.Where(k => k != "crit_rating"), "override", "copy"], keys);
+        Assert.DoesNotContain("talents", Items(Base + "|\ncopy=One"));
+        Assert.Contains("crit_rating", Items(Base + "|\ncopy=One\ncrit_rating=1"));
+        Assert.Contains("role", Items(Base + "copy=One\nparty_member=A\n|"));
+        Assert.DoesNotContain("role", Items(Base + "party_member=A\ncopy=One\n|"));
+    }
+
+    [Fact]
+    public void A_Line_That_Replaces_Or_Adds_In_A_Copy_Completes()
+    {
+        const string copy = Base + "copy=One\n";
+        Assert.Equal(copy + "talents=", Applied(copy + "tal|", "talents"));
+        Assert.Equal(copy + "talents=chilling_finesse", Applied(copy + "talents=chill|", "chilling_finesse"));
+        Assert.Equal(copy + "talents+=chilling_finesse", Applied(copy + "talents+=chill|", "chilling_finesse"));
+        Assert.Equal(copy + "actions=/frost_bolt", Applied(copy + "actions=/frost|", "frost_bolt"));
+        Assert.Equal(copy + "actions+=/ice_comet", Applied(copy + "actions+=/ice_co|", "ice_comet"));
+    }
+
+    [Fact]
+    public void A_Copy_Completes_The_Lists_Of_Its_Source_And_Its_Own()
+    {
+        const string file = Base + "copy=One\nactions.first=/ice_comet\ncopy=Two,Base\nactions.second=/ice_comet\n";
+        Assert.Equal(["burst", "second"], Items(file + "actions+=/call_action_list,name=|"));
+        Assert.Equal(["burst"], Items(Base + "actions+=/call_action_list,name=|\ncopy=One\nactions.first=/ice_comet"));
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void A_Copy_Calls_The_Lists_Of_Its_Source_And_A_Missing_List_Is_A_Problem_Of_Its_Line(string newLine)
+    {
+        var good = (Base + "copy=One\nactions+=/call_action_list,name=burst").ReplaceLineEndings(newLine);
+        Assert.Empty(SimcLanguageServer.Diagnostics(good, Language.Check(null, good)));
+
+        var missing = (Base + "copy=One\nactions.first=/ice_comet\ncopy=Two,Base\nactions+=/call_action_list,name=first\ncopy=Three").ReplaceLineEndings(newLine);
+        var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(missing, Language.Check(null, missing)))!;
+        Assert.Contains("No action list named `first`", (string)diagnostic["message"]!);
+        Assert.Equal([7, 32, 7, 37], Range(diagnostic));
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void An_Action_Error_Is_Of_Its_Own_Section(string newLine)
+    {
+        var text = (Base + "actions+=/frost_bolt,if=(\ncopy=One\nactions+=/ice_comet,if=)\ncopy=Two").ReplaceLineEndings(newLine);
+        var check = Language.Check(null, text)!;
+        Assert.Equal([4, 6], SimcLanguageServer.Diagnostics(text, check).Select(d => Range(d!)[0]));
+        Assert.Equal([true, true, false], check.ActionLists.Select(l => l.Error != null));
+    }
+
+    [Fact]
+    public void A_Copy_That_Adds_To_A_Profile_With_No_Actions_Has_Its_Own_Lines_Alone()
+    {
+        const string text = "rime=\"Base\"\ncopy=One\nactions+=/call_action_list,name=burst\nactions.burst=/ice_comet";
+        Assert.Equal("actions+=/call_action_list,name=burst\nactions.burst=/ice_comet", SimcFile.Of(null, text).Sections[1].ActionList.Trim());
+        Assert.Empty(SimcLanguageServer.Diagnostics(text, Language.Check(null, text)));
+    }
+
+    [Fact]
+    public void Each_Section_Has_The_Action_Lines_Of_Its_Profiles_Sim()
+    {
+        const string text = "# top\nactions.top=/ice_comet\n" + Base + "copy=One\nactions=/frost_bolt\nseed=3\nactions+=/ice_blitz\ncopy=Two,Base\nactions.burst+=/frost_bolt\ncopy=\"Three, last\",One\nactions.burst=/ice_blitz\n";
+        foreach (var newLine in new[] { "\n", "\r\n" })
+        {
+            var written = text.ReplaceLineEndings(newLine);
+            var sections = SimcFile.Of(null, written).Sections;
+            var profiles = SimProfileFile.Parse(written).Profiles.Select(p => SimProfile.Parse(p.Text).Profile).ToList();
+            Assert.Equal(["Base", "One", "Two", "Three, last"], sections.Select(s => s.Name));
+            for (var i = 0; i < sections.Count; i++)
+            {
+                Assert.Equal(written.Length, sections[i].ActionList.Length);
+                Assert.Equal(ActionLines(profiles[i].ActionList), ActionLines(sections[i].ActionList));
+                Assert.Equal(written.Split('\n').Select(l => l.Length), sections[i].ActionList.Split('\n').Select(l => l.Length));
+            }
+        }
+    }
+
+    private static string[] ActionLines(string list) => [.. list.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("actions", StringComparison.Ordinal))];
+
+    [Fact]
+    public void The_Tokens_Of_A_File_With_Sections_Are_The_Same_With_Either_Line_Ending()
+    {
+        const string text = "# top\noverride.ability.frost_bolt.coefficient=2.2\n" + Base + "# a copy\ncopy=\"Longer blitz\"\noverride.ability.ice_blitz.cooldown=90\n\ncopy=Two,Base\ntalents+=chilling_finesse\nactions+=/frost_bolt,if=buff.\n";
+        var data = SimcLanguageServer.SemanticTokenData(text, Language.Check(null, text));
+        var windows = text.ReplaceLineEndings("\r\n");
+        Assert.NotEmpty(data);
+        Assert.Equal(data, SimcLanguageServer.SemanticTokenData(windows, Language.Check(null, windows)));
+    }
+
+    [Fact]
+    public void An_Unfinished_Override_Above_The_Hero_Line_Leaves_The_File_Its_Hero()
+    {
+        const string text = "override.ability.\n" + Base;
+        var check = Language.Check(null, text)!;
+        Assert.Equal([new SimProfileProblem(1, EngineOverrideLine.KeyProblem, new LinePlace(0, 17))], check.Problems);
+        Assert.Single(check.ActionLists);
+    }
+
+    [Fact]
+    public void A_Cards_Override_Lines_Have_The_Names_And_Problems_Of_Its_Build()
+    {
+        string[] keys = [SimProfile.Override];
+        var build = new CharacterBuild { Hero = "Rime", Name = "x" };
+        const string text = "override.ability.frost_bolt.coefficient=2.2\n override.ability.fros_bolt.coefficient=2.2";
+        Assert.Equal([new SimProfileProblem(2, "Rime has no ability 'fros_bolt'", new LinePlace(18, 9))], SimcLanguage.CheckLines(text, keys, [build])!.Problems);
+        Assert.Empty(SimcLanguage.CheckLines(text, keys)!.Problems);
+        Assert.Equal("seed is not a line of this card: its lines are override", Assert.Single(SimcLanguage.CheckLines("seed=1", keys, [build])!.Problems).Problem);
+        Assert.Contains(SimcLanguage.CompleteLines("override.ability.", 17, true, keys, build)!.Items, i => i.Text == "frost_bolt");
+        Assert.Equal("override.", Assert.Single(SimcLanguage.CompleteLines("over", 4, true, keys, build)!.Items).Written);
+        Assert.Null(SimcLanguage.CompleteLines("override.ability.", 17, true, [SimProfile.Seed], build));
+    }
+
+    [Fact]
+    public void Every_Colour_Of_An_Override_And_A_Copy_Is_In_The_Extension()
+    {
+        var package = JsonNode.Parse(File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.VsCode", "package.json")))!;
+        var rules = package["contributes"]!["configurationDefaults"]!["editor.semanticTokenColorCustomizations"]!["rules"]!;
+        AplTokenKind[] kinds = [AplTokenKind.Keyword, AplTokenKind.Named, AplTokenKind.Operator, AplTokenKind.Number, AplTokenKind.Unknown];
+        Assert.All(kinds, k => Assert.NotNull(rules[$"{SemanticTokenTypes.Of(k)}:{ExtensionContributes.Language}"]?["foreground"]));
+    }
+
+    public static TheoryData<OverrideKind, int> KindsInSections()
+    {
+        var cases = new TheoryData<OverrideKind, int>();
+        foreach (var kind in OverrideValues.All.Select(value => value.Kind).Distinct())
+        {
+            for (var section = 0; section < 3; section++) cases.Add(kind, section);
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(KindsInSections))]
+    public void A_Line_Of_Each_Kind_Has_Its_Colours_Its_Problem_And_Its_Completion_In_Each_Section(OverrideKind kind, int section)
+    {
+        var known = OverrideBuilds.LineOf(kind)!;
+        var profile = new SimcProfile(known.Build, "").Format();
+        string File(string line) => section switch { 0 => $"{line}\n{profile}", 1 => $"{profile}{line}\n", _ => $"{profile}copy=One\n{line}\n" };
+        var word = EngineOverrideLine.KindNames[(int)kind];
+        var (record, value) = (known.Record.Slug, known.Value.Name);
+
+        var text = File(known.Text);
+        var check = Language.Check(null, text)!;
+        Assert.Empty(SimcLanguageServer.Diagnostics(text, check));
+        Assert.Equal($"override:Keyword .:Operator {word}:Keyword .:Operator {record}:Named .:Operator {value}:Keyword =:Operator {AbilityFields.Text(known.Value.Default)}:Number",
+            string.Join(' ', LineTokens(text, check, text[..text.IndexOf(known.Text, StringComparison.Ordinal)].Count(c => c == '\n'))));
+
+        var bad = File($"override.{word}.{record}.nothing=1");
+        var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(bad, Language.Check(null, bad)!))!;
+        Assert.Contains($"'nothing' is no value of {record} (", (string)diagnostic["message"]!);
+
+        Assert.Contains(record, Items(File($"override.{word}.{record[..^1]}|")));
+        Assert.Equal(File($"override.{word}.{record}."), Applied(File($"override.{word}.{record[..^1]}|"), record));
+        Assert.Equal(File($"override.{word}.{record}.{value}="), Applied(File($"override.{word}.{record}.{value[..^1]}|"), value));
+        Assert.Equal(AbilityFields.Text(known.Value.Default), Detail(File($"override.{word}.{record}.{value[..^1]}|"), value));
+    }
+
+    [Fact]
+    public void A_Talents_Values_Complete_With_The_Talent_And_A_Gear_Records_When_It_Is_Equipped()
+    {
+        Assert.Equal(["comet_spacing_seconds", "comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
+            Items(Base + "override.talent.avalanche.|"));
+        Assert.Equal(["avalanche"], Items(Base + "override.talent.|"));
+        Assert.Empty(Items("rime=\"x\"\noverride.talent.|"));
+        Assert.Empty(Items("rime=\"x\"\noverride.talent.avalanche.|"));
+        foreach (var kind in new[] { OverrideKind.Aspect, OverrideKind.Sigil, OverrideKind.ProtectiveEnchant, OverrideKind.Glyph, OverrideKind.Relic, OverrideKind.Weapon, OverrideKind.Legendary })
+        {
+            Assert.Empty(Items($"rime=\"x\"\noverride.{EngineOverrideLine.KindNames[(int)kind]}.|"));
+        }
     }
 }

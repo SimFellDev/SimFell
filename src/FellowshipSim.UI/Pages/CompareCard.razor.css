@@ -26,7 +26,7 @@
 
 .compare-row {
   display: grid;
-  grid-template-columns: 24px 64px minmax(0, 1fr) minmax(0, 1fr) 110px;
+  grid-template-columns: 24px 64px minmax(0, 1fr) minmax(0, 1fr) 122px 110px;
   align-items: center;
   gap: 10px;
 }
@@ -38,7 +38,7 @@
   text-align: center;
 }
 
-.compare-row select {
+.compare-row > select {
   width: 100%;
   min-width: 0;
 }
@@ -53,6 +53,35 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.overrides {
+  min-height: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.overrides[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.overrides.invalid {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.editor,
+.compare-row > .field-error {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+
+.editor {
+  padding: 0 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 .end {
@@ -120,7 +149,17 @@
     grid-template-columns: 24px minmax(0, 1fr) auto;
   }
 
-  .compare-row select {
+  .compare-row > select,
+  .overrides {
     grid-column: 2 / -1;
+  }
+
+  .overrides {
+    justify-self: start;
+  }
+
+  .end {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

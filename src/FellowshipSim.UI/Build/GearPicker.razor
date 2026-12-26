@@ -1,27 +1,43 @@
 @using System.Globalization
 @using FellowshipSim.Core.Import
 <div class="modal-layer" @onclick="Close" @onkeydown="OnKeyDown">
-    <div class="modal gear-picker" role="dialog" aria-modal="true" aria-labelledby="gear-picker-title" @onclick:stopPropagation="true">
+    <div @ref="_dialog" tabindex="-1" class="modal gear-picker" role="dialog" aria-modal="true" aria-labelledby="gear-picker-title" @onclick:stopPropagation="true">
         <div class="modal-head picker-bar">
             <div class="picker-title">
-                <img class="slot-icon empty" src="@EmptyIconUrl(Slot)" alt="" width="40" height="40" />
-                <h2 id="gear-picker-title" class="title">@GearSlots.Label(Slot)</h2>
+                <img class="slot-icon empty" src="@EmptyIconUrl(Kind)" alt="" width="40" height="40" />
+                <h2 id="gear-picker-title" class="title">@(ForBag ? $"Add to bag: {Kind}" : Kind)</h2>
             </div>
-            <span class="tempers" data-tooltip="@TemperTooltip">
-                <span class="tempers-label">Temper</span>
-                <span class="stepper">
-                    <button type="button" class="icon-button" aria-label="One fewer temper" disabled="@(Tempers <= 0)" @onclick="() => SetTempers(Tempers - 1)">−</button>
-                    <input type="number" min="0" max="@BuildEditor.DefaultTempers" step="1" aria-label="@($"Tempers, of {BuildEditor.DefaultTempers}")"
-                           @bind:get="Tempers" @bind:set="SetTempers" />
-                    <span class="tempers-max">/ @BuildEditor.DefaultTempers</span>
-                    <button type="button" class="icon-button" aria-label="One more temper" disabled="@(Tempers >= BuildEditor.DefaultTempers)" @onclick="() => SetTempers(Tempers + 1)">+</button>
+            <div class="piece-fields">
+                <DropFields Kind="Kind" Rarities="Rarities" ItemLevel="Choice.ItemLevel" Rarity="Choice.Rarity" Changed="SetDrop" />
+                <span class="tempers" data-tooltip="@TemperTooltip">
+                    <span class="tempers-label">Temper</span>
+                    <span class="stepper">
+                        <button type="button" class="icon-button" aria-label="One fewer temper" disabled="@(Tempers <= 0)" @onclick="() => SetTempers(Tempers - 1)">−</button>
+                        <input type="number" min="0" max="@Choice.MaxTempers" step="1" aria-label="@($"Tempers, of {Choice.MaxTempers}")"
+                               @bind:get="Tempers" @bind:set="SetTempers" />
+                        <span class="tempers-max">/ @Choice.MaxTempers</span>
+                        <button type="button" class="icon-button" aria-label="One more temper" disabled="@(Tempers >= Choice.MaxTempers)" @onclick="() => SetTempers(Tempers + 1)">+</button>
+                    </span>
                 </span>
-            </span>
+            </div>
             <button type="button" class="icon-button close" aria-label="Close" @onclick="Close">
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             </button>
         </div>
-        <div class="picker-table" role="listbox" aria-label="@($"{GearSlots.Label(Slot)} items")">
+        @if (ForBag)
+        {
+            <div class="kinds" role="group" aria-label="Slot">
+                @foreach (var kind in Enum.GetValues<GearKind>())
+                {
+                    <button @key="kind" type="button" class="kind @(kind == Kind ? "picked" : "")" aria-pressed="@(kind == Kind ? "true" : "false")" aria-label="@kind"
+                            @onclick="() => PickKind(kind)">
+                        <img src="@EmptyIconUrl(kind)" alt="" width="20" height="20" />
+                        <span class="kind-name">@kind</span>
+                    </button>
+                }
+            </div>
+        }
+        <div class="picker-table" role="listbox" aria-label="@($"{Kind} items")" aria-multiselectable="@(ForBag ? "true" : null)">
             <div class="picker-row picker-head">
                 <span></span>
                 @foreach (var column in Columns)
@@ -36,22 +52,28 @@
                 <span>Drops in</span>
             </div>
             @{
-                var worn = Editor.Item(Slot);
+                var worn = ForBag ? null : Editor.Item(Slot);
                 var items = Sorted().ToList();
                 var highest = StatColumns.ToDictionary(c => c, c => items.Count == 0 ? 0 : items.Max(i => Value(i, c)));
             }
             @foreach (var item in items)
             {
-                var equipped = worn?.Id == item.Id;
-                <button @key="item.Id" type="button" role="option" class="picker-row item @(equipped ? "selected" : "")" aria-selected="@equipped"
+                var equipped = ForBag ? Editor.IsWorn(item.Id) : worn?.Id == item.Id;
+                var inBag = ForBag ? Editor.InBag(item.Id) : null;
+                var selected = ForBag ? inBag != null : equipped;
+                <button @key="item.Id" type="button" role="option" class="picker-row item @(selected ? "selected" : "")" aria-selected="@(selected ? "true" : "false")"
                         @onclick="() => Pick(item.Id)">
                     <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
-                         @attributes="CodexTooltips.Item(Editor.Build.Hero, item, Tempers).Attributes" />
+                         @attributes="CodexTooltips.Item(Editor.Build.Hero, item, Choice.For(item)).Attributes" />
                     <span class="item-name">
                         <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
                         @if (equipped)
                         {
                             <span class="equipped">Equipped</span>
+                        }
+                        @if (inBag != null)
+                        {
+                            <span class="equipped">@InBagText(item, inBag)</span>
                         }
                     </span>
                     @foreach (var column in StatColumns)
@@ -61,19 +83,22 @@
                             @(value == 0 ? "–" : value.ToString(CultureInfo.CurrentCulture))
                         </span>
                     }
-                    <span class="source">@(string.Join(", ", item.Dungeons))@(item.Legendary ? $" · item level {item.ItemLevel}" : "")</span>
+                    <span class="source">@(string.Join(", ", item.Dungeons))@SourceDropText(item)</span>
                 </button>
             }
-            <button type="button" role="option" class="picker-row item empty-item @(worn == null ? "selected" : "")" aria-selected="@(worn == null)" @onclick="() => Pick(null)">
-                <img class="item-icon empty" src="@EmptyIconUrl(Slot)" alt="" width="36" height="36" />
-                <span class="item-name">
-                    <span>— Empty slot —</span>
-                    @if (worn == null)
-                    {
-                        <span class="equipped">Equipped</span>
-                    }
-                </span>
-            </button>
+            @if (!ForBag)
+            {
+                <button type="button" role="option" class="picker-row item empty-item @(worn == null ? "selected" : "")" aria-selected="@(worn == null)" @onclick="() => Pick(null)">
+                    <img class="item-icon empty" src="@EmptyIconUrl(Kind)" alt="" width="36" height="36" />
+                    <span class="item-name">
+                        <span>— Empty slot —</span>
+                        @if (worn == null)
+                        {
+                            <span class="equipped">Equipped</span>
+                        }
+                    </span>
+                </button>
+            }
         </div>
     </div>
 </div>
@@ -89,6 +114,8 @@
 
     [Parameter] public GearSlot Slot { get; set; }
 
+    [Parameter] public bool ForBag { get; set; }
+
     [Parameter] public string Sort { get; set; } = ItemColumn;
 
     [Parameter] public EventCallback<string> SortChanged { get; set; }
@@ -97,19 +124,35 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private int Tempers => Editor.Tempers(Slot);
+    private GearKind _bagKind;
+
+    private GearChoice _bagChoice = GearChoice.TopDrop;
+
+    private ElementReference _dialog;
+
+    private GearKind Kind => ForBag ? _bagKind : GearSlots.Kind(Slot);
+
+    private GearChoice Choice => ForBag ? _bagChoice : Editor.Choice(Slot);
+
+    private int Tempers => Choice.Tempers;
+
+    private IReadOnlyList<GearRarity> Rarities => [.. Editor.ItemsFor(Kind).SelectMany(i => i.Rarities).Distinct().Order()];
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _dialog.FocusAsync().AsTask() : Task.CompletedTask;
 
     private string TemperTooltip => Sorted().FirstOrDefault(i => i.MaxTempers > 0) is { } item
-        ? $"Each temper adds {item.StaminaPerTemper} to an item's Stamina and {GearItem.StatPerTemper} to each of its other stats. Legendaries take none."
+        ? $"Each temper adds {item.StaminaPerTemperAt(Choice.For(item).ItemLevel)} to an item's Stamina and {GearItem.StatPerTemper} to each of its other stats. Legendaries take none."
         : "Legendaries take no tempers.";
 
-    public static string EmptyIconUrl(GearSlot slot) => GameGearData.EmptySlotIcons[GearSlots.Kind(slot)];
+    public static string EmptyIconUrl(GearSlot slot) => EmptyIconUrl(GearSlots.Kind(slot));
+
+    public static string EmptyIconUrl(GearKind kind) => GameGearData.EmptySlotIcons[kind];
 
     private string Label(string column) => column == GearStatColumn.Main ? Editor.Catalog.MainStatShort : column;
 
     private int Value(GearItem item, string column)
     {
-        var stats = item.StatsAt(Tempers);
+        var stats = item.StatsAt(Choice.For(item));
         return column switch
         {
             GearStatColumn.Main => stats.Primary,
@@ -123,7 +166,7 @@
 
     private IEnumerable<GearItem> Sorted()
     {
-        var items = Editor.ItemsFor(Slot).OrderByDescending(i => i.Legendary);
+        var items = Editor.ItemsFor(Kind).OrderByDescending(i => i.Legendary);
         return Sort == ItemColumn || !StatColumns.Contains(Sort)
             ? items.ThenBy(i => i.Name, StringComparer.CurrentCulture)
             : items.ThenByDescending(i => Value(i, Sort)).ThenBy(i => i.Name, StringComparer.CurrentCulture);
@@ -131,12 +174,49 @@
 
     private async Task SetTempers(int tempers)
     {
+        if (ForBag)
+        {
+            _bagChoice = _bagChoice.WithTempers(tempers);
+            return;
+        }
         Editor.SetTempers(Slot, tempers);
         await OnChanged.InvokeAsync();
     }
 
+    private async Task SetDrop(DropFieldsChange drop)
+    {
+        if (ForBag)
+        {
+            _bagChoice = _bagChoice.At(drop.ItemLevel, drop.Rarity);
+            return;
+        }
+        Editor.SetItemLevel(Slot, drop.ItemLevel, drop.Rarity);
+        await OnChanged.InvokeAsync();
+    }
+
+    private void PickKind(GearKind kind)
+    {
+        _bagKind = kind;
+        if (!Rarities.Contains(_bagChoice.Rarity)) _bagChoice = _bagChoice.At(GameGearData.TopItemLevel, GearRarity.Regal);
+        var levels = GearLevels.Of(kind, _bagChoice.Rarity == GearRarity.Legendary);
+        if (!levels.Contains(_bagChoice.ItemLevel)) _bagChoice = _bagChoice.At(levels[0], _bagChoice.Rarity);
+    }
+
+    private static string InBagText(GearItem item, BagItem held) => string.Join(", ",
+        new[] { "In bag", item.IsTopDrop(held.ItemLevel, held.Rarity) ? "" : $"{held.Rarity} {held.ItemLevel}", item.MaxTempers > 0 ? $"temper {held.Tempers}" : "" }
+            .Where(t => t.Length > 0));
+
+    private string SourceDropText(GearItem item) =>
+        Choice.For(item) is var held && (item.Legendary || !item.IsTopDrop(held.ItemLevel, held.Rarity)) ? $" · item level {held.ItemLevel}" : "";
+
     private async Task Pick(int? itemId)
     {
+        if (ForBag)
+        {
+            if (itemId is { } added) Editor.AddToBag(added, _bagChoice);
+            await OnChanged.InvokeAsync();
+            return;
+        }
         Editor.Wear(Slot, itemId);
         await OnChanged.InvokeAsync();
         await OnClose.InvokeAsync();

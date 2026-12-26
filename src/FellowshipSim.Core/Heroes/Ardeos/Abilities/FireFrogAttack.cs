@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-public sealed class FireFrogAttack : Ability
+public sealed partial class FireFrogAttack : Ability
 {
     public const int DamageEffectId = 1827;
     public const string AttackName = "Fire Frogs";
@@ -9,11 +11,16 @@ public sealed class FireFrogAttack : Ability
 
     public FireFrogsDot Dot { get; }
 
-    public double DotFraction { get; set; } = DotFractionOfHit;
+    public double DotFraction { get; set; }
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public FireFrogAttack(Ardeos owner) : base(owner, LogIds.Effect(DamageEffectId), AttackName)
     {
         BaseCoefficient = Coefficient;
+        DotFraction = Tunings.Of<Tuning>().DotFractionOfHit;
         Dot = new FireFrogsDot(owner);
         Hit += (in DamageContext hit) =>
         {

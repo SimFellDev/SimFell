@@ -8,7 +8,7 @@ public partial class FlowerPower : Talent
     public override void Bind(Hero hero)
     {
         var bloom = ((Sylvie)hero).HeartBloom;
-        bloom.StoreScalar = Constants.ChargesAccumulatedHealScaler;
-        bloom.WithCharges(Constants.ChargesMaxCharges);
+        bloom.StoreScalar = Tuned.ChargesAccumulatedHealScaler;
+        bloom.WithCharges(Tuned.ChargesMaxCharges);
     }
 }

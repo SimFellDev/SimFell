@@ -3,6 +3,7 @@ using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Pages;
@@ -167,6 +168,7 @@ public sealed class SimPageFightImportTests : IDisposable
         public Task<AplDocumentText> WriteActionListAsync(IReadOnlyList<AplDocumentAction> actions, CancellationToken ct = default) => _local.WriteActionListAsync(actions, ct);
         public Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null, CancellationToken ct = default) => _local.ReviewAsync(rawFight, playerId, progress, ct);
         public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null, CancellationToken ct = default) => _local.SimulateAsync(profile, settings, progress, ct);
+        public Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default) => _local.RankAsync(request, progress, ct);
         public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) => _local.TraceFightAsync(profile, settings, ct);
     }
 }

@@ -1,7 +1,7 @@
 {
   "name": "simfell-simc",
   "displayName": "SimFell .simc",
-  "description": "Colours, problems and completion for every line of SimFell's .simc files, from SimFell's own parsers.",
+  "description": "Colours, problems and completion for every line of SimFell\u0027s .simc files, with game value overrides and copies of a profile, from SimFell\u0027s own parsers.",
   "version": "0.1.0",
   "publisher": "simfell",
   "license": "AGPL-3.0-only",

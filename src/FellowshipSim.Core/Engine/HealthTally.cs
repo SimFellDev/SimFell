@@ -14,28 +14,24 @@ internal sealed class HealthTally
     public readonly Dictionary<TakenKey, TakenTally> PartyByAbility = new();
     public readonly Dictionary<TallyName, TakenTally> PartyByMember = new();
     public readonly Dictionary<TallyName, long> MemberDeaths = new();
-    public long EveryMemberDeadFights, OtherMemberHits, HealthChangedFights, TankFights;
+    public readonly Dictionary<TallyName, Dictionary<TallyName, CauseTally>> MemberDeathCauses = new();
+    public readonly SecondsTally Deficit = new();
+    public readonly Dictionary<TallyName, double> MemberDeficits = new();
+    public double HeroDeficit;
+    public long OtherMemberHits, HealthChangedFights, TankFights;
 
     public DpsMoments External, ExternalShare, Ehr;
-    public double[] ExternalSum = [];
-    public int[] ExternalFights = [];
+    public readonly SecondsTally ExternalSeconds = new();
     public double SelfDamageAmount, SelfDamageAbsorbed, ActiveSeconds, HealingDeduction;
 
     public void AddEhr(double required, double lengthSeconds) => Ehr = Ehr.Merge(new DpsMoments(1, required / lengthSeconds, 0));
 
     public void AddExternal(double[] perSecond, int seconds, double lengthSeconds, double taken)
     {
-        var amount = 0.0;
-        for (var i = 0; i < seconds; i++) amount += perSecond[i];
+        var amount = ExternalSeconds.Add(perSecond, seconds);
         var required = amount / lengthSeconds;
         External = External.Merge(new DpsMoments(1, required, 0));
         ExternalShare = ExternalShare.Merge(new DpsMoments(1, taken > 0 ? amount / taken : 0, 0));
-        Grow(ref ExternalSum, ref ExternalFights, seconds);
-        for (var i = 0; i < seconds; i++)
-        {
-            ExternalSum[i] += perSecond[i];
-            ExternalFights[i]++;
-        }
     }
 
     public double[] HealingSum = [], TakenSum = [], MitigatedSum = [], SelfSum = [];
@@ -68,13 +64,6 @@ internal sealed class HealthTally
         Array.Resize(ref SeriesFights, seconds);
     }
 
-    private static void Grow(ref double[] sum, ref int[] fights, int seconds)
-    {
-        if (sum.Length >= seconds) return;
-        Array.Resize(ref sum, seconds);
-        Array.Resize(ref fights, seconds);
-    }
-
     public static TakenKey KeyOf(int id, string name, string? creature) => new(id, TallyName.Of(name), TallyName.Of(creature ?? ""));
 
     public TakenTally TakenRow<TKey>(Dictionary<TKey, TakenTally> rows, TKey key, string name, int id, string? creature) where TKey : notnull
@@ -90,6 +79,16 @@ internal sealed class HealthTally
     }
 
     public void AddCause(TallyName name, int id) => Count(DeathCauses, name, id, 1);
+
+    public void AddMemberCause(TallyName member, TallyName name, int id, long count = 1)
+    {
+        if (!MemberDeathCauses.TryGetValue(member, out var causes)) MemberDeathCauses[member] = causes = new();
+        Count(causes, name, id, count);
+    }
+
+    public void AddMemberDeaths(TallyName member, long deaths) => MemberDeaths[member] = MemberDeaths.GetValueOrDefault(member) + deaths;
+
+    public void AddMemberDeficit(TallyName member, double healing) => MemberDeficits[member] = MemberDeficits.GetValueOrDefault(member) + healing;
 
     public void AddLethal(TallyName name, int id) => Count(LethalCauses, name, id, 1);
 
@@ -109,7 +108,7 @@ internal sealed class HealthTally
 
     private bool IsEmpty => Taken.Count == 0 && Healing.Count == 0 && HeroDeaths == 0 && PartyByAbility.Count == 0 && MemberDeaths.Count == 0
         && LethalCauses.Count == 0 && MissedDefensives.Count == 0
-        && HealthChangedFights == 0 && TankFights == 0 && External.Count == 0 && FightHps.Count == 0 && Ehr.Count == 0 && SelfDamageAmount == 0
+        && HealthChangedFights == 0 && TankFights == 0 && External.Count == 0 && Deficit.Fights.Count == 0 && FightHps.Count == 0 && Ehr.Count == 0 && SelfDamageAmount == 0
         && SelfDamageAbsorbed == 0 && ActiveSeconds == 0 && HealingDeduction == 0;
 
     public void Merge(HealthTally other)
@@ -125,12 +124,14 @@ internal sealed class HealthTally
         foreach (var (name, cause) in other.MissedDefensives) Count(MissedDefensives, name, cause.Id, cause.Deaths);
         foreach (var (key, row) in other.PartyByAbility) TakenRow(PartyByAbility, key, row.Name, row.Id, row.Creature).Add(row);
         foreach (var (key, row) in other.PartyByMember) TakenRow(PartyByMember, key, row.Name, row.Id, row.Creature).Add(row);
-        foreach (var (name, deaths) in other.MemberDeaths)
+        foreach (var (name, deaths) in other.MemberDeaths) AddMemberDeaths(name, deaths);
+        foreach (var (member, causes) in other.MemberDeathCauses)
         {
-            MemberDeaths.TryGetValue(name, out var mine);
-            MemberDeaths[name] = mine + deaths;
+            foreach (var (name, cause) in causes) AddMemberCause(member, name, cause.Id, cause.Deaths);
         }
-        EveryMemberDeadFights += other.EveryMemberDeadFights;
+        Deficit.Merge(other.Deficit.Sum, other.Deficit.Fights);
+        HeroDeficit += other.HeroDeficit;
+        foreach (var (name, healing) in other.MemberDeficits) AddMemberDeficit(name, healing);
         OtherMemberHits += other.OtherMemberHits;
         HealthChangedFights += other.HealthChangedFights;
         TankFights += other.TankFights;
@@ -143,12 +144,7 @@ internal sealed class HealthTally
         {
             External = External.Merge(other.External);
             ExternalShare = ExternalShare.Merge(other.ExternalShare);
-            Grow(ref ExternalSum, ref ExternalFights, other.ExternalSum.Length);
-            for (var i = 0; i < other.ExternalSum.Length; i++)
-            {
-                ExternalSum[i] += other.ExternalSum[i];
-                ExternalFights[i] += other.ExternalFights[i];
-            }
+            ExternalSeconds.Merge(other.ExternalSeconds.Sum, other.ExternalSeconds.Fights);
         }
         MergeSeries(other.HealingSum, other.TakenSum, other.MitigatedSum, other.SelfSum, other.SeriesFights, other.FightHps);
     }
@@ -182,8 +178,8 @@ internal sealed class HealthTally
         MissedDefensives = TotalsOf(MissedDefensives),
         PartyByAbility = PartyByAbility.Values.Select(t => t.ToTotals()).ToList(),
         PartyByMember = PartyByMember.Values.Select(t => t.ToTotals()).ToList(),
-        MemberDeaths = MemberDeaths.Select(m => new MonteCarloChunk.MemberDeathTotals(m.Key.Name, m.Value)).ToList(),
-        EveryMemberDeadFights = EveryMemberDeadFights,
+        MemberDeaths = MemberDeaths.Select(m => new MonteCarloChunk.MemberDeathTotals(m.Key.Name, m.Value,
+            MemberDeathCauses.TryGetValue(m.Key, out var causes) ? TotalsOf(causes) : null)).ToList(),
         OtherMemberHits = OtherMemberHits,
         HealthChangedFights = HealthChangedFights,
         TankFights = TankFights,
@@ -193,7 +189,11 @@ internal sealed class HealthTally
         ActiveSeconds = ActiveSeconds,
         HealingDeduction = HealingDeduction,
         ExternalHealing = External.Count > 0
-            ? new MonteCarloChunk.ExternalHealingTotals(External, ExternalShare, [.. ExternalSum], [.. ExternalFights])
+            ? new MonteCarloChunk.ExternalHealingTotals(External, ExternalShare, [.. ExternalSeconds.Sum], [.. ExternalSeconds.Fights])
+            : null,
+        HealingDeficit = Deficit.Fights.Count > 0
+            ? new MonteCarloChunk.HealingDeficitTotals([.. Deficit.Sum], [.. Deficit.Fights], HeroDeficit,
+                MemberDeficits.Select(m => new MonteCarloChunk.MemberDeficitTotals(m.Key.Name, m.Value)).ToList())
             : null,
         Series = FightHps.Count > 0
             ? new MonteCarloChunk.HeroSeriesTotals([.. HealingSum], [.. TakenSum], [.. MitigatedSum], [.. SelfSum], [.. SeriesFights], [.. FightHps])
@@ -226,8 +226,12 @@ internal sealed class HealthTally
         foreach (var cause in totals.MissedDefensives) Count(tally.MissedDefensives, TallyName.Of(cause.Name), cause.Id, cause.Deaths);
         foreach (var taken in totals.PartyByAbility) tally.PartyByAbility[KeyOf(taken.Id, taken.Name, taken.Creature)] = TakenTally.From(taken);
         foreach (var taken in totals.PartyByMember) tally.PartyByMember[TallyName.Of(taken.Name)] = TakenTally.From(taken);
-        foreach (var member in totals.MemberDeaths) tally.MemberDeaths[TallyName.Of(member.Name)] = member.Deaths;
-        tally.EveryMemberDeadFights = totals.EveryMemberDeadFights;
+        foreach (var member in totals.MemberDeaths)
+        {
+            var name = TallyName.Of(member.Name);
+            tally.AddMemberDeaths(name, member.Deaths);
+            foreach (var cause in member.Causes ?? []) tally.AddMemberCause(name, TallyName.Of(cause.Name), cause.Id, cause.Deaths);
+        }
         tally.OtherMemberHits = totals.OtherMemberHits;
         tally.HealthChangedFights = totals.HealthChangedFights;
         tally.TankFights = totals.TankFights;
@@ -240,8 +244,13 @@ internal sealed class HealthTally
         {
             tally.External = external.Amount;
             tally.ExternalShare = external.Share;
-            tally.ExternalSum = [.. external.Sum];
-            tally.ExternalFights = [.. external.Fights];
+            tally.ExternalSeconds.Merge(external.Sum, external.Fights);
+        }
+        if (totals.HealingDeficit is { } deficit)
+        {
+            tally.Deficit.Merge(deficit.Sum, deficit.Fights);
+            tally.HeroDeficit = deficit.HeroAmount;
+            foreach (var member in deficit.Members) tally.AddMemberDeficit(TallyName.Of(member.Name), member.Amount);
         }
         if (totals.Series is { } series) tally.MergeSeries(series.Healing, series.Taken, series.Mitigated, series.Self, series.Fights, series.FightHps);
         return tally;
@@ -329,7 +338,7 @@ internal sealed class HealthTally
 
     public DeathsReport? Deaths(int fights)
     {
-        if (Taken.Count == 0 && HeroDeaths == 0) return null;
+        if (Taken.Count == 0 && HeroDeaths == 0 && Deficit.Fights.Count == 0) return null;
         double fightCount = Math.Max(1, fights);
         return new DeathsReport(HeroDeaths / fightCount, DeathFights / fightCount, DeathFights > 0 ? FirstDeathSeconds / DeathFights : null, DeadSeconds / fightCount,
             ReportOf(DeathCauses, fightCount));
@@ -339,7 +348,8 @@ internal sealed class HealthTally
     {
         if (MemberDeaths.Count == 0) return null;
         double fightCount = Math.Max(1, fights);
-        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key.Name, m.Value / fightCount)).ToList(), EveryMemberDeadFights / fightCount);
+        return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key.Name, m.Value / fightCount,
+            MemberDeathCauses.TryGetValue(m.Key, out var causes) ? ReportOf(causes, fightCount) : [])).ToList());
     }
 
     public PartyDamageTakenReport? PartyDamageTaken(int fights, double seconds)
@@ -354,13 +364,12 @@ internal sealed class HealthTally
 
     public double? MeanPartyDtps(double seconds) => OtherMemberHits == 0 ? null : PartyByMember.Values.Sum(t => t.Amount) / seconds;
 
-    public double[]? ExternalHealingTimeline()
-    {
-        if (External.Count == 0) return null;
-        var mean = new double[ExternalSum.Length];
-        for (var i = 0; i < mean.Length; i++) mean[i] = ExternalFights[i] > 0 ? ExternalSum[i] / ExternalFights[i] : 0;
-        return mean;
-    }
+    public double[]? ExternalHealingTimeline() => External.Count == 0 ? null : ExternalSeconds.Mean();
+
+    public HealingDeficitReport? HealingDeficit(double seconds) => Deficit.Fights.Count == 0
+        ? null
+        : new HealingDeficitReport((HeroDeficit + MemberDeficits.Values.Sum()) / seconds, HeroDeficit / seconds,
+            MemberDeficits.Select(m => new MemberHealingDeficitReport(m.Key.Name, m.Value / seconds)).ToList(), Deficit.Mean());
 
     public HeroSeries? Series()
     {

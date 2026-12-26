@@ -27,7 +27,8 @@ public class SimfellCommandTests
 
         Assert.Equal(
             ["--help", "--profile", "--iterations", "--target-error", "--duration", "--dungeon", "--targets", "--seed", "--threads", "--reactions", "--proc-reaction",
-             "--import-fight", "--player", "--print-profile", "--format", "--output"],
+             "--override", "--import-fight", "--player", "--rank", "--from", "--league", "--difficulty", "--drop-rarity", "--drop-tempers", "--leave-out", "--lock", "--kinds", "--rounds", "--candidates",
+             "--max-legendaries", "--print-profile", "--format", "--output"],
             command.Options.Select(o => o.Name));
         Assert.All(command.Options, o => Assert.Contains(o.HelpName == null ? o.Name : $"{o.Name} <{o.HelpName}>", help));
         Assert.All(command.Options, o => Assert.Contains(o.Description!, help));

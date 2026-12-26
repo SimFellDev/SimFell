@@ -16,9 +16,9 @@ public partial class BloominBoomshrooms : Talent
         shroom.Exploded += (ctx, _) =>
         {
             if (ctx.CurrentTime - cast > SimTime.FromSeconds(1)) { cast = ctx.CurrentTime; sent = 0; }
-            if (sent++ >= Constants.AllyTargetHealMaxNumOfMinionsToAlly) return;
+            if (sent++ >= Tuned.AllyTargetHealMaxNumOfMinionsToAlly) return;
             if (PartyTargets.LeastHealth(ctx) is { } member)
-                shroom.Heal(ctx, member, Constants.AllyTargetHealHealIntellectCoefficient, logId: LogIds.Effect(HealEffectId));
+                shroom.Heal(ctx, member, Tuned.AllyTargetHealHealIntellectCoefficient, logId: LogIds.Effect(HealEffectId));
         };
     }
 }

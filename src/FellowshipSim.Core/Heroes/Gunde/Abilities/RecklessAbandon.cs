@@ -4,7 +4,7 @@ public partial class RecklessAbandon : GundeAbility
 {
     public const int BuffEffectId = 3247;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration));
 
     public double BonusDurationSeconds { get; set; }
 
@@ -17,6 +17,7 @@ public partial class RecklessAbandon : GundeAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        Gunde.Auras.Apply(BonusDurationSeconds > 0 ? Buff.WithDuration(AbilityDuration + BonusDurationSeconds) : Buff, ctx.CurrentTime);
+        Gunde.Auras.Apply(BonusDurationSeconds > 0 ? Tunings.Aura(Buff).WithDuration(Tuned.AbilityDuration + BonusDurationSeconds) : Buff,
+            ctx.CurrentTime);
     }
 }

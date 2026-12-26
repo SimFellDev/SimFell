@@ -7,6 +7,7 @@ public partial class NaturalProtector : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
+    private Abilities.SafeHaven.Tuning _safeHaven = null!;
     private SimTime _havenEnds;
     private readonly HashSet<PartyMember> _shielded = new();
     private SimulationContext? _fight;
@@ -14,11 +15,12 @@ public partial class NaturalProtector : Talent
     public override void Bind(Hero hero)
     {
         var sylvie = (Sylvie)hero;
+        _safeHaven = sylvie.SafeHaven.Tuned;
         void Shield(SimulationContext ctx, PartyMember member, Ability ability)
         {
             var now = ctx.CurrentTime;
-            var amount = Constants.TargetAbsorbIntellectCoefficient * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
-            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.TargetAbsorbDuration, Constants.TargetAbsorbAbsorbDamageMitigation, ability);
+            var amount = Tuned.TargetAbsorbIntellectCoefficient * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
+            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Tuned.TargetAbsorbDuration, Tuned.TargetAbsorbAbsorbDamageMitigation, ability);
         }
         sylvie.IronleafWard.Warded += (ctx, member) => Shield(ctx, member, sylvie.IronleafWard);
 
@@ -45,7 +47,7 @@ public partial class NaturalProtector : Talent
     {
         if (now >= _havenEnds)
         {
-            _havenEnds = now + SimTime.FromSeconds(Abilities.SafeHaven.AbilityDuration);
+            _havenEnds = now + SimTime.FromSeconds(_safeHaven.AbilityDuration);
             _shielded.Clear();
         }
         return _shielded.Add(member);

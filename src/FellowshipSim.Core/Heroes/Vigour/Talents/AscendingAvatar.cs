@@ -8,6 +8,6 @@ public partial class AscendingAvatar : Talent
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
-        vigour.Levitate.Levitated += ctx => vigour.AvatarOfLight.Enlighten(ctx, Constants.ChargedMovementSpeedSelfBuffDuration);
+        vigour.Levitate.Levitated += ctx => vigour.AvatarOfLight.Enlighten(ctx, Tuned.ChargedMovementSpeedSelfBuffDuration);
     }
 }

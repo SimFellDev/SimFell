@@ -10,6 +10,6 @@ public partial class UndyingFlame : Talent
     public override void Bind(Hero hero)
     {
         var dot = hero.GetAbility<EngulfingFlames>()?.Dot;
-        if (dot != null) dot.Duration += Constants.ExtendedDurationDurationIncrease;
+        if (dot != null) dot.Duration += Tuned.ExtendedDurationDurationIncrease;
     }
 }

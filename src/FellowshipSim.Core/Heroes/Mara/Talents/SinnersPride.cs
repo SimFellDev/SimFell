@@ -13,7 +13,7 @@ public partial class SinnersPride : Talent
     {
         hero.OnResourceSpent += (resource, amount, now) =>
         {
-            if (resource == Mara.ComboPoints && amount > 0) hero.ReduceCooldown<MaidenOfDeath>(SimTime.FromSeconds(SecondsPerComboPoint * amount), now);
+            if (resource == Mara.ComboPoints && amount > 0) hero.ReduceCooldown<MaidenOfDeath>(SimTime.FromSeconds(Tuned.SecondsPerComboPoint * amount), now);
         };
     }
 }

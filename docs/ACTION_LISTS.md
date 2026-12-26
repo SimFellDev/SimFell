@@ -90,7 +90,7 @@ Every hero casts the relic powers by name. All but `revive` are castable during 
 | `rejuvenate` | heals the hero for 40% of its max health | 120 s |
 | `obsidian_skin` | the hero takes 30% reduced damage for 9 s | 60 s |
 | `sanctuary` | each living member takes 15% reduced damage for 15 s | 180 s |
-| `revive` | brings a dead member back at 40% of its max health after a 2 s cast | 300 s |
+| `revive` | brings a dead member back at 40% of its max health after a 2 s cast. A healer's sim heals each lethal hit, so no member stays dead | 300 s |
 
 ## Debug an action list
 

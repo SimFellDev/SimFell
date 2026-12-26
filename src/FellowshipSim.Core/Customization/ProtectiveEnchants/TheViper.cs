@@ -8,7 +8,8 @@ public partial class TheViper : ProtectiveEnchant
 
     public const double DamageHealShare = 0.3;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("The Viper's Strike", BuffEffectId, ProtectiveEnchantDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("The Viper's Strike", BuffEffectId,
+        t.Of<Tuning>().ProtectiveEnchantDuration));
 
     public override int Id => ProtectiveEnchantId;
     public override string Name => ProtectiveEnchantName;
@@ -24,7 +25,7 @@ public partial class TheViper : ProtectiveEnchant
         hero.OnDamageDealt += (in DamageContext hit) =>
         {
             if (hit.Amount <= 0 || hit.SimContext is not { } ctx || !hero.Auras.HasAura(Buff, hit.Timestamp)) return;
-            heal.HealAmount(ctx, ctx.HeroMember, DamageHealShare * hit.Amount, notReflectable: true);
+            heal.HealAmount(ctx, ctx.HeroMember, Tuned.DamageHealShare * hit.Amount, notReflectable: true);
         };
     }
 

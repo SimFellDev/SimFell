@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-public sealed class IncinerateDot : DamageOverTime
+public sealed partial class IncinerateDot : DamageOverTime
 {
     public const int EffectId = 1829;
     public const string EffectName = "Incinerate";
@@ -10,11 +12,16 @@ public sealed class IncinerateDot : DamageOverTime
     public const double DamagePerExtraStack = 0.30;
     public const int StackLimit = 50;
 
-    public IncinerateDot(Ardeos owner) : base(owner, EffectId, EffectName, PeriodSeconds, DurationSeconds, DotStacking.Stacking)
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    public IncinerateDot(Ardeos owner) : base(owner, EffectId, EffectName,
+        owner.Tunings.Of<Tuning>().PeriodSeconds, owner.Tunings.Of<Tuning>().DurationSeconds, DotStacking.Stacking)
     {
         BaseCoefficient = Coefficient;
-        MaxStacks = StackLimit;
+        MaxStacks = Tunings.Of<Tuning>().StackLimit;
     }
 
-    public override double StackMultiplier(DotInstance dot) => 1.0 + DamagePerExtraStack * (dot.Stacks - 1);
+    public override double StackMultiplier(DotInstance dot) => 1.0 + Tuned.DamagePerExtraStack * (dot.Stacks - 1);
 }

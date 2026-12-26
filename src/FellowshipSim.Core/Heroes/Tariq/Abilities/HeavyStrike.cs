@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-public class HeavyStrike : TariqAbility
+public partial class HeavyStrike : TariqAbility
 {
     public const int AbilityId = 1929;
     public const string AbilityName = "Heavy Strike";
@@ -17,14 +19,19 @@ public class HeavyStrike : TariqAbility
     public const string LightningName = "Thunder Call: Heavy Strike";
     private static readonly TallyName LightningTallyName = TallyName.Of(LightningName);
 
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public event Action<SimulationContext, EnemyTarget>? Struck;
 
     public HeavyStrike(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Core)
     {
         TargetedOffensive = true;
+        var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = Coefficient;
-        SetCooldown(CooldownSeconds, scalesWithHaste: true);
-        AoeTargetThreshold = TargetThreshold;
+        SetCooldown(tuned.CooldownSeconds, scalesWithHaste: true);
+        AoeTargetThreshold = tuned.TargetThreshold;
         DamageLogId = LogIds.Effect(TargetEffectId);
     }
 
@@ -32,14 +39,14 @@ public class HeavyStrike : TariqAbility
     {
         var hero = Tariq;
         TriggerCooldown(ctx);
-        hero.GainFury(FuryGain, ctx, target);
+        hero.GainFury(Tuned.FuryGain, ctx, target);
 
         DealDamage(ctx, target);
-        DealAoeDamage(ctx, ctx.ActiveEnemiesExcept(target), damageMultiplier: CleaveCoefficient / Coefficient,
+        DealAoeDamage(ctx, ctx.ActiveEnemiesExcept(target), damageMultiplier: Tuned.CleaveCoefficient / Coefficient,
             overrideId: LogIds.Effect(CleaveEffectId));
         if (hero.IsCharged(ctx.CurrentTime))
         {
-            DealAoeDamage(ctx, WildSwing.AreaAround(ctx, target), damageMultiplier: LightningCoefficient / Coefficient,
+            DealAoeDamage(ctx, WildSwing.AreaAround(ctx, target), damageMultiplier: Tuned.LightningCoefficient / Coefficient,
                 overrideName: LightningTallyName, overrideId: LogIds.Effect(LightningEffectId));
         }
         Struck?.Invoke(ctx, target);

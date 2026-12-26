@@ -1,3 +1,4 @@
+@using FellowshipSim.Core.Import
 @using FellowshipSim.Engine.Simc
 <div class="editor-bar">
     <nav class="editor-tabs" role="tablist" aria-label="@($"{FieldsTitle} views")">
@@ -13,7 +14,7 @@
 </div>
 @if (_text is { } text)
 {
-    <ProfileLinesField Value="@text" Keys="Keys" Placeholder="@Placeholder" OnChange="TextChanged" />
+    <ProfileLinesField Value="@text" Keys="Keys" Build="Build" CheckBuilds="CheckBuilds" Placeholder="@Placeholder" OnChange="TextChanged" />
 }
 else
 {
@@ -24,6 +25,12 @@ else
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter, EditorRequired] public IReadOnlyList<string> Keys { get; set; } = [];
+
+    [Parameter] public OverrideLines? Overrides { get; set; }
+
+    [Parameter] public CharacterBuild? Build { get; set; }
+
+    [Parameter] public Func<IReadOnlyList<CharacterBuild>>? CheckBuilds { get; set; }
 
     [Parameter] public string FieldsTitle { get; set; } = "Fields";
 
@@ -37,9 +44,17 @@ else
 
     private string? _text;
 
-    private void ShowFields() => _text = null;
+    protected override void OnInitialized() => _text = Overrides?.UnreadText;
 
-    private void ShowText() => _text = State.LinesOf(Keys);
+    private Task ShowFields()
+    {
+        _text = null;
+        if (Overrides == null) return Task.CompletedTask;
+        Overrides.DropUnread();
+        return OnChanged.InvokeAsync();
+    }
+
+    private void ShowText() => _text = Overrides?.Text ?? State.LinesOf(Keys);
 
     public void ShowFieldsTab()
     {
@@ -50,6 +65,12 @@ else
     private async Task TextChanged(ProfileLinesEdit edit)
     {
         _text = edit.Text;
+        if (Overrides != null)
+        {
+            Overrides.Read(edit);
+            await OnChanged.InvokeAsync();
+            return;
+        }
         if (edit.Problems.Count > 0) return;
         try
         {

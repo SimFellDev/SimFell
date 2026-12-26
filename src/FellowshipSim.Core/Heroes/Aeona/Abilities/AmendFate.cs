@@ -6,19 +6,17 @@ public partial class AmendFate : AeonaAbility
 
     public AmendFate(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ChronaCost = Math.Round(HeroMaxChrona * Constants.ResourceCostInPercentage);
+        ChronaCost = Math.Round(owner.Tuned.HeroMaxResources * Tunings.Of<Tuning>().ResourceCostInPercentage);
         TargetKind = AbilityTargetKind.LivingMember;
     }
-
-    private static double HeroMaxChrona => Aeona.HeroMaxResources;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayCosts(ctx);
         var member = Owner.FollowsLog && ctx.Outcomes.SelectMembers(Id, ctx.Party, 1, ctx) is [var logged, ..] ? logged : CastTargetMember(ctx);
-        var cleansed = StaggerCleanse.Cleanse(ctx, Aeona, this, member, Constants.StaggerRemovalIntCoefficient,
-            Constants.StaggerRemovalSpreadMin, Constants.StaggerRemovalSpreadMax, Constants.StaggerRemovalPercentageToManaGainedManaFactor,
-            Constants.StaggerToHealMultiplier);
+        var cleansed = StaggerCleanse.Cleanse(ctx, Aeona, this, member, Tuned.StaggerRemovalIntCoefficient,
+            Tuned.StaggerRemovalSpreadMin, Tuned.StaggerRemovalSpreadMax, Tuned.StaggerRemovalPercentageToManaGainedManaFactor,
+            Tuned.StaggerToHealMultiplier);
         Amended?.Invoke(ctx, member, cleansed);
     }
 }

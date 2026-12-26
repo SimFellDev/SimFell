@@ -11,7 +11,7 @@ public partial class AmethystSplinters : Aspect
     private static readonly TallyName DotTallyName = TallyName.Of(DotName);
     public const double DurationSeconds = 8.0;
     public const double TickPeriodSeconds = 2.0;
-    public const double BaseTicks = DurationSeconds / TickPeriodSeconds;
+    private double BaseTicks => Tuned.DurationSeconds / Tuned.TickPeriodSeconds;
 
     public override int Id => AspectId;
     public override string Name => AspectName;
@@ -22,10 +22,10 @@ public partial class AmethystSplinters : Aspect
         public SimTime EndsAt;
         public PeriodicEffect? Effect;
 
-        public void Begin(SimulationContext ctx, Hero hero, EnemyTarget target, int logId)
+        public void Begin(SimulationContext ctx, Hero hero, EnemyTarget target, int logId, Tuning tuned)
         {
-            Effect = PeriodicEffect.BeginHasted(ctx, hero, DotName, DurationSeconds, TickPeriodSeconds, tickOnStart: false, partialFinalTick: true,
-                (c, fraction) =>
+            Effect = PeriodicEffect.BeginHasted(ctx, hero, DotName, tuned.DurationSeconds, tuned.TickPeriodSeconds, tickOnStart: false,
+                partialFinalTick: true, (c, fraction) =>
                 {
                     if (target.IsSleeping)
                     {
@@ -40,7 +40,8 @@ public partial class AmethystSplinters : Aspect
 
     public override void Bind(Hero hero)
     {
-        var share = ForRank(Constants.DebuffDamagePercentageByRank);
+        if (BaseTicks <= 0) return;
+        var share = ForRank(Tuned.DebuffDamagePercentageByRank);
         var logId = LogIds.Effect(DotEffectId);
         hero.DotDamageIds.Add(logId);
         var splinters = new Dictionary<EnemyTarget, Splinter>();
@@ -68,14 +69,14 @@ public partial class AmethystSplinters : Aspect
             }
             if (splinters.TryGetValue(dmg.Target, out var tracked) && tracked.EndsAt > now && tracked.Effect is { IsActive: true } running)
             {
-                var left = tracked.TickValue * (tracked.EndsAt - now).TotalSeconds / TickPeriodSeconds;
+                var left = tracked.TickValue * (tracked.EndsAt - now).TotalSeconds / Tuned.TickPeriodSeconds;
                 tracked.TickValue = (left + dmg.Amount * share) / BaseTicks;
-                tracked.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
-                running.Refresh(ctx, DurationSeconds);
+                tracked.EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds);
+                running.Refresh(ctx, Tuned.DurationSeconds);
                 return;
             }
-            splinters[dmg.Target] = tracked = new Splinter { TickValue = dmg.Amount * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(DurationSeconds) };
-            tracked.Begin(ctx, hero, dmg.Target, logId);
+            splinters[dmg.Target] = tracked = new Splinter { TickValue = dmg.Amount * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds) };
+            tracked.Begin(ctx, hero, dmg.Target, logId, Tuned);
         };
         BindHeal(hero);
     }
@@ -98,7 +99,7 @@ public partial class AmethystSplinters : Aspect
 
     private void BindHeal(Hero hero)
     {
-        var share = ForRank(Constants.BuffHealPercentageByRank);
+        var share = ForRank(Tuned.BuffHealPercentageByRank);
         var heal = new SplinterHeal(hero);
         var splinters = new Dictionary<PartyMember, HealSplinter>();
         SimulationContext? fight = null;
@@ -114,16 +115,16 @@ public partial class AmethystSplinters : Aspect
             var raw = done.Amount + done.Overheal;
             if (splinters.TryGetValue(member, out var tracked) && tracked.EndsAt > now && tracked.Effect is { IsActive: true } running)
             {
-                var left = tracked.TickValue * (tracked.EndsAt - now).TotalSeconds / TickPeriodSeconds;
+                var left = tracked.TickValue * (tracked.EndsAt - now).TotalSeconds / Tuned.TickPeriodSeconds;
                 tracked.TickValue = (left + raw * share) / BaseTicks;
-                tracked.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
-                running.Refresh(ctx, DurationSeconds);
+                tracked.EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds);
+                running.Refresh(ctx, Tuned.DurationSeconds);
                 return;
             }
-            var splinter = new HealSplinter { TickValue = raw * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(DurationSeconds) };
+            var splinter = new HealSplinter { TickValue = raw * share / BaseTicks, EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds) };
             splinters[member] = splinter;
-            splinter.Effect = PeriodicEffect.BeginHasted(ctx, hero, DotName, DurationSeconds, TickPeriodSeconds, tickOnStart: false, partialFinalTick: true,
-                (c, fraction) =>
+            splinter.Effect = PeriodicEffect.BeginHasted(ctx, hero, DotName, Tuned.DurationSeconds, Tuned.TickPeriodSeconds, tickOnStart: false,
+                partialFinalTick: true, (c, fraction) =>
                 {
                     if (member.Health.IsDead)
                     {

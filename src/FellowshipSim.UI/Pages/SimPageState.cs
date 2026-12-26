@@ -1,8 +1,12 @@
+using FellowshipSim.Core.Customization;
+using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Services;
@@ -14,13 +18,27 @@ public enum SimTab { Hero, Modes, Advanced }
 
 public enum SimMode { Dungeon, TrainingDummies }
 
-public enum SimExtra { None, Compare, Finder }
+public enum SimExtra { None, Compare, Finder, Droptimizer, BestInBag, Customizations }
 
 public sealed class CompareRow
 {
     public ProfileEntry? Saved { get; set; }
 
+    public CharacterBuild? SavedBuild { get; set; }
+
+    public SimcProfile? Copy { get; set; }
+
+    public OverrideLines OverrideLines { get; } = new();
+
+    public IReadOnlyList<EngineOverride> Overrides
+    {
+        get => OverrideLines.Entries;
+        set => OverrideLines.Entries = value;
+    }
+
     public string ListValue { get; set; } = "";
+
+    public bool HasOwnList => Copy is { ActionList.Length: > 0 };
 }
 
 public sealed class SimPageState
@@ -36,12 +54,94 @@ public sealed class SimPageState
         set
         {
             _editor = value;
+            _editor.MaxLegendaries = MaxLegendaries;
             BuildPlaced = true;
-            if (!value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) SwapActionList(value.Build.Hero);
+            if (value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) return;
+            SwapActionList(value.Build.Hero);
+            PickOfferedDungeons();
+            LeftOutItems.Clear();
+            LockedSlots.Clear();
+            LeftOutKinds.Clear();
+            Array.Clear(GemTiers);
         }
     }
 
     private BuildEditor _editor = new(BuildEditor.NewBuild("Rime"));
+
+    public int MaxLegendaries
+    {
+        get => _maxLegendaries;
+        set => _editor.MaxLegendaries = _maxLegendaries = Math.Max(1, value);
+    }
+
+    private int _maxLegendaries = SimSettings.DefaultMaxLegendaries;
+
+    public int? DropTempers { get; set; }
+
+    public DungeonRun DropRun
+    {
+        get => _dropRun;
+        set
+        {
+            var sameDungeons = value.League == _dropRun.League && value.Difficulty == _dropRun.Difficulty;
+            _dropRun = value;
+            if (!sameDungeons) PickOfferedDungeons();
+        }
+    }
+
+    private DungeonRun _dropRun = DungeonRun.Default;
+
+    public HashSet<string> LeftOutDungeons { get; } = [];
+
+    public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
+
+    public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
+
+    public void PickOfferedDungeons()
+    {
+        LeftOutDungeons.Clear();
+        LeftOutDungeons.UnionWith(DropDungeons.Except(DropRun.OfferedTo(Build.Hero)));
+    }
+
+    public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :
+        DropCandidates.For(Build, DropRun, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
+
+    public int DropCandidateCount => DropCandidates.Rows.Count;
+
+    public HashSet<int> LeftOutItems { get; } = [];
+
+    public HashSet<GearSlot> LockedSlots { get; } = [];
+
+    public BagPicks BagPicks => new(LeftOutItems.ToHashSet(), LockedSlots.ToHashSet());
+
+    public BagSelection BagSelection => BagPicks.SelectionOf(Build, MaxLegendaries);
+
+    public long BagCombinationCount => BagCombinations.Count(BagSelection);
+
+    public string? BagProblem => BestInBagRun.ProblemOf(Build, BagSelection);
+
+    public HashSet<CustomizationKind> LeftOutKinds { get; } = [];
+
+    public IReadOnlySet<CustomizationKind> CustomizationKinds => Engine.Ranking.CustomizationKinds.All.Except(LeftOutKinds).ToHashSet();
+
+    public int?[] GemTiers { get; } = new int?[GemItem.Sockets];
+
+    public int MostRounds { get; set; } = CustomizationOptions.DefaultMostRounds;
+
+    public CustomizationOptions CustomizationOptions => new(CustomizationKinds, [.. GemTiers], MostRounds);
+
+    public string? CustomizationProblem => CustomizationRun.ProblemOf(Build, CustomizationOptions);
+
+    public bool BagFocus { get; set; }
+
+    public void OpenBag()
+    {
+        CollapsedCards.Remove(BagCard.Title);
+        BagFocus = true;
+        Tab = SimTab.Hero;
+    }
+
+    public RankMeasure RankMeasure => RankOptions.For(HeroRole, IncomingDamageOn).Measure;
 
     public bool BuildPlaced { get; private set; }
 
@@ -53,7 +153,11 @@ public sealed class SimPageState
 
     private string _cleanProfile;
 
-    public SimPageState() => _cleanProfile = new SimcProfile(Build, "").Format();
+    public SimPageState()
+    {
+        _cleanProfile = new SimcProfile(Build, "").Format();
+        PickOfferedDungeons();
+    }
 
     public bool HasBuildEdits => new SimcProfile(Build, "").Format() != _cleanProfile;
 
@@ -83,6 +187,8 @@ public sealed class SimPageState
 
     public MessageState ImportStatus { get; set; } = MessageState.None;
 
+    public const string ProfileListName = "Profile's list";
+
     public void ImportProfile()
     {
         try
@@ -93,15 +199,18 @@ public sealed class SimPageState
                 ImportStatus = MessageState.None;
                 return;
             }
-            var sim = SimProfile.Parse(ProfileText);
+            var profiles = SimProfileFile.Parse(ProfileText).Profiles.Select(p => SimProfile.Parse(p.Text)).ToList();
+            var sim = profiles[0];
             UseBuild(sim.Profile.Build);
             if (sim.Profile.ActionList.Trim().Length > 0)
             {
                 ActionListText = sim.Profile.ActionList;
-                ActionListName = "Profile's list";
+                ActionListName = ProfileListName;
                 ActionListValue = "";
             }
             UseSettings(sim);
+            Overrides = sim.Settings.Overrides ?? [];
+            if (profiles.Count > 1) UseCopies(profiles);
             ImportStatus = MessageState.None;
         }
         catch (FormatException exception)
@@ -109,6 +218,27 @@ public sealed class SimPageState
             ImportStatus = MessageState.Error(exception.Message);
         }
     }
+
+    private void UseCopies(IReadOnlyList<SimProfile> profiles)
+    {
+        CompareRows.Clear();
+        CompareRows.Add(new CompareRow { ListValue = ActionListValue });
+        foreach (var copy in profiles.Skip(1))
+        {
+            var list = copy.Profile.ActionList.Length > 0 ? copy.Profile.ActionList : ActionListValue.Length == 0 ? ActionListText ?? "" : "";
+            CompareRows.Add(new CompareRow
+            {
+                Copy = copy.Profile with { ActionList = list },
+                Overrides = [.. EngineOverrides.Of(copy.Settings.Overrides).Entries.Except(Overrides)],
+                ListValue = list.Length > 0 ? "" : ActionListValue,
+            });
+        }
+        Extra = SimExtra.Compare;
+    }
+
+    public string OwnListName(CompareRow row) => row.HasOwnList ? ProfileListName : ActionListName;
+
+    public string? OwnListText(CompareRow row) => row.ListValue.Length > 0 ? null : row.HasOwnList ? row.Copy!.ActionList : ActionListText;
 
     public bool LoadSim(string profile)
     {
@@ -118,6 +248,22 @@ public sealed class SimPageState
         if (loaded) Extra = SimExtra.None;
         NotifyChanged();
         return loaded;
+    }
+
+    public void LoadRun(SimRun run)
+    {
+        var sim = SimProfile.Parse(run.Profile);
+        Editor = new BuildEditor(sim.Profile.Build);
+        SavedName = "";
+        MarkBuildClean();
+        ActionListText = sim.Profile.ActionList;
+        ActionListName = run.ActionListName;
+        ActionListValue = run.ActionListValue;
+        Overrides = sim.Settings.Overrides ?? [];
+        BuildStatus = MessageState.None;
+        Extra = SimExtra.None;
+        Tab = SimTab.Hero;
+        NotifyChanged();
     }
 
     private void UseSettings(SimProfile sim)
@@ -131,6 +277,8 @@ public sealed class SimPageState
             Threads = Math.Clamp(settings.DegreeOfParallelism!.Value, 1, SimThreads.Available);
             ThreadsRestored = true;
         }
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.DropTempers)) DropTempers = settings.DropTempers;
         if (keys.Contains(SimProfile.Seed)) FirstSeed = settings.FirstSeed;
         if (keys.Contains(SimProfile.Dungeon))
         {
@@ -191,8 +339,87 @@ public sealed class SimPageState
         if (keys.Contains(SimProfile.DamageScale)) Pattern = Pattern with { Scale = pattern.Scale };
     }
 
-    public string SimProfileText(CharacterBuild build, string actionList) =>
-        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero))).Format();
+    public string SimProfileText(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride>? overrides = null) =>
+        FormattedProfile(build, actionList, OverridesFor(build, overrides ?? []));
+
+    public string PreviewText(string actionList)
+    {
+        var text = FormattedProfile(Build, actionList, []);
+        return OverrideLines.Text is { Length: > 0 } lines ? $"{lines}\n\n{text}" : text;
+    }
+
+    private string FormattedProfile(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride> overrides)
+    {
+        var settings = FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero));
+        return new SimProfile(new SimcProfile(build, actionList), settings with { Overrides = overrides.Count > 0 ? overrides : null }).Format();
+    }
+
+    public OverrideLines OverrideLines { get; } = new();
+
+    public IReadOnlyList<EngineOverride> Overrides
+    {
+        get => OverrideLines.Entries;
+        set => OverrideLines.Entries = value;
+    }
+
+    private IReadOnlyList<EngineOverride> OverridesFor(CharacterBuild build, IReadOnlyList<EngineOverride> own)
+    {
+        var joined = EngineOverrides.Of([.. Overrides, .. own]).Entries;
+        if (Extra == SimExtra.None) return joined;
+        var check = new OverrideCheck(build, joined);
+        return [.. joined.Where(o => own.Contains(o) || check.Problem(o) == null)];
+    }
+
+    private static string? ProblemIn(CharacterBuild build, EngineOverride entry, IEnumerable<EngineOverride> all) => new OverrideCheck(build, [.. all]).Problem(entry)?.Text;
+
+    public CharacterBuild? BuildOf(CompareRow row) => row.Saved != null ? row.SavedBuild : row.Copy?.Build ?? Build;
+
+    private IEnumerable<CharacterBuild?> EachRunBuild()
+    {
+        if (Extra == SimExtra.Compare && CompareRows.Count > 0)
+        {
+            foreach (var row in CompareRows) yield return BuildOf(row);
+            yield break;
+        }
+        yield return Build;
+        if (Extra != SimExtra.Finder) yield break;
+        foreach (var variant in BuildFinders.Variants(Build, Finder, FinderRanks)) yield return variant.Build;
+    }
+
+    public IReadOnlyList<CharacterBuild> RunBuilds()
+    {
+        var builds = EachRunBuild().ToList();
+        return builds.Contains(null) ? [] : [.. builds.OfType<CharacterBuild>()];
+    }
+
+    public string? OverrideProblem(EngineOverride entry)
+    {
+        string? problem = null;
+        foreach (var build in EachRunBuild())
+        {
+            if (build == null || ProblemIn(build, entry, Overrides) is not { } found) return null;
+            problem ??= found;
+        }
+        return problem;
+    }
+
+    public string? OverrideProblem(CompareRow row, EngineOverride entry) => BuildOf(row) is { } build ? ProblemIn(build, entry, [.. Overrides, .. row.Overrides]) : null;
+
+    public string? OverridesProblem(CompareRow row) =>
+        row.OverrideLines.Problem ?? row.Overrides.Select(o => OverrideProblem(row, o)).FirstOrDefault(p => p != null);
+
+    public string? OverridesProblem() =>
+        OverrideLines.Problem ?? Overrides.Select(OverrideProblem).FirstOrDefault(p => p != null)
+        ?? (Extra == SimExtra.Compare ? CompareRows.Select(OverridesProblem).FirstOrDefault(p => p != null) : null);
+
+    private const int MostNamedOverrides = 2;
+
+    public static string RunDetail(string listName, CharacterBuild build, IReadOnlyList<EngineOverride> own) => OverrideCheck.Applied(build, own) switch
+    {
+        null or [] => listName,
+        { Count: > MostNamedOverrides } many => $"{listName} · {AppliedOverride.CountText(many.Count)}",
+        var few => $"{listName} · {string.Join(", ", few.Select(o => o.Text()))}",
+    };
 
     public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
 
@@ -342,6 +569,8 @@ public sealed class SimPageState
 
     public static IReadOnlyList<string> CompositionKeys { get; } = [SimProfile.Composition];
 
+    public static IReadOnlyList<string> OverrideKeys { get; } = [SimProfile.Override];
+
     public static IReadOnlyList<string> PatternKeys { get; } = [SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
 
     public string LinesOf(IReadOnlyCollection<string> keys)
@@ -351,13 +580,13 @@ public sealed class SimPageState
         var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))
-            .Where(l => keys.Contains(SimProfile.KeyOf(l.Trim())));
+            .Where(l => keys.Contains(SimProfile.SettingKeyOf(l)));
         return string.Join('\n', lines);
     }
 
     public void UseLines(string text, IReadOnlyCollection<string> keys)
     {
-        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
+        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{SimProfile.MaxLegendaries}={MaxLegendaries}\n{text}").Settings;
         if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
@@ -440,7 +669,10 @@ public sealed class SimPageState
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
         Pattern: PatternFor(role ?? HeroRole),
-        Composition: Party == null ? Composition : null);
+        Composition: Party == null ? Composition : null,
+        MaxLegendaries: MaxLegendaries,
+        DropTempers: DropTempers,
+        Overrides: Overrides.Count > 0 ? Overrides : null);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

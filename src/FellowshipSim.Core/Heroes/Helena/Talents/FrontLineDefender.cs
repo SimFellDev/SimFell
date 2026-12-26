@@ -7,6 +7,6 @@ public partial class FrontLineDefender : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero is Helena helena) helena.ToughnessReductionBonus += Constants.IncreasedDamageReductionDamageReductionIncreasePerLevel;
+        if (hero is Helena helena) helena.ToughnessReductionBonus += Tuned.IncreasedDamageReductionDamageReductionIncreasePerLevel;
     }
 }

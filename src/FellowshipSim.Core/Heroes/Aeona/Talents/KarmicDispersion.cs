@@ -7,5 +7,5 @@ public partial class KarmicDispersion : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    public override void Bind(Hero hero) => ((Aeona)hero).EntropysClaim.MassRelayShare = MassRelayShare;
+    public override void Bind(Hero hero) => ((Aeona)hero).EntropysClaim.MassRelayShare = Tuned.MassRelayShare;
 }

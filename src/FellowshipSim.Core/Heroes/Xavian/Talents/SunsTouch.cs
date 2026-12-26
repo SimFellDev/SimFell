@@ -12,10 +12,10 @@ public partial class SunsTouch : Talent
     public override void Bind(Hero hero)
     {
         var xavian = (Xavian)hero;
-        var dot = new XavianDot(xavian, DotEffectId, TalentName, Constants.DotHotPeriod, Constants.DotHotDuration);
+        var dot = new XavianDot(xavian, DotEffectId, TalentName, Tuned.DotHotPeriod, Tuned.DotHotDuration);
         hero.Register(dot.Debuff);
-        xavian.BrilliantFlash.Dealt += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Constants.DotHotDirectValueToPeriodicValueScaler);
-        xavian.BrilliantFlash.SelfHealed += (ctx, done) => AddHeal(ctx, xavian, done.Amount * Constants.DotHotDirectValueToPeriodicValueScaler);
+        xavian.BrilliantFlash.Dealt += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Tuned.DotHotDirectValueToPeriodicValueScaler);
+        xavian.BrilliantFlash.SelfHealed += (ctx, done) => AddHeal(ctx, xavian, done.Amount * Tuned.DotHotDirectValueToPeriodicValueScaler);
     }
 
     private void AddHeal(SimulationContext ctx, Xavian xavian, double amount)
@@ -24,14 +24,14 @@ public partial class SunsTouch : Talent
         var now = ctx.CurrentTime;
         if (_fight != ctx || now >= _end) _pool = 0;
         _pool += amount;
-        _end = now + SimTime.FromSeconds(Constants.DotHotDuration);
+        _end = now + SimTime.FromSeconds(Tuned.DotHotDuration);
         if (_fight == ctx && _ticking) return;
         _fight = ctx;
         _ticking = true;
         void Tick(SimulationContext tickContext)
         {
             var tickTime = tickContext.CurrentTime;
-            var period = Constants.DotHotPeriod / (1.0 + xavian.GetHaste(tickTime));
+            var period = Tuned.DotHotPeriod / (1.0 + xavian.GetHaste(tickTime));
             var left = (_end - tickTime).TotalSeconds;
             if (left <= 0 || _pool <= 0 || tickContext.HeroMember.Health.IsDead)
             {
@@ -44,7 +44,7 @@ public partial class SunsTouch : Talent
             xavian.BrilliantFlash.HealAmount(tickContext, tickContext.HeroMember, heal, periodic: true);
             tickContext.Schedule(SimTime.FromSeconds(period), Tick, TalentName);
         }
-        ctx.Schedule(SimTime.FromSeconds(Constants.DotHotPeriod / (1.0 + xavian.GetHaste(now))), Tick, TalentName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.DotHotPeriod / (1.0 + xavian.GetHaste(now))), Tick, TalentName);
     }
 
     private SimulationContext? _fight;

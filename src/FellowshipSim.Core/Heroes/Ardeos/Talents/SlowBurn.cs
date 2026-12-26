@@ -17,7 +17,7 @@ public partial class SlowBurn : Talent
         var searing = ardeos.GetAbility<SearingBlaze>()?.Dot;
         if (fireBall == null) return;
         var burn = fireBall.Dot;
-        var perTick = ExtensionOverDurationSeconds * burn.BasePeriod / burn.Duration;
+        var perTick = Tuned.ExtensionOverDurationSeconds * burn.BasePeriod / burn.Duration;
         burn.Ticked += (ctx, dot, fraction) =>
         {
             var seconds = perTick;

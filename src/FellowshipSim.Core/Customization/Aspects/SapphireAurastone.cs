@@ -13,7 +13,7 @@ public partial class SapphireAurastone : Aspect
 
     public override void Bind(Hero hero)
     {
-        var share = ForRank(Constants.DamageAccumulationPercentageByRank);
+        var share = ForRank(Tuned.DamageAccumulationPercentageByRank);
         var logId = LogIds.Effect(DamageEffectId);
         var stored = 0.0;
         var stone = 0;
@@ -32,7 +32,7 @@ public partial class SapphireAurastone : Aspect
                     ctx.ApplyDamage(hero, enemy, each, logId, DamageTallyName, canCrit: false, 0.0, 1.0);
                 }
             }
-            ctx.Schedule(SimTime.FromSeconds(PulseSeconds), c => Pulse(c, id), DamageName);
+            ctx.Schedule(SimTime.FromSeconds(Tuned.PulseSeconds), c => Pulse(c, id), DamageName);
         }
 
         hero.SpiritOfHeroismStarted += ctx =>
@@ -40,7 +40,7 @@ public partial class SapphireAurastone : Aspect
             active = true;
             stored = 0.0;
             var id = ++stone;
-            ctx.Schedule(SimTime.FromSeconds(FirstPulseSeconds), c => Pulse(c, id), DamageName);
+            ctx.Schedule(SimTime.FromSeconds(Tuned.FirstPulseSeconds), c => Pulse(c, id), DamageName);
         };
         hero.SpiritOfHeroismEnded += _ => active = false;
         hero.OnDamageDealt += (in dmg) =>

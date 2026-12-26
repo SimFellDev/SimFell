@@ -136,6 +136,53 @@
     gap: 8px 16px;
   }
 
+  .override-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 18px;
+    background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+    border: 1px solid var(--warn);
+    border-radius: 12px;
+    min-width: 0;
+    print-color-adjust: exact;
+  }
+
+  .override-notice h3 {
+    margin: 0;
+    color: var(--warn);
+    font-family: var(--heading-font);
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .override-notice table {
+    align-self: flex-start;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .override-notice th,
+  .override-notice td {
+    padding: 4px 24px 4px 0;
+    text-align: right;
+  }
+
+  .override-notice th {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .override-notice :is(th, td):first-child {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

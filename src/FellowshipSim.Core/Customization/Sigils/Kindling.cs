@@ -20,9 +20,9 @@ public partial class Kindling : Sigil
 
     public override void Bind(Hero hero)
     {
-        var dot = new KindlingDot(hero, ForRank(Constants.DotFlatDamageValueByRank));
+        var dot = new KindlingDot(hero, ForRank(Tuned.DotFlatDamageValueByRank));
         hero.DotDamageIds.Add(dot.DamageLogId);
-        var rppm = new RealPpm(ProcKey, SigilProcsPerMinute);
+        var rppm = new RealPpm(ProcKey, Tuned.SigilProcsPerMinute);
         var burning = new Dictionary<EnemyTarget, Burn>();
         SimulationContext? fight = null;
 
@@ -41,8 +41,8 @@ public partial class Kindling : Sigil
         {
             if (!burn.Active) return;
             burn.Active = false;
-            var fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
-            var elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
+            var fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / Tuned.TickSeconds : 0.0;
+            var elapsed = fraction * Tuned.TickSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
             burn.NextTick?.Cancel();
             burn.NextTick = null;
             if (fraction <= 0 || elapsed < PeriodicEffect.MinHastedPartialTickSeconds - Tolerance.Comparison) return;
@@ -64,10 +64,10 @@ public partial class Kindling : Sigil
                 burn = new Burn { Active = true };
                 burning[target] = burn;
                 var started = burn;
-                burn.NextTick = HastedTimer.StartPeriod(ctx, hero, TickSeconds, c => Tick(c, target, started), SigilName, dot.DamageLogId);
+                burn.NextTick = HastedTimer.StartPeriod(ctx, hero, Tuned.TickSeconds, c => Tick(c, target, started), SigilName, dot.DamageLogId);
             }
             burn.End?.Cancel();
-            burn.EndsAt = now + SimTime.FromSeconds(DurationSeconds);
+            burn.EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds);
             var current = burn;
             burn.End = ctx.ScheduleAt(burn.EndsAt, c => RunOut(c, target, current), SigilName);
         }

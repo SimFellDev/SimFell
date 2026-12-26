@@ -3,6 +3,7 @@ using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.Legendaries;
 using StatEnchants = FellowshipSim.Core.Customization.StatEnchants;
 using FellowshipSim.Core.Customization.RelicPassives;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Import;
 
@@ -17,16 +18,24 @@ public static class HeroImporter
             hero.UnmodeledFeatures.Add($"Relic item {itemId}");
             return null;
         }
+        relicPassive.Tunings = hero.Tunings;
         relicPassive.Bind(hero);
         return relicPassive;
     }
 
-    public static Hero Import(CharacterBuild build) => Import(build, Catalog.CreateHero(build.Hero));
+    public static Hero Import(CharacterBuild build, EngineOverrides? overrides = null) =>
+        Import(build, Catalog.CreateHero(build.Hero), overrides);
 
-    public static Hero ImportForSheet(CharacterBuild build) => Import(build, BuildHeroes.Create(build.Hero));
+    internal static Hero Import(CharacterBuild build, Tunings tunings, EngineOverrides? overrides = null) =>
+        Import(build, Catalog.CreateHero(build.Hero), overrides, tunings);
 
-    private static Hero Import(CharacterBuild build, Hero hero)
+    public static Hero ImportForSheet(CharacterBuild build, EngineOverrides? overrides = null) =>
+        Import(build, BuildHeroes.Create(build.Hero), overrides);
+
+    private static Hero Import(CharacterBuild build, Hero hero, EngineOverrides? overrides, Tunings? tunings = null)
     {
+        hero.Tunings = tunings ?? Tunings.Of(overrides ?? EngineOverrides.None);
+        hero.Overrides = overrides ?? EngineOverrides.None;
         hero.Name = build.Name;
 
         hero.Stats.PrimaryStat = build.PrimaryStat + StatBlock.BasePrimaryStat;
@@ -51,6 +60,7 @@ public static class HeroImporter
                 continue;
             }
             hero.Talents.Add(talent);
+            talent.Tunings = hero.Tunings;
             talent.Bind(hero);
         }
 
@@ -87,14 +97,22 @@ public static class HeroImporter
                 continue;
             }
             hero.Glyphs.Add(glyph);
+            glyph.Tunings = hero.Tunings;
             glyph.Bind(hero);
         }
 
         if (build.WeaponAbilityId != 0)
         {
             var weapon = Catalog.CreateWeapon(build.WeaponAbilityId);
-            if (weapon == null) hero.UnmodeledFeatures.Add($"Weapon with ability {build.WeaponAbilityId}");
-            weapon?.Equip(hero);
+            if (weapon == null)
+            {
+                hero.UnmodeledFeatures.Add($"Weapon with ability {build.WeaponAbilityId}");
+            }
+            else
+            {
+                weapon.Tunings = hero.Tunings;
+                weapon.Equip(hero);
+            }
         }
 
         foreach (var entry in build.Augmentations)
@@ -106,6 +124,7 @@ public static class HeroImporter
                 continue;
             }
             hero.Augmentations.Add(augmentation);
+            augmentation.Tunings = hero.Tunings;
             augmentation.Bind(hero);
         }
 
@@ -117,8 +136,10 @@ public static class HeroImporter
                 if (legendary == null || !legendary.IsModeled) hero.UnmodeledFeatures.Add($"Legendary item {itemId}");
                 if (legendary == null) continue;
                 hero.Legendaries.Add(legendary);
+                legendary.Tunings = hero.Tunings;
                 legendary.Bind(hero);
             }
+            hero.Tunings.NoteRecord(typeof(LegendaryStats));
             hero.PassiveAuras.Add(LegendaryStats.StrandOfEternity);
             hero.PassiveAuras.Add(LegendaryStats.MoteOfCreation);
             if (!hero.TakesLoggedHealth
@@ -130,6 +151,7 @@ public static class HeroImporter
         }
 
         hero.FinalizeBuild();
+        if (hero.Overrides.Entries.Count > 0) hero.FightGuard = new FightGuard(hero);
         return hero;
     }
 }

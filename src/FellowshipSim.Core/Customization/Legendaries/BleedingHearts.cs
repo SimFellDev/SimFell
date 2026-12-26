@@ -13,12 +13,12 @@ public partial class BleedingHearts : Legendary
     public override void Bind(Hero hero)
     {
         if (hero is not Gunde gunde || gunde.GetAbility<HeartSplitter>() is not { } heartSplitter) return;
-        heartSplitter.SetCharges(Constants.ChargesNumOfCharges);
-        heartSplitter.TargetCritChanceBonuses.Add(target => target.HealthFraction > HighHealthThreshold ? HighHealthCritChance : 0.0);
+        heartSplitter.SetCharges(Tuned.ChargesNumOfCharges);
+        heartSplitter.TargetCritChanceBonuses.Add(target => target.HealthFraction > Tuned.HighHealthThreshold ? Tuned.HighHealthCritChance : 0.0);
         heartSplitter.Cast += (ctx, target, rend) =>
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Constants.ChargesDoubleStrikeChance, ctx, target)) return;
-            ctx.Schedule(SimTime.FromSeconds(ExtraStrikeDelaySeconds), c =>
+            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.ChargesDoubleStrikeChance, ctx, target)) return;
+            ctx.Schedule(SimTime.FromSeconds(Tuned.ExtraStrikeDelaySeconds), c =>
             {
                 if (target is { IsSleeping: false }) heartSplitter.Strike(c, target, rend, extra: true);
             }, Name);

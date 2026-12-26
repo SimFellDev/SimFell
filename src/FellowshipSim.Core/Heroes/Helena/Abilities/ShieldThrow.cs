@@ -18,13 +18,14 @@ public partial class ShieldThrow : HelenaAbility
     public ShieldThrow(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ShockwaveReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), tuned.ShockwaveReductionSeconds));
         owner.OnDamageDealtBy(DamageLogId, (in DamageContext hit) =>
         {
             if (hit.SimContext is { } ctx && hit.Amount > 0)
-                owner.GainResource(Helena.Toughness, Constants.ToughnessFromDamageDealtScaler * hit.Amount / owner.ToughnessMaximum(ctx.CurrentTime) * Helena.Toughness.Max, ctx);
+                owner.GainResource(Helena.Toughness, Tuned.ToughnessFromDamageDealtScaler * hit.Amount / owner.ToughnessMaximum(ctx.CurrentTime) * Helena.Toughness.Max, ctx);
         });
     }
 
@@ -35,7 +36,7 @@ public partial class ShieldThrow : HelenaAbility
         var castCrit = CurrentCast?.CritChance ?? 0.0;
         var firstMultiplier = 1.0;
         foreach (var multiplier in FirstHitMultipliers) firstMultiplier *= multiplier(ctx);
-        ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FirstHitSeconds), c =>
         {
             if (FirstTarget(c, target) is not { } first) return;
             var struck = new List<EnemyTarget> { first };
@@ -62,7 +63,7 @@ public partial class ShieldThrow : HelenaAbility
 
     private void Bounce(SimulationContext ctx, List<EnemyTarget> struck, double castMultiplier, double castCrit)
     {
-        if (struck.Count > Constants.MaxNumBounces) return;
+        if (struck.Count > Tuned.MaxNumBounces) return;
         var others = ctx.ActiveEnemies.Where(e => !struck.Contains(e)).ToList();
         if (others.Count == 0 || ctx.Outcomes.ChooseTarget(DamageLogId, others, ctx) is not { } next) return;
         if (!ctx.Outcomes.RollProc(BounceProcKey, 1.0, ctx, next)) return;

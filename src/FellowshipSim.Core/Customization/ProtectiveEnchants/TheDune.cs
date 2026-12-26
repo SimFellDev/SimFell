@@ -10,6 +10,7 @@ using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Heroes.Xavian;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
@@ -19,7 +20,7 @@ public partial class TheDune : ProtectiveEnchant
 
     public const double MagicalIncomingDamageMultiplier = 0.6;
 
-    public const double HelenaMagicalIncomingDamageMultiplier = 0.75;
+    public static readonly double HelenaMagicalIncomingDamageMultiplier = 0.75;
 
     public const double MeikoMagicalIncomingDamageMultiplier = 0.85;
 
@@ -29,18 +30,18 @@ public partial class TheDune : ProtectiveEnchant
 
     public const double VigourSylvieMagicalIncomingDamageMultiplier = 0.5;
 
-    public static double? MultiplierOf(int heroId) => heroId switch
+    private static double? MultiplierOf(int heroId, Tuning tuned) => heroId switch
     {
         Helena.HeroId => HelenaMagicalIncomingDamageMultiplier,
-        Meiko.HeroId => MeikoMagicalIncomingDamageMultiplier,
-        Xavian.HeroId => XavianMagicalIncomingDamageMultiplier,
-        Aeona.HeroId => AeonaMagicalIncomingDamageMultiplier,
-        Elarion.HeroId or Mara.HeroId or Rime.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => MagicalIncomingDamageMultiplier,
-        Vigour.HeroId or Sylvie.HeroId => VigourSylvieMagicalIncomingDamageMultiplier,
+        Meiko.HeroId => tuned.MeikoMagicalIncomingDamageMultiplier,
+        Xavian.HeroId => tuned.XavianMagicalIncomingDamageMultiplier,
+        Aeona.HeroId => tuned.AeonaMagicalIncomingDamageMultiplier,
+        Elarion.HeroId or Mara.HeroId or Rime.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => tuned.MagicalIncomingDamageMultiplier,
+        Vigour.HeroId or Sylvie.HeroId => tuned.VigourSylvieMagicalIncomingDamageMultiplier,
         _ => null,
     };
 
-    public static AuraDef? BuffOf(int heroId) => MultiplierOf(heroId) is { } multiplier
+    public static AuraDef? BuffOf(int heroId, Tunings? tunings = null) => MultiplierOf(heroId, (tunings ?? Tunings.Default).Of<Tuning>()) is { } multiplier
         ? AuraDef.Effect("The Dune's Grace", BuffEffectId, modifiers: StatModifier.More(StatType.MagicalIncomingDamageMultiplier, multiplier))
         : null;
 
@@ -49,7 +50,7 @@ public partial class TheDune : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (BuffOf(hero.Record.Id) is not { } buff) return;
+        if (BuffOf(hero.Record.Id, Tunings) is not { } buff) return;
         hero.Register(buff);
         if (TriggerAbilityIdOf(hero.Record.Id) is { } triggerId && TriggerAuraWatch.Bind(hero, triggerId, buff)) return;
         hero.LoggedSituationalAuras.Add(buff);

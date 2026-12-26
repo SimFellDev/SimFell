@@ -6,5 +6,5 @@ public partial class SacredBarrier : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Vigour)hero).LuminousBarrier.SetCharges(Constants.SingleTargetAbsorbTalentSingleTargetAbsorbChargesMaxCharges);
+        ((Vigour)hero).LuminousBarrier.SetCharges(Tuned.SingleTargetAbsorbTalentSingleTargetAbsorbChargesMaxCharges);
 }

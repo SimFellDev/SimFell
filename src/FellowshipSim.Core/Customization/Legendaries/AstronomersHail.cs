@@ -8,11 +8,11 @@ public partial class AstronomersHail : Legendary
     public override void Bind(Hero hero)
     {
         if (hero is not Elarion || hero.GetAbility<StarfallVolley>() is not { } starfall) return;
-        starfall.MainTargetMultiplier *= Constants.IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
-        starfall.ExtraDurationSeconds += Constants.IncreasedDurationAndExtensionDurationIncreaseInSeconds;
+        starfall.MainTargetMultiplier *= Tuned.IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
+        starfall.ExtraDurationSeconds += Tuned.IncreasedDurationAndExtensionDurationIncreaseInSeconds;
         if (hero.GetAbility<Multishot>() is { } multishot)
         {
-            multishot.Cast += (ctx, _) => starfall.Extend(ctx, Constants.DurationExtensionPerUse);
+            multishot.Cast += (ctx, _) => starfall.Extend(ctx, Tuned.DurationExtensionPerUse);
         }
     }
 }

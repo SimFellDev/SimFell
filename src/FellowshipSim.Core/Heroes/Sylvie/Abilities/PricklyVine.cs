@@ -20,9 +20,10 @@ public partial class PricklyVine : SylvieAbility
 
     public PricklyVine(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.ProjectileTurretDamageIntellectCoefficient;
-        ManaCost = AbilityCost;
+        BaseCoefficient = tuned.ProjectileTurretDamageIntellectCoefficient;
+        ManaCost = tuned.AbilityCost;
         SetCooldown(AbilityCooldown, AbilityCharges);
         DamageLogId = LogIds.Effect(VineEffectId);
     }
@@ -34,19 +35,19 @@ public partial class PricklyVine : SylvieAbility
         Spawn(ctx, target);
     }
 
-    public const double ThrowingSeconds = VineSeconds + 1;
+    public double ThrowingSeconds => Tuned.VineSeconds + 1;
 
     public const double WitherSeconds = 2;
 
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        var withers = ctx.CurrentTime + SimTime.FromSeconds(FirstThrowSeconds + ThrowingSeconds);
-        var vine = new PricklyVineSpawn(withers + SimTime.FromSeconds(WitherSeconds)) { WitherStarts = withers };
+        var withers = ctx.CurrentTime + SimTime.FromSeconds(Tuned.FirstThrowSeconds + ThrowingSeconds);
+        var vine = new PricklyVineSpawn(withers + SimTime.FromSeconds(Tuned.WitherSeconds)) { WitherStarts = withers };
         Sylvie.Garden.AddVine(vine);
         var first = target;
         var haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(FirstThrowSeconds), c =>
-            vine.Throws = PeriodicEffect.Begin(c, Name, ThrowingSeconds, ThrowPeriod, tickOnStart: true, partialFinalTick: false,
+        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(Tuned.FirstThrowSeconds), c =>
+            vine.Throws = PeriodicEffect.Begin(c, Name, ThrowingSeconds, Tuned.ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
                 onEnd: (t, stopped) => { if (!stopped) Wither(t); }, damageLogId: DamageLogId), Name);
     }
@@ -59,7 +60,7 @@ public partial class PricklyVine : SylvieAbility
         vine.Throws?.Stop(ctx);
         var withers = ctx.CurrentTime + SimTime.FromSeconds(seconds);
         vine.WitherStarts = withers;
-        vine.Ends = withers + SimTime.FromSeconds(WitherSeconds);
+        vine.Ends = withers + SimTime.FromSeconds(Tuned.WitherSeconds);
         ctx.ScheduleAt(withers, Wither, "Prickly Vine withers");
         return true;
     }
@@ -82,6 +83,6 @@ public partial class PricklyVine : SylvieAbility
     private void Wither(SimulationContext ctx)
     {
         Withered?.Invoke(ctx);
-        ctx.Schedule(SimTime.FromSeconds(WitherSeconds), c => Sylvie.Shroomsplosion.Bud(c, Boomshrooms), "Prickly Vine destroyed");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.WitherSeconds), c => Sylvie.Shroomsplosion.Bud(c, Tuned.Boomshrooms), "Prickly Vine destroyed");
     }
 }

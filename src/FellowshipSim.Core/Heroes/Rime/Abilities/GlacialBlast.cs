@@ -12,22 +12,25 @@ public partial class GlacialBlast : RimeAbility
     public const double GlacialAssaultExplosionTargetThreshold = 12;
     public const int GlacialAssaultExplosionMaxTargets = 40;
 
+    private readonly GlacialAssault.Tuning _glacialAssault;
+
     public double ExtraCastTimeSeconds { get; set; }
 
     public List<Func<SimTime, double>> CastHasteBonuses { get; } = new();
 
     public GlacialBlast(Rime owner) : this(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.IntellectCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
     }
 
     protected GlacialBlast(Rime owner, int id, string name) : base(owner, id, name, AbilityCategory)
     {
         TargetedOffensive = true;
+        _glacialAssault = Tunings.Of<GlacialAssault.Tuning>();
     }
 
-    protected bool GlacialAssaultReady => Rime.GlacialAssaultStacks >= GlacialAssault.Constants.InstantAndBonusDamageMaxStacks;
+    protected bool GlacialAssaultReady => Rime.GlacialAssaultStacks >= _glacialAssault.InstantAndBonusDamageMaxStacks;
 
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
@@ -47,9 +50,9 @@ public partial class GlacialBlast : RimeAbility
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Talon Strike (Icy Talons)" : null);
             return false;
         }
-        if (Rime.WinterOrbs < AbilityCost && !GlacialAssaultReady)
+        if (!Rime.HasWinterOrbs(Tuned.AbilityCost) && !GlacialAssaultReady)
         {
-            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Tuned.AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;
         }
         refusal = default;
@@ -62,7 +65,7 @@ public partial class GlacialBlast : RimeAbility
         var assault = GlacialAssaultReady;
         var multiplier = 1.0;
         if (assault) multiplier = ConsumeGlacialAssault(ctx);
-        else hero.SpendWinterOrbs(AbilityCost, ctx);
+        else hero.SpendWinterOrbs(Tuned.AbilityCost, ctx);
 
         DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: assault ? (c, dealt) => Explode(c, target, dealt) : null);
     }
@@ -70,7 +73,7 @@ public partial class GlacialBlast : RimeAbility
     protected double ConsumeGlacialAssault(SimulationContext ctx)
     {
         Rime.Auras.Remove(GlacialAssault.Buff, ctx.CurrentTime);
-        return GlacialAssaultMultiplier;
+        return Tuned.GlacialAssaultMultiplier;
     }
 
     protected void Explode(SimulationContext ctx, EnemyTarget target, double initialDamage)
@@ -78,9 +81,9 @@ public partial class GlacialBlast : RimeAbility
         if (initialDamage <= 0.0) return;
         var nearby = ctx.Outcomes.SelectTargets(GlacialAssaultExplosionId, ctx.ActiveEnemiesExcept(target), ctx);
         if (nearby.Count == 0) return;
-        if (nearby.Count > GlacialAssaultExplosionMaxTargets) nearby = nearby.Take(GlacialAssaultExplosionMaxTargets).ToList();
-        var falloff = nearby.Count > GlacialAssaultExplosionTargetThreshold ? Math.Sqrt(GlacialAssaultExplosionTargetThreshold / nearby.Count) : 1.0;
-        var damage = initialDamage * GlacialAssaultExplosionFraction * falloff;
+        if (nearby.Count > Tuned.GlacialAssaultExplosionMaxTargets) nearby = nearby.Take(Tuned.GlacialAssaultExplosionMaxTargets).ToList();
+        var falloff = nearby.Count > Tuned.GlacialAssaultExplosionTargetThreshold ? Math.Sqrt(Tuned.GlacialAssaultExplosionTargetThreshold / nearby.Count) : 1.0;
+        var damage = initialDamage * Tuned.GlacialAssaultExplosionFraction * falloff;
         foreach (var enemy in nearby)
         {
             ctx.ApplyDamage(Owner, enemy, damage, GlacialAssaultExplosionId, GlacialAssaultName, canCrit: false, 0.0, 1.0);

@@ -19,7 +19,7 @@ public partial class IciclesOfAnzhyr : Ability
     public IciclesOfAnzhyr(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         BaseCoefficient = Coefficient;
-        AoeTargetThreshold = TargetThreshold;
+        AoeTargetThreshold = Tunings.Of<Tuning>().TargetThreshold;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
         _curse = new CurseTick(owner);
@@ -39,10 +39,10 @@ public partial class IciclesOfAnzhyr : Ability
         var critChance = Owner.CritChance(now) + CritChanceBonus;
         var critMultiplier = CritMultiplierAt(now);
         var curse = new CurseSnapshot(_curse.BaseDamage(ctx, null), critChance, critMultiplier);
-        for (var i = 0; i < Constants.AoeNumberOfVolleys; i++)
+        for (var i = 0; i < Tuned.AoeNumberOfVolleys; i++)
         {
-            var final = i == Constants.AoeNumberOfVolleys - 1;
-            ctx.Schedule(SimTime.FromSeconds(FirstWaveSeconds + i * Constants.AoeVolleyInterval),
+            var final = i == Tuned.AoeNumberOfVolleys - 1;
+            ctx.Schedule(SimTime.FromSeconds(Tuned.FirstWaveSeconds + i * Tuned.AoeVolleyInterval),
                 c => Wave(c, target, final, damage, critChance, critMultiplier, curse), Name);
         }
     }
@@ -56,11 +56,11 @@ public partial class IciclesOfAnzhyr : Ability
     {
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        var falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > Tuned.TargetThreshold ? Math.Sqrt(Tuned.TargetThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
             var cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
-            var multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
+            var multiplier = falloff * (cursed ? Tuned.CursedDamageMultiplier : 1.0);
             var now = ctx.CurrentTime;
             ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
@@ -88,14 +88,14 @@ public partial class IciclesOfAnzhyr : Ability
             tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseTallyName, canCrit: true,
                 snap.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), snap.CritMultiplier, snapshot: true);
         }
-        timer = HastedTimer.StartPeriod(ctx, Owner, Constants.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId);
+        timer = HastedTimer.StartPeriod(ctx, Owner, Tuned.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId);
     }
 
     private sealed class CurseTick : Ability
     {
         public CurseTick(Hero owner) : base(owner, LogIds.Effect(CurseEffectId), CurseName, AbilityCategory)
         {
-            BaseCoefficient = CurseCoefficient;
+            BaseCoefficient = Tunings.Of<Tuning>().CurseCoefficient;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

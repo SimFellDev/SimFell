@@ -18,14 +18,15 @@ public partial class HeartSplitter : GundeAbility
 
     public HeartSplitter(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        BaseCoefficient = tuned.DamageStrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        RendShare = RendShareOfDamage;
+        RendShare = tuned.RendShareOfDamage;
         Hit += (in hit) => _lastHitCrit = hit.IsCrit;
     }
 
-    public void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    public void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -48,7 +49,7 @@ public partial class HeartSplitter : GundeAbility
 
     private void Exsanguinate(SimulationContext ctx, EnemyTarget target, bool crit)
     {
-        var damage = ExsanguinateShare * Gunde.Rend.Remaining(target);
+        var damage = Tuned.ExsanguinateShare * Gunde.Rend.Remaining(target);
         if (damage <= 0.0) return;
         Exsanguinated?.Invoke(ctx, target, damage, crit);
         ctx.ApplyDamage(Owner, target, damage, LogIds.Effect(ExsanguinateEffectId), ExsanguinateTallyName, canCrit: false, 0.0, 1.0,

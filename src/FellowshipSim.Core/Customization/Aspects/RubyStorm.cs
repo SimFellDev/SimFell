@@ -10,8 +10,8 @@ public partial class RubyStorm : Aspect
 
     public override void Bind(Hero hero)
     {
-        var storm = new Storm(hero, ForRank(Constants.HealthPercentageAsDamageByRank));
-        var rppm = new RealPpm(ProcKey, AspectProcsPerMinute);
+        var storm = new Storm(hero, ForRank(Tuned.HealthPercentageAsDamageByRank));
+        var rppm = new RealPpm(ProcKey, Tuned.AspectProcsPerMinute);
         hero.OnCastCompleted += (ability, target, _) =>
         {
             if (target == null || !ability.TargetedOffensive || hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;

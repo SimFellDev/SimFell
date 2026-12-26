@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-public sealed class SearingBlazeDot : DamageOverTime
+public sealed partial class SearingBlazeDot : DamageOverTime
 {
     public const int EffectId = 1820;
     public const string EffectName = "Searing Blaze";
@@ -10,11 +12,17 @@ public sealed class SearingBlazeDot : DamageOverTime
     public const double RefreshCarryover = 0.3;
     public const double CindersOverDuration = 15.0;
 
-    public SearingBlazeDot(Ardeos owner) : base(owner, EffectId, EffectName, PeriodSeconds, DurationSeconds, DotStacking.Refresh)
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    public SearingBlazeDot(Ardeos owner) : base(owner, EffectId, EffectName,
+        owner.Tunings.Of<Tuning>().PeriodSeconds, owner.Tunings.Of<Tuning>().DurationSeconds, DotStacking.Refresh)
     {
+        var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = Coefficient;
-        RefreshCarryoverFraction = RefreshCarryover;
-        CindersPerTick = CindersOverDuration * PeriodSeconds / DurationSeconds;
+        RefreshCarryoverFraction = tuned.RefreshCarryover;
+        CindersPerTick = tuned.CindersOverDuration * tuned.PeriodSeconds / tuned.DurationSeconds;
     }
 
     public double DamagePerTickDealt { get; set; }

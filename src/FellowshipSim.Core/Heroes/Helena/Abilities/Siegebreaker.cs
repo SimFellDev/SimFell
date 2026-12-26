@@ -5,14 +5,14 @@ public partial class Siegebreaker : HelenaAbility
     public const int BuffEffectId = 2192;
     public const double AbilityDamage = 1.25;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomingDamageMultiplier)));
 
     public Siegebreaker(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         IgnoresGcd = true;
         owner.AbilityDamageMultipliers.Add((ability, now) =>
-            ability is ShieldSlam or ShieldThrow or Shockwave && owner.Auras.HasAura(Buff, now) ? AbilityDamage : 1.0);
+            ability is ShieldSlam or ShieldThrow or Shockwave && owner.Auras.HasAura(Buff, now) ? Tuned.AbilityDamage : 1.0);
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)

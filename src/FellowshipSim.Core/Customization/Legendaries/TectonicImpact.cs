@@ -9,7 +9,7 @@ public partial class TectonicImpact : Legendary
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<EarthfistBarrage>() is not { } barrage) return;
-        barrage.UppercutMultiplier *= Constants.FinalHitSpendChargeDamageMultiplier;
-        barrage.ExplosionTargetThreshold = TargetThreshold;
+        barrage.UppercutMultiplier *= Tuned.FinalHitSpendChargeDamageMultiplier;
+        barrage.ExplosionTargetThreshold = Tuned.TargetThreshold;
     }
 }

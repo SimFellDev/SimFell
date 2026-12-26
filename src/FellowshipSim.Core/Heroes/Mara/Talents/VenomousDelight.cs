@@ -13,7 +13,7 @@ public partial class VenomousDelight : Talent
         hero.OnDamageDealt += (in hit) =>
         {
             if (hit.Amount <= 0 || hit.SimContext is not { } ctx || !mara.PoisonDamageIds.Contains(hit.AbilityId)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.Chance, ctx, hit.Target)) mara.GainEnergy(Constants.EnergyAdded, ctx);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx, hit.Target)) mara.GainEnergy(Tuned.EnergyAdded, ctx);
         };
     }
 }

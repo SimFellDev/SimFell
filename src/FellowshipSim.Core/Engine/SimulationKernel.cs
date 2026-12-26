@@ -31,6 +31,10 @@ public class SimulationKernel
 {
     private const int InitialCapacity = 64;
 
+    public const int MostGuardedEvents = 1 << 17;
+
+    internal bool IsGuarded { get; init; }
+
     private Entry[] _heap = new Entry[InitialCapacity];
     private int _count;
     private long _sequence;
@@ -137,9 +141,15 @@ public class SimulationKernel
         node.Action = action;
         node.Hit = hit;
         node.Label = label;
-        if (_count == _heap.Length) Array.Resize(ref _heap, _heap.Length * 2);
+        if (_count == _heap.Length) Grow();
         SiftUp(_count++, new Entry(time.Milliseconds, _sequence++, node));
         return new ScheduledEvent(node);
+    }
+
+    private void Grow()
+    {
+        if (IsGuarded && _heap.Length >= MostGuardedEvents) throw new BrokenFightException(BrokenFightException.NoEnd);
+        Array.Resize(ref _heap, _heap.Length * 2);
     }
 
     private void Free(Node node)

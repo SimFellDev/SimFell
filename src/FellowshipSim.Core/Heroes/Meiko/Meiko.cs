@@ -18,12 +18,16 @@ public sealed partial class Meiko : Hero
 
     public const double DragonMaxHealthShare = 0.06;
 
-    public override PerkHeroRow PerkRow { get; } = new(StoneShield.AbilityId, DragonMaxHealthShare);
+    public override PerkHeroRow PerkRow => field ??= new(StoneShield.AbilityId, Tuned.DragonMaxHealthShare);
 
     public const int SpiritArmorEffectId = 2420;
 
-    public static readonly AuraDef SpiritArmor = AuraDef.Effect("Spirit Armor", SpiritArmorEffectId, 12,
-        modifiers: StatModifier.More(StatType.Armor, 1.2));
+    public const double SpiritArmorSeconds = 12;
+
+    public const double SpiritArmorMultiplier = 1.2;
+
+    public static readonly AuraDef SpiritArmor = AuraDef.Tuned(t => AuraDef.Effect("Spirit Armor", SpiritArmorEffectId,
+        t.Of<Tuning>().SpiritArmorSeconds, modifiers: StatModifier.More(StatType.Armor, t.Of<Tuning>().SpiritArmorMultiplier)));
 
     public static readonly AuraDef KickTechnique = AuraDef.Internal("Kick Technique", 0);
 
@@ -52,13 +56,13 @@ public sealed partial class Meiko : Hero
 
     public override void Initialize()
     {
-        AddResource(ComboPoints);
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        GlobalCooldownSeconds = GlobalCooldown;
+        AddResource(ComboPoints, Tuned.HeroMaxResourcesSecond);
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        GlobalCooldownSeconds = Tuned.GlobalCooldown;
         GlobalCooldownScalesWithHaste = false;
-        SpiritPointsPerSpiritRefund = SpiritPointsPerRefund;
+        SpiritPointsPerSpiritRefund = Tuned.SpiritPointsPerRefund;
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new WindKick(this));
@@ -132,7 +136,7 @@ public sealed partial class Meiko : Hero
     private void RefundCharge(AuraDef charge, SimulationContext ctx)
     {
         if (!TriggerSpiritRefund(null, 0.0, ctx)) return;
-        ctx.Schedule(SimTime.FromSeconds(ChargeRefundDelaySeconds), c => Auras.Apply(charge, c.CurrentTime), "Spirit Refund");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.ChargeRefundDelaySeconds), c => Auras.Apply(charge, c.CurrentTime), "Spirit Refund");
     }
 
     public override void ResetForIteration()

@@ -9,7 +9,7 @@ public partial class SkywardMunitions : Talent
 
     public override void Bind(Hero hero)
     {
-        var reduction = SimTime.FromSeconds(Constants.ReductionInSeconds);
+        var reduction = SimTime.FromSeconds(Tuned.ReductionInSeconds);
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability is not (CelestialShot or Multishot)) return;

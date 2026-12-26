@@ -1,0 +1,134 @@
+.bag-actions {
+  margin-bottom: 12px;
+}
+
+.small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.bag-empty {
+  margin: 0;
+}
+
+.bag-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bag-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-areas: "icon kind tempers remove" "icon name tempers remove" "drop drop drop drop" "stats stats stats stats";
+  align-content: start;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.bag-item.worn {
+  border-color: #3a3226;
+}
+
+.item-icon {
+  grid-area: icon;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.item-icon.legendary {
+  border-color: var(--legendary);
+}
+
+.item-kind {
+  grid-area: kind;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.equipped {
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--heading);
+  letter-spacing: 0;
+  line-height: 18px;
+  text-transform: none;
+}
+
+.item-name {
+  grid-area: name;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.legendary-name {
+  color: var(--legendary);
+}
+
+.stepper {
+  grid-area: tempers;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper input {
+  width: 48px;
+  padding: 4px 8px;
+  background: var(--surface);
+}
+
+.tempers-max {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.drop {
+  grid-area: drop;
+}
+
+.remove {
+  grid-area: remove;
+}
+
+@media (max-width: 760px) {
+  .bag-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .small {
+    min-height: 40px;
+  }
+
+  .bag-item {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "icon kind remove" "icon name remove" "drop drop drop" "tempers tempers tempers" "stats stats stats";
+  }
+
+  .bag-item .icon-button {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .stepper input {
+    font-size: 16px;
+  }
+}

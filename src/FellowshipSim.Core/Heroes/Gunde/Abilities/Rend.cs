@@ -3,8 +3,6 @@ namespace FellowshipSim.Core.Heroes.Gunde.Abilities;
 public sealed partial class Rend : GundeAbility
 {
     public const int DebuffEffectId = 3231;
-    public const double TickSeconds = AbilityPeriod;
-    public const int TicksPerApplication = AbilityDuration / AbilityPeriod;
 
     public static readonly AuraDef Debuff = AuraDef.Effect(AbilityName, DebuffEffectId, maxStacks: 9999) with { Duration = SimTime.Infinite };
 
@@ -15,6 +13,10 @@ public sealed partial class Rend : GundeAbility
 
     public double TickRate { get; set; } = 1.0;
 
+    private double TickSeconds => Tuned.AbilityPeriod;
+
+    private int TicksPerApplication => (int)Math.Floor((Tuned.AbilityDuration + Tolerance.Rounding) / Tuned.AbilityPeriod);
+
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 
     private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
@@ -24,13 +26,15 @@ public sealed partial class Rend : GundeAbility
     public void Apply(SimulationContext ctx, EnemyTarget target, double damage)
     {
         if (damage <= 0.0 || target == null || target.IsSleeping) return;
+        var ticks = Ticks;
+        if (ticks <= 0) return;
         NewFight(ctx);
         if (!_bleeds.TryGetValue(target, out var bleed))
         {
             bleed = new Bleed();
             _bleeds[target] = bleed;
         }
-        bleed.Applications.Add(new Application(damage / TicksPerApplication, Ticks));
+        bleed.Applications.Add(new Application(damage / TicksPerApplication, ticks));
         if (bleed.NextTick == null) bleed.NextTick = ctx.Schedule(SimTime.FromSeconds(TickPeriodSeconds), c => Tick(c, target), AbilityName);
         UpdateDebuff(target, ctx.CurrentTime);
     }

@@ -10,7 +10,7 @@ public partial class Symbiosis : Talent
     public override void Bind(Hero hero)
     {
         var sylvie = (Sylvie)hero;
-        sylvie.PricklyVine.Thrown += ctx => sylvie.LifePetal.ExtraTick(ctx, ExtraTickPower);
-        sylvie.PricklyVine.ThrowMultipliers.Add(_ => 1.0 + Constants.DamageIncreasePerPinkButterflyDamageIncrease * sylvie.FluttercallHeal.AssignedCount);
+        sylvie.PricklyVine.Thrown += ctx => sylvie.LifePetal.ExtraTick(ctx, Tuned.ExtraTickPower);
+        sylvie.PricklyVine.ThrowMultipliers.Add(_ => 1.0 + Tuned.DamageIncreasePerPinkButterflyDamageIncrease * sylvie.FluttercallHeal.AssignedCount);
     }
 }

@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class Sanctuary : RelicPower
+public partial class Sanctuary : RelicPower
 {
     public const int AbilityId = 186;
     public const string AbilityName = "Sanctuary";
@@ -12,8 +14,12 @@ public class Sanctuary : RelicPower
 
     public const double IncomingDamageMultiplier = 0.85;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, IncomingDamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffSeconds,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomingDamageMultiplier)));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public Sanctuary(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {

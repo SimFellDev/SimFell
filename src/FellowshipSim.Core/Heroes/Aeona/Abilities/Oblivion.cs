@@ -6,12 +6,13 @@ public partial class Oblivion : AeonaAbility
 
     public Oblivion(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectCoefficient;
-        ChronaCost = Math.Round(Aeona.HeroMaxResources * Constants.ResourceCostInPercentage);
+        BaseCoefficient = tuned.IntellectCoefficient;
+        ChronaCost = Math.Round(owner.Tuned.HeroMaxResources * tuned.ResourceCostInPercentage);
         Dealt += (ctx, target, dealt, _) =>
         {
-            Aeona.MassRelay(ctx, this, dealt, Constants.DamageToHealModifier);
+            Aeona.MassRelay(ctx, this, dealt, Tuned.DamageToHealModifier);
             Landed?.Invoke(ctx, target, dealt);
         };
     }

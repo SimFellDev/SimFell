@@ -10,6 +10,6 @@ public partial class Puncture : Talent
     public override void Bind(Hero hero)
     {
         var widowsBite = hero.GetAbility<WidowsBite>();
-        if (widowsBite != null) widowsBite.CritChanceBonus += Constants.IncreasedCritChanceAdditionalCritChance;
+        if (widowsBite != null) widowsBite.CritChanceBonus += Tuned.IncreasedCritChanceAdditionalCritChance;
     }
 }

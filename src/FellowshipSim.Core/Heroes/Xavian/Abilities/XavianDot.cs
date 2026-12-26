@@ -31,7 +31,7 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
 
     public void Apply(SimulationContext ctx, EnemyTarget target, double damage)
     {
-        if (damage <= 0) return;
+        if (damage <= 0 || DurationSeconds <= 0) return;
         SameFight(ctx);
         var now = ctx.CurrentTime;
         var ticksPerDuration = DurationSeconds / PeriodSeconds;

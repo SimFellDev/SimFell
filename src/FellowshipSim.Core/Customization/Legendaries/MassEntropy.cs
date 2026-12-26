@@ -7,7 +7,7 @@ public partial class MassEntropy : Legendary
     public override void Bind(Hero hero)
     {
         if (hero is not Aeona aeona) return;
-        aeona.EntropysClaim.SetCharges(Constants.ChargedMaxCharges);
-        aeona.EntropysClaim.BonusDurationSeconds += Constants.ChargedAdditionalDuration;
+        aeona.EntropysClaim.SetCharges(Tuned.ChargedMaxCharges);
+        aeona.EntropysClaim.BonusDurationSeconds += Tuned.ChargedAdditionalDuration;
     }
 }

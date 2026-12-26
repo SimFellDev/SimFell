@@ -8,7 +8,7 @@ public partial class BurningInitiative : Talent
     public override void Bind(Hero hero)
     {
         var cinders = hero.Resources.Get(Ardeos.Cinders);
-        cinders.Initial += Constants.AdditionalOrbResources * Ardeos.CindersPerBurningEmber;
+        cinders.Initial = Math.Min(cinders.Max, cinders.Initial + Tuned.AdditionalOrbResources * ((Ardeos)hero).Tuned.CindersPerBurningEmber);
         cinders.Current = cinders.Initial;
     }
 }

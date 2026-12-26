@@ -8,11 +8,11 @@ public partial class Erasure : Talent
 
     public const int EffectId = 2735;
 
-    public const double MostSecondsLeft = 10000.0;
+    public static readonly double MostSecondsLeft = 10000.0;
 
     public static int DamageLogId => LogIds.Effect(EffectId);
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(TalentName, EffectId, TalentDuration);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId, t.Of<Tuning>().TalentDuration));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -24,17 +24,17 @@ public partial class Erasure : Talent
         public PeriodicEffect? Effect;
     }
 
-    public static double FreshTick(double added)
+    public double FreshTick(double added)
     {
-        double duration = TalentDuration;
-        double tickInterval = Constants.TickInterval;
+        var duration = Tuned.TalentDuration;
+        var tickInterval = Tuned.TickInterval;
         return added / (Math.Floor(duration / tickInterval) + duration % tickInterval / tickInterval);
     }
 
-    public static double RefreshedTick(double perTick, double added, double secondsLeft, double periodLeft, double periodElapsed)
+    public double RefreshedTick(double perTick, double added, double secondsLeft, double periodLeft, double periodElapsed)
     {
-        double duration = TalentDuration;
-        double tickInterval = Constants.TickInterval;
+        var duration = Tuned.TalentDuration;
+        var tickInterval = Tuned.TickInterval;
         var secondsAfterPeriod = Math.Clamp(secondsLeft - periodLeft, 0.0, MostSecondsLeft);
         var share = secondsLeft >= periodLeft ? secondsAfterPeriod % tickInterval / tickInterval : (periodElapsed + secondsLeft) / tickInterval;
         var ticksLeft = Math.Ceiling(secondsAfterPeriod / tickInterval) + share + (share == 0 ? 1 : 0);
@@ -50,6 +50,7 @@ public partial class Erasure : Talent
         aeona.DotDamageIds.Add(DamageLogId);
         oblivion.Landed += (ctx, target, dealt) =>
         {
+            if (Tuned.TalentDuration <= 0) return;
             if (fight != ctx)
             {
                 pools.Clear();
@@ -57,7 +58,7 @@ public partial class Erasure : Talent
             }
             if (!pools.TryGetValue(target, out var pool)) pools[target] = pool = new Pool();
             var now = ctx.CurrentTime;
-            var added = dealt * Constants.DamageMultiplier;
+            var added = dealt * Tuned.DamageMultiplier;
             target.Auras.Apply(Debuff, now);
             if (pool.Effect is { IsActive: true } running && running.PeriodTimer is { } timer)
             {
@@ -66,21 +67,21 @@ public partial class Erasure : Talent
                 var periodStart = running.LastTickTime > running.Start ? running.LastTickTime : running.Start;
                 var periodElapsed = (now - periodStart).TotalSeconds;
                 var refreshed = RefreshedTick(pool.PerTick, added, secondsLeft, periodLeft, periodElapsed);
-                if (running.Refresh(ctx, TalentDuration))
+                if (running.Refresh(ctx, Tuned.TalentDuration))
                 {
                     pool.PerTick = refreshed;
-                    pool.End = now + SimTime.FromSeconds(TalentDuration);
+                    pool.End = now + SimTime.FromSeconds(Tuned.TalentDuration);
                     return;
                 }
             }
             pool.PerTick = FreshTick(added);
-            pool.End = now + SimTime.FromSeconds(TalentDuration);
-            pool.Effect = PeriodicEffect.BeginHasted(ctx, aeona, TalentName, TalentDuration, Constants.TickInterval,
+            pool.End = now + SimTime.FromSeconds(Tuned.TalentDuration);
+            pool.Effect = PeriodicEffect.BeginHasted(ctx, aeona, TalentName, Tuned.TalentDuration, Tuned.TickInterval,
                 tickOnStart: false, partialFinalTick: true, onTick: (c, fraction) =>
                 {
                     if (target.IsSleeping) return;
                     var done = c.ApplyDamage(aeona, target, pool.PerTick * fraction, DamageLogId, TalentTallyName, canCrit: false, 0.0, 1.0, forcedCrit: false);
-                    aeona.MassRelay(c, oblivion, done, Oblivion.Constants.DamageToHealModifier);
+                    aeona.MassRelay(c, oblivion, done, oblivion.Tuned.DamageToHealModifier);
                 }, damageLogId: DamageLogId, target: target);
         };
     }

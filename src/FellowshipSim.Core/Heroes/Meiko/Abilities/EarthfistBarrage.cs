@@ -13,35 +13,38 @@ public partial class EarthfistBarrage : MeikoFinisher
 
     public double ExplosionTargetThreshold { get; set; }
 
+    private double UppercutShare => BaseCoefficient > 0 ? Tuned.FinalHitAgilityCoefficient / BaseCoefficient : 0.0;
+
     private double _channelMultiplier = 1.0;
     private int _strikes;
 
     public EarthfistBarrage(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory, Technique.Fist, Technique.Kick)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        BaseCoefficient = tuned.AgilityCoefficient;
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelTicksOnStart = true;
     }
 
-    public override double ChannelTickPeriodFor(SimulationContext ctx) => AbilityChannelTick * (1.0 + Owner.GetHaste(ctx.CurrentTime));
+    public override double ChannelTickPeriodFor(SimulationContext ctx) => Tuned.AbilityChannelTick * (1.0 + Owner.GetHaste(ctx.CurrentTime));
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
-        var earthfall = Meiko.ConsumeCharge(RisingEarth.Earthfall, ctx, refundAfterSeconds: AbilityChannelTime);
-        _channelMultiplier = (earthfall ? EarthfallMultiplier : 1.0) * CastDamageMultiplier;
+        var earthfall = Meiko.ConsumeCharge(RisingEarth.Earthfall, ctx, refundAfterSeconds: Tuned.AbilityChannelTime);
+        _channelMultiplier = (earthfall ? Tuned.EarthfallMultiplier : 1.0) * CastDamageMultiplier;
         _strikes = 0;
-        var channelEnd = ctx.CurrentTime + SimTime.FromSeconds(AbilityChannelTime);
+        var channelEnd = ctx.CurrentTime + SimTime.FromSeconds(Tuned.AbilityChannelTime);
         if (Owner.GlobalCooldownEndTime < channelEnd) Owner.GlobalCooldownEndTime = channelEnd;
     }
 
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         if (target is not { IsSleeping: false }) return;
-        var uppercut = _strikes++ >= Punches;
-        var multiplier = _channelMultiplier * (uppercut ? Constants.FinalHitAgilityCoefficient / Constants.AgilityCoefficient * UppercutMultiplier : 1.0);
+        var uppercut = _strikes++ >= Tuned.Punches;
+        var multiplier = _channelMultiplier * (uppercut ? UppercutShare * UppercutMultiplier : 1.0);
         var dealt = DealDamage(ctx, target, multiplier);
-        if (dealt > 0) HealAmount(ctx, ctx.HeroMember, HealDamageShare * dealt);
+        if (dealt > 0) HealAmount(ctx, ctx.HeroMember, Tuned.HealDamageShare * dealt);
         Punched?.Invoke(ctx, target);
         if (uppercut && ExplosionTargetThreshold > 0) Explode(ctx, target, multiplier);
     }

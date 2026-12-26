@@ -1,0 +1,367 @@
+@using System.Globalization
+@using FellowshipSim.Core.Customization
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
+@inject SimPageState Sim
+@inject IAppViews Views
+@if (Report is { } shown)
+{
+    <div class="report-head">
+        <button type="button" class="secondary-button" @onclick="() => ReportChanged.InvokeAsync(null)">‹ Back to all runs</button>
+        <strong>@shown.Label</strong>
+        <span class="meta">@shown.Detail</span>
+    </div>
+    <SimJobResult Result="shown.Result" Title="@shown.Label" Profile="@shown.Profile" Settings="Ranking.Settings" Hero="@shown.Hero" />
+}
+else
+{
+    <OverrideNotice Overrides="_view.Overrides" />
+    <div class="tiles">
+        <div class="tile">
+            <span>@SimRun.CurrentBuildLabel</span>
+            <strong>@FormatNumber(_view.Base.Mean) @_view.Unit</strong>
+            <em>± @FormatNumber(_view.Base.Margin)</em>
+        </div>
+        <div class="tile">
+            <span>@(_view.IsCustomizations ? "Whole gain" : "Best")</span>
+            <strong class="@(_view.Best == null ? "same" : Class(_view.Best.Result))">@_view.GainText(_view.Best?.Result ?? _view.Base)</strong>
+            <em>@_view.BestText</em>
+        </div>
+        @if (Ranking.Customizations is { } customizations)
+        {
+            <div class="tile">
+                <span>Changes</span>
+                <strong>@customizations.Steps.Count</strong>
+                <em>@CustomizationCard.Rounds(customizations.Rounds)</em>
+            </div>
+            <div class="tile">
+                <span>Gold</span>
+                <strong>@FormatNumber(customizations.Cost.Gold)</strong>
+                <em>@(customizations.Rerolls == 0 ? "for every change" : $"without {customizations.Rerolls} random {(customizations.Rerolls == 1 ? "reroll" : "rerolls")}")</em>
+            </div>
+        }
+        else
+        {
+            <div class="tile">
+                <span>Better</span>
+                <strong class="gain">@_view.BetterText</strong>
+                <em data-tooltip="Each margin has 95% confidence. Of 20 rows equal to the current build, about 1 is outside its margin by chance, as Better or as Worse">at 95% confidence</em>
+            </div>
+            <div class="tile">
+                <span>@_view.TiesLabel</span>
+                <strong>@_view.Ties</strong>
+                <em>could be chance</em>
+            </div>
+        }
+    </div>
+
+    @if (_view.IsBag)
+    {
+        <BestGear Worn="_profile.Build" Best="_view.BestBuild" WornIsBestText="@_view.WornIsBestText">
+            @if (_view.Best != null)
+            {
+                @ModifierLines(_view.Best.Row)
+            }
+        </BestGear>
+    }
+
+    @if (_view.IsCustomizations)
+    {
+        <CustomizationChanges View="_view" GainClass="@(_view.Best == null ? "" : Class(_view.Best.Result))" BestHasReport="@(_view.Best?.HasReport == true)"
+                              LoadClicked="() => Load(_view.Best!)" ReportClicked="best => ShowReport(best ? _view.Best : null)" />
+    }
+    else
+    {
+        <section class="card">
+            <div class="card-head">
+                <h3>@RankingKinds.Title(Ranking.Kind)</h3>
+                <span class="legend"><i class="gain"></i>Better <i class="same"></i>Too close to call <i class="loss"></i>Worse <span data-tooltip="Each row is many random fights. The thin line around a bar is how far chance alone could move it.">· thin line: how far chance could move it</span></span>
+            </div>
+            @if (Ranking.Kind == RankingKind.Droptimizer)
+            {
+                <div class="controls">
+                    <span class="meta">@_view.DropsText</span>
+                    <span class="group-by" role="radiogroup" aria-label="Group by">
+                        @foreach (var grouping in Enum.GetValues<RankingGrouping>())
+                        {
+                            <button @key="grouping" type="button" role="radio" aria-checked="@(_grouping == grouping ? "true" : "false")"
+                                    class="@(_grouping == grouping ? "on" : "")" @onclick="() => Group(grouping)">By @grouping.ToString().ToLowerInvariant()</button>
+                        }
+                    </span>
+                </div>
+            }
+            @if (_view.BagText is { } bagText)
+            {
+                <span class="meta">@bagText</span>
+            }
+            @foreach (var note in Ranking.Notes)
+            {
+                <p @key="note" class="field-warning">@note</p>
+            }
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        @if (_view.IsBag)
+                        {
+                            <th class="l" colspan="3">Changed pieces</th>
+                        }
+                        else
+                        {
+                            <th class="l">Item</th>
+                            <th class="l">Slot</th>
+                            <th class="l">Replaces</th>
+                        }
+                        <th data-tooltip="@_view.UnitTip">@_view.Unit</th>
+                        <th data-tooltip="@($"Against the current build, with its margin of error at 95% confidence{(_view.LowerIsBetter ? $". Lower {_view.Unit} is a gain" : "")}")">Gain</th>
+                        <th class="change-head"></th>
+                        <th class="l" data-tooltip="Better or Worse when the gain or loss is bigger than chance alone could make it">Verdict</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="base">
+                        <td class="place">–</td>
+                        <td class="l item" colspan="3"><span class="item-text"><strong>@SimRun.CurrentBuildLabel</strong></span></td>
+                        <td class="mean">@FormatNumber(_view.Base.Mean)</td>
+                        <td class="gain-cell same">—</td>
+                        <td class="change"><div class="track"><i class="zero" style="left: @FormatPosition(Position(0))%"></i></div></td>
+                        <td class="l verdict-cell"></td>
+                        <td class="row-buttons">
+                            <div class="buttons">
+                                <button type="button" class="secondary-button" @onclick="() => ShowReport(null)">View report</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+                @foreach (var group in _groups)
+                {
+                    var open = group.Title == null || !_closed.Contains(group.Title);
+                    <tbody @key="group">
+                        @if (group.Title is { } title)
+                        {
+                            <tr class="group">
+                                <th colspan="9" scope="rowgroup">
+                                    <button type="button" class="group-toggle" aria-expanded="@(open ? "true" : "false")" @onclick="() => Fold(title)">
+                                        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                                        <span class="group-title">@title</span>
+                                        @if (group.Gain is { } gain)
+                                        {
+                                            @if (_view.NotOfferedText(gain) is { } notOffered)
+                                            {
+                                                <span class="not-offered">@notOffered</span>
+                                            }
+                                            <span class="run-gain" data-tooltip="The mean gain of one drop, with 0 for each item whose gain is within its margin of error">Expected gain <strong>@_view.ExpectedGainText(gain)</strong></span>
+                                            <span class="run-gain" data-tooltip="The chance that one run drops an item whose gain is above its margin">Chance of a gain <strong>@_view.ChanceText(gain)</strong></span>
+                                            <span class="run-gain" data-tooltip="@($"Gear rolls of one run: {gain.Rolls.Low} Low and {gain.Rolls.High} High")"><strong>@gain.Rolls.Total</strong> rolls</span>
+                                        }
+                                        <span class="meta">@_view.GroupText(group)</span>
+                                    </button>
+                                </th>
+                            </tr>
+                        }
+                        @if (open)
+                        {
+                            @foreach (var line in group.Lines)
+                            {
+                                <tr @key="line">
+                                    <td class="place">@line.Place</td>
+                                    @if (_view.IsBag)
+                                    {
+                                        <td class="l item pieces-cell" colspan="3">
+                                            <span class="pieces">
+                                                @foreach (var piece in line.Pieces)
+                                                {
+                                                    @if (ItemOf(piece) is { } changed)
+                                                    {
+                                                        <span @key="piece.Slot" class="piece">
+                                                            <img class="item-icon @(changed.Legendary ? "legendary" : "")" src="@changed.Icon" alt="" width="28" height="28" loading="lazy"
+                                                                 @attributes="CodexTooltips.Item(Hero, changed, piece.ToBagItem()).Attributes" />
+                                                            <span class="item-text">
+                                                                <span class="@(changed.Legendary ? "legendary-name" : "")">@changed.Name</span>
+                                                                <span class="meta">@_view.PieceText(piece)</span>
+                                                            </span>
+                                                        </span>
+                                                    }
+                                                }
+                                            </span>
+                                            <span class="item-text">
+                                                <span class="meta">@line.Row.Detail</span>
+                                                @ModifierLines(line.Row)
+                                            </span>
+                                        </td>
+                                    }
+                                    else
+                                    {
+                                        <td class="l item">
+                                            @if (line.Pieces.Count > 0 && ItemOf(line.Pieces[0]) is { } item)
+                                            {
+                                                <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
+                                                     @attributes="CodexTooltips.Item(Hero, item, line.Pieces[0].ToBagItem()).Attributes" />
+                                            }
+                                            <span class="item-text">
+                                                <strong class="@(line.Pieces.Count > 0 && ItemOf(line.Pieces[0])?.Legendary == true ? "legendary-name" : "")">@line.Row.Label</strong>
+                                                <span class="meta">@line.Row.Detail</span>
+                                                @ModifierLines(line.Row)
+                                            </span>
+                                        </td>
+                                        <td class="l slot">@_view.SlotsText(line)</td>
+                                        <td class="l replaces">
+                                            @foreach (var piece in line.Pieces)
+                                            {
+                                                <span @key="piece.Slot">@_view.ReplacedText(piece)</span>
+                                            }
+                                        </td>
+                                    }
+                                    <td class="mean">@FormatNumber(line.Result.Mean)</td>
+                                    <td class="gain-cell @Class(line.Result)">
+                                        <strong>@_view.GainText(line.Result)</strong>
+                                        <span>± @_view.MarginText(line.Result)</span>
+                                    </td>
+                                    <td class="change">
+                                        <div class="track">
+                                            <i class="zero" style="left: @FormatPosition(Position(0))%"></i>
+                                            <i class="bar @Class(line.Result)" style="@Span(Math.Min(0, Percent(Gain(line.Result))), Math.Max(0, Percent(Gain(line.Result))))"></i>
+                                            <i class="whisker" style="@Span(Percent(Gain(line.Result) - Margin(line.Result)), Percent(Gain(line.Result) + Margin(line.Result)))"></i>
+                                        </div>
+                                    </td>
+                                    <td class="l verdict-cell">
+                                        <span class="verdict @Class(line.Result)" data-tooltip="@_view.VerdictTip(line.Result)">@_view.VerdictText(line.Result)</span>
+                                        @if (line.TiesTheBest && _view.Best != null)
+                                        {
+                                            <span class="tag" data-tooltip="The difference to the best row could be chance">@RankingView.TieText</span>
+                                        }
+                                    </td>
+                                    <td class="row-buttons">
+                                        <div class="buttons">
+                                            <button type="button" class="secondary-button load" @onclick="() => Load(line)">Load</button>
+                                            @if (line.HasReport)
+                                            {
+                                                <button type="button" class="secondary-button" @onclick="() => ShowReport(line)">View report</button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                }
+            </table>
+            @if (_view.LeftOutText is { } leftOut)
+            {
+                <p class="hint">@leftOut</p>
+            }
+            @if (Ranking.Drops != null)
+            {
+                <p class="hint">@RankingView.AssumptionsText</p>
+            }
+            <p class="hint">@string.Join(" ", _view.StageTexts)</p>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
+
+    [Parameter, EditorRequired] public SavedRanking Ranking { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Profile { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Hero { get; set; } = "";
+
+    [Parameter] public SimRun? Report { get; set; }
+
+    [Parameter] public EventCallback<SimRun?> ReportChanged { get; set; }
+
+    private const double RangePaddingShare = 0.05;
+    private const double MinimumRangePadding = 0.1;
+
+    private readonly HashSet<string> _closed = [];
+    private SavedRanking? _shown;
+    private SimcProfile _profile = null!;
+    private RankingView _view = null!;
+    private IReadOnlyList<RankingGroup> _groups = [];
+    private RankingGrouping _grouping = RankingGrouping.Dungeon;
+    private double _low;
+    private double _high;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Ranking)) return;
+        _shown = Ranking;
+        _profile = SimProfile.Parse(Profile).Profile;
+        _view = new RankingView(Ranking, _profile.Build, CultureInfo.CurrentCulture);
+        MakeGroups();
+        SetRange();
+    }
+
+    private void Group(RankingGrouping grouping)
+    {
+        _grouping = grouping;
+        _closed.Clear();
+        MakeGroups();
+    }
+
+    private void MakeGroups() => _groups = _view.Groups(_grouping);
+
+    private void Fold(string title)
+    {
+        if (!_closed.Remove(title)) _closed.Add(title);
+    }
+
+    private void SetRange()
+    {
+        _low = _view.Lines.Select(l => Percent(Gain(l.Result) - Margin(l.Result))).Append(0).Min();
+        _high = _view.Lines.Select(l => Percent(Gain(l.Result) + Margin(l.Result))).Append(0).Max();
+        var pad = Math.Max(MinimumRangePadding, (_high - _low) * RangePaddingShare);
+        _low -= pad;
+        _high += pad;
+    }
+
+    private double Gain(RankRow row) => _view.Gain(row);
+
+    private double Margin(RankRow row) => _view.Margin(row);
+
+    private double Percent(double amount) => _view.Percent(amount);
+
+    private string Class(RankRow row) => _view.Verdict(row) switch { > 0 => "gain", < 0 => "loss", _ => "same" };
+
+    private GearItem? ItemOf(GearPiece piece) => GearItem.Find(Hero, piece.ItemId);
+
+    private RenderFragment ModifierLines(SavedRankingRow row) => __builder =>
+    {
+        foreach (var change in _view.ChangeTexts(row))
+        {
+            <span @key="change" class="meta">@change</span>
+        }
+    };
+
+    private double Position(double change) =>
+        Math.Clamp((change - _low) / (_high - _low) * Core.Domain.Percentage.PerFraction, 0, Core.Domain.Percentage.Whole);
+
+    private string Span(double from, double to) => $"left: {FormatPosition(Position(from))}%; width: {FormatPosition(Math.Max(0, Position(to) - Position(from)))}%";
+
+    private static string FormatPosition(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private static string FormatNumber(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+    private string ProfileOf(RankingLine? line) => _view.ProfileOf(_profile, line).Format();
+
+    private Task ShowReport(RankingLine? line)
+    {
+        var id = line?.Row.Id;
+        var result = Ranking.Result.Results.First(r => r.CandidateId == id).Result;
+        return ReportChanged.InvokeAsync(new SimRun(line?.Row.Label ?? SimRun.CurrentBuildLabel, line?.Row.Detail ?? "", Hero, "", "", ProfileOf(line), result));
+    }
+
+    private void Load(RankingLine line)
+    {
+        if (!Sim.LoadSim(ProfileOf(line)))
+        {
+            Toasts.Show(Sim.ImportStatus);
+            return;
+        }
+        Toasts.Ok($"Loaded the build with {line.Row.Label}.");
+        Views.ShowPage(AppPage.Sim);
+    }
+}

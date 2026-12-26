@@ -8,10 +8,10 @@ public partial class BurstingIce : RimeAbility
     public const int PulseEffectId = 1396;
     public const int WintersEmbraceEffectId = 2303;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect("Bursting Ice", DebuffEffectId, Constants.AoeDuration);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect("Bursting Ice", DebuffEffectId, t.Of<Tuning>().AoeDuration));
 
-    public static readonly AuraDef WintersEmbrace = AuraDef.Effect("Winter's Embrace", WintersEmbraceEffectId,
-        modifiers: StatModifier.More(StatType.DamageScale, Constants.BuffWhileActiveDamageScaleOtherAbilities));
+    public static readonly AuraDef WintersEmbrace = AuraDef.Tuned(t => AuraDef.Effect("Winter's Embrace", WintersEmbraceEffectId,
+        modifiers: StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffWhileActiveDamageScaleOtherAbilities)));
 
     private int _activeDebuffs;
 
@@ -21,13 +21,15 @@ public partial class BurstingIce : RimeAbility
         set
         {
             field = value;
-            _debuff = value > 0 ? Debuff.WithDuration(Duration) : Debuff;
+            _debuff = value > 0 ? Tunings.Aura(Debuff).WithDuration(Duration) : Debuff;
         }
     }
 
-    public double Duration => Constants.AoeDuration + BonusDurationSeconds;
+    public double Duration => Tuned.AoeDuration + BonusDurationSeconds;
 
-    private AuraDef _debuff = Debuff;
+    private AuraDef _debuff;
+
+    private readonly AuraDef _wintersEmbrace;
 
     public List<Func<SimulationContext, double>> PulseDamageMultipliers { get; } = new();
 
@@ -36,11 +38,14 @@ public partial class BurstingIce : RimeAbility
     public BurstingIce(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AoeDamageIntellectCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AoeDamageIntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageScalingTargetCountThreshold;
         DamageLogId = LogIds.Effect(PulseEffectId);
+        _debuff = Tunings.Aura(Debuff);
+        _wintersEmbrace = Tunings.Aura(WintersEmbrace);
     }
 
     public void DealPulse(SimulationContext ctx, EnemyTarget? target, double fraction = 1.0)
@@ -51,16 +56,16 @@ public partial class BurstingIce : RimeAbility
         var multiplier = fraction;
         foreach (var pulseMultiplier in PulseDamageMultipliers) multiplier *= pulseMultiplier(ctx);
         var dealt = DealAoeDamage(ctx, enemies, damageMultiplier: multiplier);
-        if (dealt > 0) hero.AddAnima(Constants.ResourceGainPerHit, ctx, target);
+        if (dealt > 0) hero.AddAnima(Tuned.ResourceGainPerHit, ctx, target);
         Pulsed?.Invoke(ctx);
     }
 
     protected override double DamageScaleFor(SimulationContext ctx)
     {
         var scale = Owner.DamageScale(ctx.CurrentTime);
-        if (Rime.Auras.HasAura(WintersEmbrace, ctx.CurrentTime))
+        if (Rime.Auras.HasAura(_wintersEmbrace, ctx.CurrentTime))
         {
-            var mods = WintersEmbrace.Modifiers;
+            var mods = _wintersEmbrace.Modifiers;
             for (var i = 0; i < mods.Count; i++)
             {
                 if (mods[i].Type == StatType.DamageScale && mods[i].Operation == ModifierOp.MultiplyCompound) scale /= mods[i].Value;
@@ -92,7 +97,7 @@ public partial class BurstingIce : RimeAbility
             };
             ctx.EnemyDemising += demise;
         }
-        debuff = PeriodicEffect.BeginHasted(ctx, hero, Name, Duration, Constants.AoePulsePeriod, tickOnStart: false, partialFinalTick: true,
+        debuff = PeriodicEffect.BeginHasted(ctx, hero, Name, Duration, Tuned.AoePulsePeriod, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) =>
             {
                 DealPulse(c, target, fraction);

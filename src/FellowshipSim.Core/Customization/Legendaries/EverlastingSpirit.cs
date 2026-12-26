@@ -7,7 +7,8 @@ public partial class EverlastingSpirit : Legendary
     public const int BuffEffectId = 1510;
     public const int PulseEffectId = 2450;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Everlasting Spirit", BuffEffectId, Constants.InstantSelfDefensiveTalentDamageReductionLessHealDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Everlasting Spirit", BuffEffectId,
+        t.Of<Tuning>().InstantSelfDefensiveTalentDamageReductionLessHealDuration));
 
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
@@ -18,18 +19,19 @@ public partial class EverlastingSpirit : Legendary
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<Serenity>() is not { } serenity) return;
+        var buff = hero.Tunings.Aura(Buff);
         serenity.Soothed += (ctx, stacks) =>
         {
-            var taken = 1.0 - Constants.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack * stacks;
-            hero.Auras.Apply(Buff.WithModifiers(StatModifier.More(StatType.IncomingDamageMultiplier, taken)), ctx.CurrentTime);
-            Pulse(ctx, hero, Constants.AgilityCoefficient * (1.0 + Constants.AgilityCoefficientMultiplierPerStack * stacks));
+            var taken = Math.Max(0.0, 1.0 - Tuned.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack * stacks);
+            hero.Auras.Apply(buff.WithModifiers(StatModifier.More(StatType.IncomingDamageMultiplier, taken)), ctx.CurrentTime);
+            Pulse(ctx, hero, Tuned.AgilityCoefficient * (1.0 + Tuned.AgilityCoefficientMultiplierPerStack * stacks));
         };
     }
 
     private void Pulse(SimulationContext ctx, Hero hero, double coefficient)
     {
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
-        double threshold = Constants.TargetCountDamageScalingThreshold;
+        double threshold = Tuned.TargetCountDamageScalingThreshold;
         var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
         for (var i = 0; i < enemies.Count; i++)
         {

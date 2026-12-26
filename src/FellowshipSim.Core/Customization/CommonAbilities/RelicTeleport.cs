@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class RelicTeleport : Ability
+public partial class RelicTeleport : Ability
 {
     public const int AbilityId = 1506;
     public const string AbilityName = "Relic Teleport";
@@ -9,7 +11,11 @@ public class RelicTeleport : Ability
 
     public const double PortalSicknessSeconds = 20.0;
 
-    public static readonly AuraDef PortalSickness = AuraDef.Effect("Portal Sickness", PortalSicknessEffectId, PortalSicknessSeconds);
+    public static readonly AuraDef PortalSickness = AuraDef.Tuned(t => AuraDef.Effect("Portal Sickness", PortalSicknessEffectId, t.Of<Tuning>().PortalSicknessSeconds));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public RelicTeleport(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory.Relic)
     {

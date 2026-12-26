@@ -8,6 +8,6 @@ public partial class NaturalKnowledge : Talent
     public override void Bind(Hero hero)
     {
         var sylvie = (Sylvie)hero;
-        sylvie.Nettlebolt.Damaged += (ctx, _) => sylvie.GainMana(Constants.ManaGainOfMaxMana * Sylvie.Mana.Max, ctx);
+        sylvie.Nettlebolt.Damaged += (ctx, _) => sylvie.GainMana(Tuned.ManaGainOfMaxMana * sylvie.ManaMax, ctx);
     }
 }

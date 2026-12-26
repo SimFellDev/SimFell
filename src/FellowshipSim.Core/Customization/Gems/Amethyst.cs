@@ -18,18 +18,18 @@ public class Amethyst : Gem
     [
         new(531, SealedFateSlot, "Sealed Fate", 80, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.05))),
         new(284, BerserkersZealSlot, "Berserker's Zeal", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.CritBonus, 8))),
-        new(306, ReapersReprieveSlot, "Reaper's Reprieve", 220, NodeValues(new(GemValue.HealPercent, 0.12), new(GemValue.Duration, 18))),
+        new(306, ReapersReprieveSlot, "Reaper's Reprieve", 220, NodeValues(new(GemValue.HealPercent, 0.12), new(GemValue.Duration, 18), new(GemValue.Seconds, ReapersReprieveSeconds))),
         new(332, KillerInstinctSlot, "Killer Instinct", 300, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.02))),
         new(334, BlessingOfTheDeathdealerSlot, "Blessing of the Deathdealer", 450, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.02))),
         new(532, SealedFateSlot + SlotsPerRank, "Sealed Fate - II", 600, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.CritChanceBonus, 0.15))),
         new(285, BerserkersZealSlot + SlotsPerRank, "Berserker's Zeal - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.CritBonus, 24))),
-        new(307, ReapersReprieveSlot + SlotsPerRank, "Reaper's Reprieve - II", 1000, NodeValues(new(GemValue.HealPercent, 0.36), new(GemValue.Duration, 18))),
+        new(307, ReapersReprieveSlot + SlotsPerRank, "Reaper's Reprieve - II", 1000, NodeValues(new(GemValue.HealPercent, 0.36), new(GemValue.Duration, 18), new(GemValue.Seconds, ReapersReprieveSeconds))),
         new(333, KillerInstinctSlot + SlotsPerRank, "Killer Instinct - II", 1250, NodeValues(new GemNodeValue(GemValue.CritChanceBonus, 0.06))),
         new(335, BlessingOfTheDeathdealerSlot + SlotsPerRank, "Blessing of the Deathdealer - II", 1500, NodeValues(new GemNodeValue(GemValue.CritPowerBonus, 0.06))),
     ];
 
     public override GemColor Color => GemColor.Amethyst;
-    protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
+    protected override IReadOnlyList<GemNode> CompiledNodes => AllNodes;
 
     protected override bool BindNode(Hero hero, GemNode node)
     {
@@ -59,7 +59,7 @@ public class Amethyst : Gem
 
     private bool _reprieveBound, _healthInPlay;
     private SimTime? _reprieveStart;
-    private double _reprieveTick, _reprieveSeconds;
+    private double _reprieveTick, _reprieveSeconds, _reprievePeriod;
     private readonly List<ScheduledEvent> _reprieveTicks = new();
 
     private void BindReapersReprieve(Hero hero)
@@ -79,7 +79,8 @@ public class Amethyst : Gem
             _reprieveTicks.Clear();
             _reprieveStart = ctx.CurrentTime;
             _reprieveSeconds = node.Value(GemValue.Duration);
-            _reprieveTick = node.Value(GemValue.HealPercent) * ReapersReprieveSeconds / _reprieveSeconds;
+            _reprievePeriod = node.Value(GemValue.Seconds);
+            _reprieveTick = node.Value(GemValue.HealPercent) * _reprievePeriod / _reprieveSeconds;
             if (_healthInPlay) ScheduleReprieveTicks(hero, ctx);
         };
         hero.OnHealthChanged += (_, ctx) =>
@@ -93,10 +94,10 @@ public class Amethyst : Gem
     private void ScheduleReprieveTicks(Hero hero, SimulationContext ctx)
     {
         var share = _reprieveTick;
-        var ticks = (int)Math.Floor((_reprieveSeconds + Tolerance.Rounding) / ReapersReprieveSeconds);
+        var ticks = (int)Math.Floor((_reprieveSeconds + Tolerance.Rounding) / _reprievePeriod);
         for (var k = 1; k <= ticks; k++)
         {
-            var at = _reprieveStart!.Value + SimTime.FromSeconds(k * ReapersReprieveSeconds);
+            var at = _reprieveStart!.Value + SimTime.FromSeconds(k * _reprievePeriod);
             if (at < ctx.CurrentTime) continue;
             _reprieveTicks.Add(ctx.ScheduleAt(at, c => MaxHealthHeal.Instant(c, hero, share), "Reaper's Reprieve"));
         }

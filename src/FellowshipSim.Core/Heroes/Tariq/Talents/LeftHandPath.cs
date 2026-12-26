@@ -9,6 +9,6 @@ public partial class LeftHandPath : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<FaceBreaker>() is { } faceBreaker) faceBreaker.CritChanceBonus += Constants.IncreasedCritChanceIncrease;
+        if (hero.GetAbility<FaceBreaker>() is { } faceBreaker) faceBreaker.CritChanceBonus += Tuned.IncreasedCritChanceIncrease;
     }
 }

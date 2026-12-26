@@ -12,7 +12,7 @@ public partial class Fusillade : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<HeartseekerBarrage>() is not { } barrage) return;
-        barrage.ExtendChannel(Constants.ChanneledMultiProjectileDebuffTalentIncreasedChannelDurationAmount);
-        barrage.ArrowCritChance += CritChance;
+        barrage.ExtendChannel(Tuned.ChanneledMultiProjectileDebuffTalentIncreasedChannelDurationAmount);
+        barrage.ArrowCritChance += Tuned.CritChance;
     }
 }

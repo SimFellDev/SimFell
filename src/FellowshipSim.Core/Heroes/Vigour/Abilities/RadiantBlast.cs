@@ -10,10 +10,11 @@ public partial class RadiantBlast : VigourAbility
 
     public RadiantBlast(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamageIntellectCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamageIntellectCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        ManaCost = AbilityCost;
-        AoeTargetThreshold = Constants.TargetCountThreshold;
+        ManaCost = tuned.AbilityCost;
+        AoeTargetThreshold = tuned.TargetCountThreshold;
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
@@ -38,10 +39,10 @@ public partial class RadiantBlast : VigourAbility
         CritChanceBonus += critBonus;
         try
         {
-            HealArea(ctx, Constants.HealIntellectCoefficient, MembersHealed);
+            HealArea(ctx, Tuned.HealIntellectCoefficient, Tuned.MembersHealed);
             var enemies = ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies : target is { IsSleeping: false } ? [target] : [];
-            var dealt = enemies.Count == 0 ? 0.0 : DealAoeDamage(ctx, enemies, avatar ? AvatarOfLight.Constants.DamageMultiplier : 1.0, extraCritChance: 0.0);
-            if (dealt > 0) Vigour.GainRunes(Constants.RuneResourceGeneration, ctx);
+            var dealt = enemies.Count == 0 ? 0.0 : DealAoeDamage(ctx, enemies, avatar ? Vigour.AvatarOfLight.Tuned.DamageMultiplier : 1.0, extraCritChance: 0.0);
+            if (dealt > 0) Vigour.GainRunes(Tuned.RuneResourceGeneration, ctx);
         }
         finally
         {

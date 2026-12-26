@@ -6,8 +6,8 @@ public partial class Massacre : Talent
 {
     public const int EffectId = 3211;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, EffectId, Constants.StacksToHasteDuration, Constants.StacksToHasteMaxStacks,
-        StatModifier.Add(StatType.Spirit, Constants.StacksToHasteAdditionalHastePerStack));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId, t.Of<Tuning>().StacksToHasteDuration,
+        t.Of<Tuning>().StacksToHasteMaxStacks, StatModifier.Add(StatType.Spirit, t.Of<Tuning>().StacksToHasteAdditionalHastePerStack)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -15,6 +15,9 @@ public partial class Massacre : Talent
     public override void Bind(Hero hero)
     {
         hero.GetAbility<Slaughter>()!.Consumed += (ctx, stacks) =>
-            hero.Auras.Apply(Buff, ctx.CurrentTime, stacks: Math.Min(stacks, Constants.StacksToHasteMaxStacks));
+        {
+            var gained = Math.Min(stacks, Tuned.StacksToHasteMaxStacks);
+            if (gained > 0) hero.Auras.Apply(Buff, ctx.CurrentTime, stacks: gained);
+        };
     }
 }

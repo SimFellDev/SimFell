@@ -81,9 +81,9 @@
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private const string IncomingTip = "Enemies hit the party. A tank's sim reports the damage the hero takes and the external healing it requires; "
-        + "a healer's sim reports the party's health, the healing and the deaths.";
+        + "a healer's sim reports the healing, the deaths and the healing deficit.";
 
-    private const string DeathsTip = "Off, a member's health stops at 1 and no member dies (deaths=false). On, a tank in its own sim dies only to a boss mechanic that kills it from full health; any other hit that would kill it leaves it at 30% to 70% of its health.";
+    private const string DeathsTip = "A hit that would kill leaves the member at 30% to 70% of its health, and the fight continues. On, a healer's sim counts each one as a death, and a tank's sim a boss mechanic one of the tank's ready defensives would have stopped. Off, no death is counted (deaths=false).";
 
     private const string DifficultyTip = "The game's difficulty of the damage pattern's hits: each hit's damage is times the difficulty's damage scale. A dungeon fight has its dungeon's difficulty.";
 

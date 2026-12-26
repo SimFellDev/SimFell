@@ -10,19 +10,23 @@ public partial class ResplendentDawn : Legendary
 
     public const int MaxStacks = 5;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Resplendent Dawn", BuffEffectId, Constants.ReducedCastTimeBuffDuration, MaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Resplendent Dawn", BuffEffectId,
+        t.Of<Tuning>().ReducedCastTimeBuffDuration, t.Of<Tuning>().MaxStacks));
 
     public override void Bind(Hero hero)
     {
         if (hero is not Vigour vigour) return;
-        vigour.RuneOfRenewal.RuneModifiers.Add(StatModifier.More(StatType.MaxHealth, RuneMaxHealthMultiplier));
+        vigour.RuneOfRenewal.RuneModifiers.Add(StatModifier.More(StatType.MaxHealth, Tuned.RuneMaxHealthMultiplier));
         var dawnflare = vigour.Dawnflare;
-        dawnflare.DamageMultipliers.Add(_ => Constants.IncreasedDamageDamageMultiplier);
-        dawnflare.CastTimeReduction = now => vigour.Auras.GetStacks(Buff, now) * Constants.ReducedCastTimeBuffReducedCastTimeInSeconds;
-        dawnflare.Cast += ctx => vigour.Auras.Apply(Buff, ctx.CurrentTime);
+        dawnflare.DamageMultipliers.Add(_ => Tuned.IncreasedDamageDamageMultiplier);
+        dawnflare.CastTimeReduction = now => vigour.Auras.GetStacks(Buff, now) * Tuned.ReducedCastTimeBuffReducedCastTimeInSeconds;
+        dawnflare.Cast += ctx =>
+        {
+            if (Tuned.MaxStacks > 0) vigour.Auras.Apply(Buff, ctx.CurrentTime);
+        };
         dawnflare.Dealt += (ctx, damage) =>
         {
-            var heal = damage * Constants.CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction;
+            var heal = damage * Tuned.CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction;
             if (heal <= 0) return;
             foreach (var member in ctx.Party)
             {

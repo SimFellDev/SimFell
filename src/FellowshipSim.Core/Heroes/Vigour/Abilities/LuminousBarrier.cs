@@ -10,26 +10,32 @@ public partial class LuminousBarrier : RuneAbility
     public const int ResidualEffectId = 2838;
     public const double ResidualSeconds = 15.0;
     public const double ResidualDamageTaken = 0.95;
-    public static readonly AuraDef Residual = AuraDef.Effect("Residual Luminosity", ResidualEffectId, ResidualSeconds,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, ResidualDamageTaken));
+    public static readonly AuraDef Residual = AuraDef.Tuned(t => AuraDef.Effect("Residual Luminosity", ResidualEffectId, t.Of<Tuning>().ResidualSeconds,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().ResidualDamageTaken)));
 
     public double DurationMultiplier { get; set; } = 1.0;
 
-    public double DurationSeconds => AbilityDuration * DurationMultiplier;
+    public double DurationSeconds => Tuned.AbilityDuration * DurationMultiplier;
+
+    protected override double SingleRunes => Tuned.ResourceFractionCost;
+
+    protected override double GrandDesignRunes => Tuned.ChargeUpMultipleCost;
+
+    protected override double GrandDesignPower => Tuned.ChargeUpMultipleDamageMultiplier;
 
     public LuminousBarrier(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        SetCooldown(AbilityCooldown, Constants.BaselineChargeCount, scalesWithHaste: true);
+        SetCooldown(AbilityCooldown, Tunings.Of<Tuning>().BaselineChargeCount, scalesWithHaste: true);
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
-    public void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    public void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     public double ShieldAmount(SimulationContext ctx, double power)
     {
         var now = ctx.CurrentTime;
-        return Constants.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power * Owner.AbilityHealMultiplier(this, now);
+        return Tuned.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power * Owner.AbilityHealMultiplier(this, now);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -46,7 +52,7 @@ public partial class LuminousBarrier : RuneAbility
     {
         var now = ctx.CurrentTime;
         var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, Owner) && a.EffectId == AbsorbEffectId && a.IsActive(now));
-        var absorb = ctx.ApplyAbsorb(member, Owner, AbsorbEffectId, amount, DurationSeconds, ConsumptionScaler, this);
+        var absorb = ctx.ApplyAbsorb(member, Owner, AbsorbEffectId, amount, DurationSeconds, Tuned.ConsumptionScaler, this);
         if (absorb == null) return null;
         if (old != null) member.Actor.Auras.Apply(Residual, now);
         ScheduleEnd(ctx, member, absorb);

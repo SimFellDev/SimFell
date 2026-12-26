@@ -170,10 +170,10 @@ public class VigourTests
     public void Dawnbreaker_Orbs_Scale_By_The_Target()
     {
         var (ctx, hero, _) = Fight();
-        var tank = DawnbreakerOrb.HealScale(ctx.Party[1]);
+        var tank = hero.DawnbreakerOrb.HealScale(ctx.Party[1]);
         Assert.Equal(Math.Clamp(ctx.Party[1].Record.StaminaToMaxHealthMultiplier / Vigour.HeroStaminaToMaxHealthMultiplier, 0.5, 2.0), tank, 9);
-        Assert.Equal(1.0, DawnbreakerOrb.HealScale(ctx.HeroMember), 9);
-        Assert.Equal(2.5, DawnbreakerOrb.DamageScale(ctx.ActiveEnemies[0]), 9);
+        Assert.Equal(1.0, hero.DawnbreakerOrb.HealScale(ctx.HeroMember), 9);
+        Assert.Equal(2.5, hero.DawnbreakerOrb.DamageScale(ctx.ActiveEnemies[0]), 9);
         Assert.Equal(7.225, DawnbreakerOrb.Constants.HealIntellectCoefficient, 9);
         Assert.Equal(5.328, DawnbreakerOrb.Constants.DamageIntellectCoefficient, 9);
         Assert.Equal(0.08, DawnbreakerOrb.Constants.ResourceFractionGainPerHit, 9);
@@ -184,7 +184,7 @@ public class VigourTests
         RunTo(ctx, 6);
         Assert.False(hero.DawnbreakerOrb.IsActive(ctx.CurrentTime));
         Assert.All(heals.Where(h => h.Id == DawnbreakerOrb.AbilityId),
-            h => Assert.Equal(7.225 * Int(hero) * DawnbreakerOrb.HealScale(h.Member), h.Raw, 6));
+            h => Assert.Equal(7.225 * Int(hero) * hero.DawnbreakerOrb.HealScale(h.Member), h.Raw, 6));
     }
 
     private const double KorosHealth = 64028.65, FiendHealth = 7857.38;
@@ -199,8 +199,8 @@ public class VigourTests
         var build = new CharacterBuild { Hero = "Vigour", PrimaryStat = 200, Stamina = 500 };
         new MonteCarloSimulator(() =>
         {
-            var hero = HeroImporter.Import(build);
-            hero.OnDamageDealt += (in DamageContext hit) => scales.Add(DawnbreakerOrb.DamageScale(hit.Target!));
+            var hero = (Vigour)HeroImporter.Import(build);
+            hero.OnDamageDealt += (in DamageContext hit) => scales.Add(hero.DawnbreakerOrb.DamageScale(hit.Target!));
             return hero;
         }, FellowshipSim.Core.APL.AplParser.ParseScript("actions+=/dawnbreaker_orb")).Run(SimTime.FromSeconds(60), iterations: 20, degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon));
@@ -265,7 +265,7 @@ public class VigourTests
         hero.RunicProliferation.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(6, hero.RunesHeld, 6);
         Assert.True(hero.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime));
-        Assert.Equal(1.2, RunicProliferation.RuneAbilityEnhancement, 9);
+        Assert.Equal(1.2, hero.RunicProliferation.RuneAbilityEnhancement, 9);
     }
 
     [Fact]
@@ -536,8 +536,8 @@ public class VigourTests
         var (ctx, hero, _) = Fight(MeticulousRunesmith.TalentId);
         hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
         RunTo(ctx, 8);
-        Assert.Equal(9 * Int(hero) * (1 + hero.Expertise(ctx.CurrentTime)), MeticulousRunesmith.MaxAbsorb(hero, ctx.CurrentTime), 6);
-        Assert.All(ctx.Party, m => Assert.InRange(m.AbsorbAmount(ctx.CurrentTime), 0, MeticulousRunesmith.MaxAbsorb(hero, ctx.CurrentTime) + 1e-6));
+        Assert.Equal(9 * Int(hero) * (1 + hero.Expertise(ctx.CurrentTime)), hero.Talents.OfType<MeticulousRunesmith>().Single().MaxAbsorb(hero, ctx.CurrentTime), 6);
+        Assert.All(ctx.Party, m => Assert.InRange(m.AbsorbAmount(ctx.CurrentTime), 0, hero.Talents.OfType<MeticulousRunesmith>().Single().MaxAbsorb(hero, ctx.CurrentTime) + 1e-6));
         Assert.Contains(ctx.Party, m => m.AbsorbAmount(ctx.CurrentTime) > 0);
     }
 

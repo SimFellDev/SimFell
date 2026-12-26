@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Domain;
 
 public enum AbilityCategory
@@ -24,9 +26,16 @@ public abstract class Ability
     public TallyName TallyName { get; }
     public CooldownId CooldownId { get; }
     public Hero Owner { get; }
+    public Tunings Tunings => Owner.Tunings;
     public AbilityCategory Category { get; }
-    public double BaseCoefficient { get; protected set; }
-    public SimTime CastTime { get; protected set; }
+    public double BaseCoefficient { get; protected set => field = Overridden(AbilityField.Coefficient, value); }
+
+    public SimTime CastTime
+    {
+        get;
+        protected set => field = _override is null ? value : SimTime.FromSeconds(_override.Replace(AbilityField.CastTime, value.TotalSeconds));
+    }
+
     public SimTime Cooldown { get; protected set; }
     public int MaxCharges { get; protected set; } = 1;
     public bool IgnoresGcd { get; protected set; } = false;
@@ -41,7 +50,9 @@ public abstract class Ability
 
     public int DamageLogId { get; protected set; }
 
-    public double DamageMultiplier { get; protected set; } = 1.0;
+    public double DamageMultiplier { get; protected set; }
+
+    public virtual bool DealsOwnDamage => BaseCoefficient > 0;
 
     public double CritChanceBonus { get; set; } = 0.0;
 
@@ -94,6 +105,10 @@ public abstract class Ability
         DamageLogId = id;
         HealLogId = id;
         Name = name;
+        owner.Tunings.NoteRecord(this);
+        _override = owner.OverrideOf(this);
+        _baseDamageMultiplier = Overridden(AbilityField.DamageMultiplier, 1.0);
+        DamageMultiplier = _baseDamageMultiplier;
         TallyName = TallyName.Of(name);
         CooldownId = owner.CooldownIdOf(this);
         Category = category;
@@ -105,17 +120,41 @@ public abstract class Ability
 
     public virtual void Connect() { }
 
+    private readonly AbilityOverride? _override;
+
+    private readonly double _baseDamageMultiplier;
+
     private double _cooldownPostAdditive;
+
+    public double BaseCooldownSeconds { get; private set; }
+
+    public int BaseCharges { get; private set; } = 1;
+
+    protected int DefaultCharges { get; private set; } = 1;
+
+    private double Overridden(AbilityField field, double value) => _override?.Replace(field, value) ?? value;
 
     public void AddCooldownPostAdditive(double seconds)
     {
         _cooldownPostAdditive += seconds;
-        Cooldown += SimTime.FromSeconds(seconds);
+        var changed = Cooldown + SimTime.FromSeconds(seconds);
+        Cooldown = changed > SimTime.Zero ? changed : SimTime.Zero;
     }
 
     protected void SetCooldown(double seconds, int charges = 1, bool scalesWithHaste = false)
     {
-        Cooldown = SimTime.FromSeconds(seconds + _cooldownPostAdditive);
+        BaseCooldownSeconds = Overridden(AbilityField.Cooldown, seconds);
+        DefaultCharges = charges;
+        BaseCharges = (int)Overridden(AbilityField.Charges, charges);
+        ApplyCooldown(BaseCooldownSeconds, BaseCharges, scalesWithHaste);
+    }
+
+    protected void ChangeCooldown(double multiplier = 1.0, int addedCharges = 0, bool scalesWithHaste = false) =>
+        ApplyCooldown(BaseCooldownSeconds * multiplier, BaseCharges + addedCharges, scalesWithHaste);
+
+    private void ApplyCooldown(double seconds, int charges, bool scalesWithHaste)
+    {
+        Cooldown = SimTime.FromSeconds(Math.Max(0.0, seconds + _cooldownPostAdditive));
         MaxCharges = charges;
         var hasted = seconds > 0 && scalesWithHaste && Category != AbilityCategory.Weapon;
         ChargesRechargeWithHaste = hasted && charges > 1;
@@ -130,9 +169,11 @@ public abstract class Ability
     }
 
     public void AddDamageMultiplier(double multiplier) => DamageMultiplier *= multiplier;
-    public void ResetDamageMultiplier() => DamageMultiplier = 1.0;
+    public void ResetDamageMultiplier() => DamageMultiplier = _baseDamageMultiplier;
 
     public bool IsInstant => CastTime == SimTime.Zero;
+
+    public virtual bool UsesCastTime => true;
 
     public bool Held { get; set; }
 

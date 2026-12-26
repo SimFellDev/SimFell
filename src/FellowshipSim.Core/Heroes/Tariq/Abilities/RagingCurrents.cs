@@ -1,12 +1,18 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
-public class RagingCurrents : TariqAbility
+public partial class RagingCurrents : TariqAbility
 {
     public const int AbilityId = 1230;
     public const string AbilityName = "Raging Currents";
     public const double Coefficient = 1.54;
     public const int DamageEffectId = 1767;
     public const double PeriodSeconds = 1.0;
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public RagingCurrents(Tariq owner) : base(owner, AbilityId, AbilityName)
     {

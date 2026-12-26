@@ -8,16 +8,17 @@ public partial class SkyCrash : XavianAbility
 
     public SkyCrash(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.AoeDamageStrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AoeDamageStrengthCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges);
         IgnoresGcd = true;
-        AoeTargetThreshold = Constants.AoeDamageScalingTargetCountThreshold;
+        AoeTargetThreshold = tuned.AoeDamageScalingTargetCountThreshold;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        ctx.Schedule(SimTime.FromSeconds(DamageDelaySeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.DamageDelaySeconds), c =>
         {
             if (c.ActiveEnemies.Count > 0) DealAoeDamage(c, c.ActiveEnemies);
             Crashed?.Invoke(c);

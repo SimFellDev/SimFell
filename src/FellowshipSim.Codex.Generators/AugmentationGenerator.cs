@@ -77,10 +77,10 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
 
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    private sealed record Declared(string Namespace, string Name, string Type, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
+    private sealed record Declared(string Namespace, string Name, string Type, EquatableArray<string> Members, EquatableArray<string> Fields, DeclaredTuning Tuning, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Type == other.Type
-            && Members.Equals(other.Members) && Fields.Equals(other.Fields);
+            && Members.Equals(other.Members) && Fields.Equals(other.Fields) && Tuning.Equals(other.Tuning);
 
         public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
@@ -127,7 +127,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!augmentation) return null;
-        return new Declared(NamespaceOf(node)!, type.Name, kind, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
+        return new Declared(NamespaceOf(node)!, type.Name, kind, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]), DeclaredTuning.Of(type),
             node.Identifier.GetLocation());
     }
 
@@ -358,7 +358,9 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
         var matched = new HashSet<int>();
-        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First())
+        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).Where(d => !d.Tuning.IsHandWritten).ToList();
+        var classNames = new HashSet<string>(classes.Select(d => d.Namespace + "." + d.Name), StringComparer.Ordinal);
+        foreach (var declaredClass in classes
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
             var candidates = byClass[declaredClass.Name].Where(r => declaredClass.Type.Length == 0 || r.Type == declaredClass.Type).ToList();
@@ -420,6 +422,10 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                     TuningNames.Write(source, tunings, false, !first);
                 }
             }
+            TuningNames.WriteTuned(context, source, DeclaredName, declaredClass.Location, declaredClass.Name, owner, declaredClass.Tuning,
+                declaredClass.Tuning.Hides(classNames),
+                all.Where(c => !members.Contains(c.Name)).Select(c => new TuningField(c.Name, c.Type)),
+                members.Contains(TuningNames.ConstantsName) ? [] : tunings);
             if (written.Contains(record.Type + IconSuffix))
             {
                 source.Append("\n    public override string? Icon => ").Append(record.Type).Append("Icon;\n");

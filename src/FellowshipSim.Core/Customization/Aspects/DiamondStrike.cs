@@ -12,15 +12,16 @@ public partial class DiamondStrike : Aspect
     public const double DamagePerAmplifyStack = 0.40;
     public const double DamagePerHarmoniousSoulStack = 0.35;
 
-    public static readonly AuraDef Amplified = AuraDef.Effect("Diamond Strike: Amplified", AmplifyEffectId, AmplifySeconds, AmplifyMaxStacks);
+    public static readonly AuraDef Amplified = AuraDef.Tuned(t => AuraDef.Effect("Diamond Strike: Amplified", AmplifyEffectId,
+        t.Of<Tuning>().AmplifySeconds, t.Of<Tuning>().AmplifyMaxStacks));
 
     public override int Id => AspectId;
     public override string Name => AspectName;
 
     public override void Bind(Hero hero)
     {
-        var beam = new Beam(hero, ForRank(Constants.DamagePrimaryAttributeCoefficientByRank));
-        var rppm = new RealPpm(ProcKey, AspectProcsPerMinute);
+        var beam = new Beam(hero, ForRank(Tuned.DamagePrimaryAttributeCoefficientByRank));
+        var rppm = new RealPpm(ProcKey, Tuned.AspectProcsPerMinute);
         hero.OnDamageDealt += (in dmg) =>
         {
             if (dmg.Target is not { } target || dmg.SimContext is not { } ctx || dmg.AbilityId == beam.DamageLogId) return;
@@ -29,7 +30,7 @@ public partial class DiamondStrike : Aspect
             var amplified = target.Auras.GetStacks(Amplified, now);
             var harmonious = hero.Gems.OfType<Diamond>().FirstOrDefault()?.HarmoniousSoul;
             var soul = harmonious == null ? 0 : hero.Auras.GetStacks(harmonious, now);
-            beam.DealDamage(ctx, target, damageMultiplier: (1.0 + DamagePerAmplifyStack * amplified) * (1.0 + DamagePerHarmoniousSoulStack * soul));
+            beam.DealDamage(ctx, target, damageMultiplier: (1.0 + Tuned.DamagePerAmplifyStack * amplified) * (1.0 + Tuned.DamagePerHarmoniousSoulStack * soul));
             target.Auras.Apply(Amplified, now);
         };
     }

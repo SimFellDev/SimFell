@@ -4,7 +4,8 @@ public partial class SkystridersSupremacy : ElarionAbility
 {
     public const int BuffEffectId = 2009;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Skystrider's Supremacy", BuffEffectId, AbilityDuration, Constants.MaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Skystrider's Supremacy", BuffEffectId,
+        t.Of<Tuning>().AbilityDuration, t.Of<Tuning>().MaxStacks));
 
     public AuraDef CastBuff { get; set; } = Buff;
 

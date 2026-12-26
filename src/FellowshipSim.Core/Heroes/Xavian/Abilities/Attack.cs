@@ -7,8 +7,9 @@ public partial class Attack : XavianAbility
 
     public Attack(Xavian owner) : base(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
-        SetCooldown(Constants.SwingTimer, scalesWithHaste: true);
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        SetCooldown(tuned.SwingTimer, scalesWithHaste: true);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
         IsAutoAttack = true;
@@ -19,7 +20,7 @@ public partial class Attack : XavianAbility
     {
         TriggerCooldown(ctx);
         if (target is not { IsSleeping: false }) return;
-        var avoided = ctx.Outcomes.RollProc(AvoidedProcKey, AvoidChance, ctx, target);
+        var avoided = ctx.Outcomes.RollProc(AvoidedProcKey, Tuned.AvoidChance, ctx, target);
         DealDamage(ctx, target, avoided ? 0.0 : 1.0, canCrit: !avoided);
     }
 }

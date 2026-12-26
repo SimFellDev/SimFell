@@ -24,6 +24,7 @@ public static class CombatantInfoFields
     public const string GemPowers = "gemPowers";
     public const string Quality = "quality";
     public const string Upgrades = "upgrades";
+    public const string ItemLevel = "itemLevel";
     public const string WeaponTraits = "weaponTraits";
     public const string NeckTraits = "neckTraits";
     public const string Points = "points";

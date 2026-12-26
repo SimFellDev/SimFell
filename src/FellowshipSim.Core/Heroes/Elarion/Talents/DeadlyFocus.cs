@@ -11,9 +11,9 @@ public partial class DeadlyFocus : Talent
     {
         if (hero.GetAbility<FocusedShot>() is { } focusedShot)
         {
-            focusedShot.AddDamageMultiplier(Constants.EnhancedDamageScaler);
-            focusedShot.FocusGainMultiplier *= Constants.EnhancedResourceGenerationScaler;
+            focusedShot.AddDamageMultiplier(Tuned.EnhancedDamageScaler);
+            focusedShot.FocusGainMultiplier *= Tuned.EnhancedResourceGenerationScaler;
         }
-        hero.GetAbility<CelestialShot>()?.AddDamageMultiplier(Constants.EnhancedDamageScaler);
+        hero.GetAbility<CelestialShot>()?.AddDamageMultiplier(Tuned.EnhancedDamageScaler);
     }
 }

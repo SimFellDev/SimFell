@@ -9,13 +9,13 @@ public partial class FocusedShot : ElarionAbility
     public FocusedShot(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().AgilityCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        Elarion.GainFocus(Constants.FocusGain * FocusGainMultiplier, ctx, target);
+        Elarion.GainFocus(Tuned.FocusGain * FocusGainMultiplier, ctx, target);
         DealDamage(ctx, target, onLanded: (c, dealt) =>
         {
             if (dealt > 0) Landed?.Invoke(c, target);

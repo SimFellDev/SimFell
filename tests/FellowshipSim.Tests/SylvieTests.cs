@@ -67,7 +67,7 @@ public class SylvieTests
         Assert.Equal(31.2, hero.FluttercallHeal.ManaCostNow(SimTime.Zero), 9);
         Assert.Equal(48.8, hero.RestoreLife.ManaCostNow(SimTime.Zero), 9);
         Assert.Equal(63.2, hero.LifePetal.ManaCostNow(SimTime.Zero), 9);
-        Assert.Equal(4, Sylvie.PinkFlutterflies);
+        Assert.Equal(4, hero.PinkFlutterflies);
         Assert.Equal(18, Sylvie.TalentTree.Length);
     }
 
@@ -155,7 +155,7 @@ public class SylvieTests
         Assert.Equal(7, ticks.Count);
         Assert.Equal(5.899 * 300 * (1 - 0.68 * 2 / 14.0), ticks[0].Raw, 6);
         Assert.Equal(5.899 * 300 * 0.32, ticks[^1].Raw, 6);
-        Assert.Equal(0.9932, LifePetal.Wane(0), 9);
+        Assert.Equal(0.9932, hero.LifePetal.Wane(0), 9);
         Assert.Equal(2, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
         Assert.All(ticks, t => Assert.True(t.Member.IsHero || t.Member.Health.Share > 0));
     }

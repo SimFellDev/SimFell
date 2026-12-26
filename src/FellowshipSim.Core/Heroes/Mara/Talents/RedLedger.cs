@@ -11,7 +11,7 @@ public partial class RedLedger : Talent
         hero.TargetCritChanceBonuses.Add((_, _) =>
         {
             var bleeding = mara.SimContext is { } ctx ? mara.Hemorrhage.ActiveCount(ctx) : 0;
-            return bleeding == 0 ? 0.0 : Math.Min(Constants.MaxThreshold, Constants.AdditionalHaste + Constants.AdditionalHastePerAdditionalTarget * (bleeding - 1));
+            return bleeding == 0 ? 0.0 : Math.Min(Tuned.MaxThreshold, Tuned.AdditionalHaste + Tuned.AdditionalHastePerAdditionalTarget * (bleeding - 1));
         });
     }
 }

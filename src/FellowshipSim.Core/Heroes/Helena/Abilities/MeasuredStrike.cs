@@ -7,10 +7,11 @@ public partial class MeasuredStrike : HelenaAbility
     public MeasuredStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
-        AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        AoeTargetThreshold = tuned.DamageScalingTargetCountThreshold;
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), tuned.ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), tuned.ReductionSeconds));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

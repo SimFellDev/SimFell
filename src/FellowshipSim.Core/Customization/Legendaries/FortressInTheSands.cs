@@ -9,8 +9,9 @@ public partial class FortressInTheSands : Legendary
 
     public const double ReductionIncomingDamageMultiplier = 0.8;
 
-    public static readonly AuraDef Reduction = AuraDef.Effect("Fortress in the Sands", ReductionEffectId, SolarShield.Constants.BuffDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, ReductionIncomingDamageMultiplier));
+    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Effect("Fortress in the Sands", ReductionEffectId,
+        t.Of<SolarShield.Tuning>().BuffDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().ReductionIncomingDamageMultiplier)));
 
     public override void Bind(Hero hero)
     {

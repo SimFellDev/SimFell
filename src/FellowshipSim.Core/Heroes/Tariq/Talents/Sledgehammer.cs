@@ -19,10 +19,10 @@ public partial class Sledgehammer : Talent
             if (dealt <= 0.0) return;
             var nearby = ctx.Outcomes.SelectTargets(DamageId, ctx.ActiveEnemiesExcept(target), ctx);
             if (nearby.Count == 0) return;
-            var falloff = nearby.Count > Constants.TargetThresholdForDamageScale ? Math.Sqrt((double)Constants.TargetThresholdForDamageScale / nearby.Count) : 1.0;
+            var falloff = nearby.Count > Tuned.TargetThresholdForDamageScale ? Math.Sqrt((double)Tuned.TargetThresholdForDamageScale / nearby.Count) : 1.0;
             for (var i = 0; i < nearby.Count; i++)
             {
-                ctx.ApplyDamage(hero, nearby[i], dealt * Constants.DamageScaler * falloff, DamageId, TalentTallyName, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(hero, nearby[i], dealt * Tuned.DamageScaler * falloff, DamageId, TalentTallyName, canCrit: false, 0.0, 1.0);
             }
         };
     }

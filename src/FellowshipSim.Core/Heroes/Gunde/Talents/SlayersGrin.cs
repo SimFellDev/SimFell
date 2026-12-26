@@ -10,6 +10,6 @@ public partial class SlayersGrin : Talent
     public override void Bind(Hero hero)
     {
         var gunde = (Gunde)hero;
-        gunde.FeatherCollected += ctx => hero.ReduceCooldown<Rupture>(SimTime.FromSeconds(Constants.ReductionInSeconds), ctx.CurrentTime);
+        gunde.FeatherCollected += ctx => hero.ReduceCooldown<Rupture>(SimTime.FromSeconds(Tuned.ReductionInSeconds), ctx.CurrentTime);
     }
 }

@@ -7,8 +7,8 @@ public partial class DeadlyScheme : Talent
     public const int StackEffectId = 2434;
     public const int ActiveEffectId = 2068;
 
-    public static readonly AuraDef Stacks = AuraDef.Effect(TalentName, StackEffectId, maxStacks: Constants.MaxStack);
-    public static readonly AuraDef Active = AuraDef.Effect("Deadly Scheme: Active", ActiveEffectId, Constants.BuffDuration);
+    public static readonly AuraDef Stacks = AuraDef.Tuned(t => AuraDef.Effect(TalentName, StackEffectId, maxStacks: t.Of<Tuning>().MaxStack));
+    public static readonly AuraDef Active = AuraDef.Tuned(t => AuraDef.Effect("Deadly Scheme: Active", ActiveEffectId, t.Of<Tuning>().BuffDuration));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -40,7 +40,7 @@ public partial class DeadlyScheme : Talent
             _changing = true;
             hero.Auras.Remove(Active, cast.Time);
             _changing = false;
-            cast.CritChance += Constants.AdditionalCritChance;
+            cast.CritChance += Tuned.AdditionalCritChance;
             Show(hero, cast.Time);
         };
         hero.Auras.OnRemoved += (aura, at) =>
@@ -58,7 +58,7 @@ public partial class DeadlyScheme : Talent
         {
             if (_changing || aura.Id != Stacks.Id) return;
             _fight = hero.SimContext;
-            _energy = aura.Stacks * Constants.ResourcePerStack + _energy % Constants.ResourcePerStack;
+            _energy = aura.Stacks * Tuned.ResourcePerStack + _energy % Tuned.ResourcePerStack;
         };
     }
 
@@ -66,14 +66,16 @@ public partial class DeadlyScheme : Talent
 
     private bool _spentWhileActive;
 
-    private int HeldStacks => _spentWhileActive ? (int)(_energy / Constants.ResourcePerStack) : Constants.MaxStack;
+    private int HeldStacks => _spentWhileActive ? Math.Min(Tuned.MaxStack, EnergyStacks) : Tuned.MaxStack;
+
+    private int EnergyStacks => (int)(_energy / Tuned.ResourcePerStack + Tolerance.CountRounding);
 
     private void Show(Hero hero, SimTime now)
     {
-        var stacks = (int)(_energy / Constants.ResourcePerStack);
-        if (stacks >= Constants.MaxStack)
+        var stacks = EnergyStacks;
+        if (stacks >= Tuned.MaxStack)
         {
-            _energy -= Constants.MaxStack * Constants.ResourcePerStack;
+            _energy -= Tuned.MaxStack * Tuned.ResourcePerStack;
             _spentWhileActive = false;
             _changing = true;
             hero.Auras.Remove(Stacks, now);

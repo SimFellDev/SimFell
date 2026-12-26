@@ -1,0 +1,20 @@
+@using FellowshipSim.Core.Overrides
+<Card Title="Overrides">
+    <SettingLinesTabs State="State" Keys="SimPageState.OverrideKeys" Overrides="State.OverrideLines" Build="State.Build" CheckBuilds="State.RunBuilds"
+                      OnChanged="OnChanged" Placeholder="override.ability.frost_bolt.coefficient=2.2">
+        <p class="hint">Each override replaces one game value in every run, before talents and gear apply.</p>
+        <OverrideFields Build="State.Build" Overrides="State.Overrides" Problem="entry => State.OverrideProblem(entry)" OnChange="ChangeAsync" />
+    </SettingLinesTabs>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task ChangeAsync(IReadOnlyList<EngineOverride> overrides)
+    {
+        State.Overrides = overrides;
+        return OnChanged.InvokeAsync();
+    }
+}

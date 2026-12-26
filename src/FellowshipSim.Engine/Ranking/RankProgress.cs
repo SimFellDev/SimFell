@@ -1,0 +1,3 @@
+namespace FellowshipSim.Engine.Ranking;
+
+public sealed record RankProgress(int Stage, int Stages, long FightsDone, long FightsExpected, int CandidatesLeft = 0);

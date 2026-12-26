@@ -11,8 +11,9 @@ public partial class IceComet : RimeAbility
 
     public IceComet(Rime owner) : this(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.DamageIntellectCoefficient;
-        AoeTargetThreshold = Constants.TargetCountThreshold;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamageIntellectCoefficient;
+        AoeTargetThreshold = tuned.TargetCountThreshold;
         DamageLogId = DamageId;
     }
 
@@ -31,9 +32,9 @@ public partial class IceComet : RimeAbility
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null);
             return false;
         }
-        if (Rime.WinterOrbs < AbilityCost)
+        if (!Rime.HasWinterOrbs(Tuned.AbilityCost))
         {
-            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Tuned.AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;
         }
         refusal = default;
@@ -42,7 +43,7 @@ public partial class IceComet : RimeAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        Rime.SpendWinterOrbs(AbilityCost, ctx);
+        Rime.SpendWinterOrbs(Tuned.AbilityCost, ctx);
         Launch(ctx, target, ImpactDelay(ctx), raisesStruck: true);
     }
 
@@ -51,8 +52,8 @@ public partial class IceComet : RimeAbility
 
     private double ImpactDelay(SimulationContext ctx)
     {
-        var hasted = Math.Max(0.0, ImpactDelayHastedSeconds - (CurrentCast?.DelayReductionSeconds ?? 0.0));
-        return ImpactDelayFixedSeconds + hasted / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        var hasted = Math.Max(0.0, Tuned.ImpactDelayHastedSeconds - (CurrentCast?.DelayReductionSeconds ?? 0.0));
+        return Tuned.ImpactDelayFixedSeconds + hasted / (1.0 + Owner.GetHaste(ctx.CurrentTime));
     }
 
     private void Launch(SimulationContext ctx, EnemyTarget target, double delaySeconds, bool raisesStruck)

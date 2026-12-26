@@ -8,8 +8,8 @@ public partial class DeepRend : Talent
     public override void Bind(Hero hero)
     {
         var gunde = (Gunde)hero;
-        gunde.Rend.TickRate = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
-        gunde.FeatherGroupChanceOnOneEnemy = Constants.IncreasedDropAmountDropChance;
-        gunde.FeathersPerGroupOnOneEnemy = Constants.IncreasedDropAmountNewAmount;
+        gunde.Rend.TickRate = Tuned.ReducedTickSpeedPeriodFrequencyIncrease;
+        gunde.FeatherGroupChanceOnOneEnemy = Tuned.IncreasedDropAmountDropChance;
+        gunde.FeathersPerGroupOnOneEnemy = Tuned.IncreasedDropAmountNewAmount;
     }
 }

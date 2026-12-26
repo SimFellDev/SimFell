@@ -9,7 +9,7 @@ public sealed partial class Mara : Hero
 
     public const double EnergyTickSeconds = 0.1;
 
-    public const double EnergyLostToTimerRestartSeconds = PeriodicEffect.ServerFrameSeconds;
+    public static readonly SimTime EnergyLostToTimerRestart = SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds);
 
     public static readonly ResourceDef Energy = new("Energy", Max: HeroMaxResources, Initial: HeroResources);
 
@@ -44,13 +44,13 @@ public sealed partial class Mara : Hero
 
     public override void Initialize()
     {
-        AddResource(Energy);
-        AddResource(ComboPoints);
+        AddResource(Energy, Tuned.HeroMaxResources, Tuned.HeroResources);
+        AddResource(ComboPoints, Tuned.HeroMaxResourcesSecond, Tuned.HeroResourcesSecond);
         SpiritRefundResource = ComboPoints;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        GlobalCooldownSeconds = GlobalCooldown;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        GlobalCooldownSeconds = Tuned.GlobalCooldown;
         GlobalCooldownScalesWithHaste = false;
 
         Hemorrhage = new Hemorrhage(this);
@@ -104,6 +104,8 @@ public sealed partial class Mara : Hero
     public VolatilePoison VolatilePoison { get; private set; } = null!;
     public CausticPoison CausticPoison { get; private set; } = null!;
 
+    internal MaidenOfDeath.Tuning MaidenTuning => field ??= Tunings.Of<MaidenOfDeath.Tuning>();
+
     public HashSet<int> PoisonDamageIds { get; } = new();
 
     private SimTime _energyRegeneratedAt;
@@ -114,13 +116,13 @@ public sealed partial class Mara : Hero
 
     private double EnergyRate(SimTime now, double hasteFactor)
     {
-        var rate = EnergyPerSecond * hasteFactor;
+        var rate = Tuned.EnergyPerSecond * hasteFactor;
         foreach (var multiplier in EnergyRegenMultipliers) rate *= multiplier(now);
         return rate;
     }
 
     private double EnergyTickRate(SimTime now, double hasteFactor) =>
-        Auras.HasAura(SeethingPoison.PredatorsRush, now) ? hasteFactor * SeethingPoison.PredatorsRushEnergyRegen : hasteFactor;
+        Auras.HasAura(SeethingPoison.PredatorsRush, now) ? hasteFactor * SeethingPoison.Tuned.PredatorsRushEnergyRegen : hasteFactor;
 
     public void RegenerateEnergy(SimTime now)
     {
@@ -136,7 +138,7 @@ public sealed partial class Mara : Hero
         var tickRate = EnergyTickRate(now, hasteFactor);
         if (now == _energyRegeneratedAt && Math.Abs(tickRate - _energyTickRate) > Tolerance.Comparison)
         {
-            _energyRegeneratedAt = now + SimTime.FromSeconds(EnergyLostToTimerRestartSeconds);
+            _energyRegeneratedAt = now + EnergyLostToTimerRestart;
         }
         _energyTickRate = tickRate;
     }
@@ -165,7 +167,7 @@ public sealed partial class Mara : Hero
     }
 
     public void GainEnergyWithMaiden(double amount, SimulationContext ctx) =>
-        GainEnergy(Auras.HasAura(MaidenOfDeath.Buff, ctx.CurrentTime) ? amount * MaidenOfDeath.Constants.EnergyGainMultiplier : amount, ctx);
+        GainEnergy(Auras.HasAura(MaidenOfDeath.Buff, ctx.CurrentTime) ? amount * MaidenTuning.EnergyGainMultiplier : amount, ctx);
 
     protected override void OnFightBegins(SimulationContext ctx)
     {
@@ -175,9 +177,9 @@ public sealed partial class Mara : Hero
         void Tick(SimulationContext tickContext)
         {
             RegenerateEnergy(tickContext.CurrentTime);
-            tickContext.Schedule(SimTime.FromSeconds(EnergyTickSeconds), Tick, "Energy regeneration");
+            tickContext.Schedule(SimTime.FromSeconds(Tuned.EnergyTickSeconds), Tick, "Energy regeneration");
         }
-        ctx.Schedule(SimTime.FromSeconds(EnergyTickSeconds), Tick, "Energy regeneration");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.EnergyTickSeconds), Tick, "Energy regeneration");
     }
 
     private double _lastFinisherEnergy;
@@ -198,7 +200,7 @@ public sealed partial class Mara : Hero
     public void GainComboPoints(double amount, SimulationContext ctx, EnemyTarget? from = null) =>
         GainResource(ComboPoints, amount, ctx, from);
 
-    public double CreepingDeath(SimTime now) => 1.0 + CreepingDeathPerHaste * GetHaste(now);
+    public double CreepingDeath(SimTime now) => 1.0 + Tuned.CreepingDeathPerHaste * GetHaste(now);
 
     public override void ResetForIteration()
     {

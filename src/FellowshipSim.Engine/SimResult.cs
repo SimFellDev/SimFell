@@ -50,7 +50,9 @@ public sealed record SimResult(
     DpsDistribution? HpsDistribution = null,
     HealingByTarget? HealingByTarget = null,
     TankReport? Tank = null,
-    DtpsReport? Dtps = null)
+    DtpsReport? Dtps = null,
+    HealingDeficitReport? HealingDeficit = null,
+    IReadOnlyList<AppliedOverride>? Overrides = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double Margin => DpsMoments.MarginOf(StandardDeviation, Iterations);
@@ -64,6 +66,9 @@ public sealed record SimResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public double EhrpsMargin => DpsMoments.MarginOf(Dtps?.EhrpsStandardDeviation ?? 0, Iterations);
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? PartyDeathsAFight => HealingDeficit == null ? null : (Deaths?.Deaths ?? 0) + (PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
+
     public static SimResult From(MonteCarloResult result) => new(result.MeanDps, result.MinDps, result.MaxDps,
         result.StandardDeviation, result.AbilityDpsBreakdown, result.Iterations, result.DurationSeconds,
         result.Timeline, result.Abilities, result.Buffs, result.PrimaryTargetDps, result.Casts, result.Spirit, result.BossDps,
@@ -73,5 +78,5 @@ public sealed record SimResult(
         result.PartyDamageTaken, result.MeanPartyDtps, result.HealthTimeline, result.HitsTaken, result.Heals, result.DeathEvents,
         result.MeanExternalHealingRequired, result.MeanExternalHealingRequiredShare, result.ExternalHealingRequiredStandardDeviation,
         result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline,
-        result.HeroSeries, result.HpsDistribution, result.HealingByTarget, result.Tank, result.Dtps);
+        result.HeroSeries, result.HpsDistribution, result.HealingByTarget, result.Tank, result.Dtps, result.HealingDeficit);
 }

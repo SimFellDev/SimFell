@@ -16,7 +16,7 @@ public partial class ShieldMastery : Talent
         helena.HealthLossMitigated += (mitigated, ctx) =>
         {
             var now = ctx.CurrentTime;
-            var factor = mitigated / helena.ToughnessMaximum(now) * Constants.ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor;
+            var factor = mitigated / helena.ToughnessMaximum(now) * Tuned.ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor;
             foreach (var ability in reduced) hero.CooldownOf(ability).Reduce(SimTime.FromSeconds(ability.FullCooldownSeconds(now) * factor), now);
         };
     }

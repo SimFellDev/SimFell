@@ -29,19 +29,19 @@ public partial class TheTower : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<ShadowWard>() is { } shadowWard) shadowWard.BonusDurationSeconds += IncreasedDurationInSeconds;
-        if (hero.GetAbility<FrostWard>() is { } frostWard) frostWard.BonusDurationSeconds += IncreasedDurationInSeconds;
-        if (hero.GetAbility<RecklessAbandon>() is { } recklessAbandon) recklessAbandon.BonusDurationSeconds += IncreasedDurationInSeconds;
+        if (hero.GetAbility<ShadowWard>() is { } shadowWard) shadowWard.BonusDurationSeconds += Tuned.IncreasedDurationInSeconds;
+        if (hero.GetAbility<FrostWard>() is { } frostWard) frostWard.BonusDurationSeconds += Tuned.IncreasedDurationInSeconds;
+        if (hero.GetAbility<RecklessAbandon>() is { } recklessAbandon) recklessAbandon.BonusDurationSeconds += Tuned.IncreasedDurationInSeconds;
         foreach (var ability in hero.Abilities) ability.AddCooldownPostAdditive(-ReducedCooldownSeconds(ability));
     }
 
-    private static double ReducedCooldownSeconds(Ability ability) => ability switch
+    private double ReducedCooldownSeconds(Ability ability) => ability switch
     {
-        UnfoldingDoom => AeonaReducedCooldownInSeconds,
-        IronleafWard => SylvieReducedCooldownInSeconds,
-        LightshapersWard => VigourReducedCooldownInSeconds,
-        ShieldsUp or StoneShield or ShiningHalo => ReducedCooldownInSeconds,
-        RevertMagic or CureAilment or RemoveMagic => DispelReducedCooldownInSeconds,
+        UnfoldingDoom => Tuned.AeonaReducedCooldownInSeconds,
+        IronleafWard => Tuned.SylvieReducedCooldownInSeconds,
+        LightshapersWard => Tuned.VigourReducedCooldownInSeconds,
+        ShieldsUp or StoneShield or ShiningHalo => Tuned.ReducedCooldownInSeconds,
+        RevertMagic or CureAilment or RemoveMagic => Tuned.DispelReducedCooldownInSeconds,
         _ => 0.0,
     };
 }

@@ -1,11 +1,30 @@
 using System.Globalization;
 using FellowshipSim.Cli;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Engine;
 
 namespace FellowshipSim.Tests;
 
 public class TextSummaryTests
 {
+    [Fact]
+    public void A_Result_Has_A_Row_For_Each_Override_After_Its_Duration()
+    {
+        var result = new SimResult(100, 90, 110, 1, new Dictionary<string, double>(), 10, 300);
+        AppliedOverride[] overrides =
+        [
+            new("override.ability.frost_bolt.coefficient", "Frost Bolt", "coefficient", 2.017, 2.2),
+            new("override.ability.frost_bolt.cast_time", "Frost Bolt", "cast_time", 1.5, 1),
+        ];
+
+        var lines = TextSummary.Format(result with { Overrides = overrides }).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.StartsWith("Duration ", lines[5]);
+        Assert.Equal(["Frost Bolt coefficient 2.2 (game 2.017)", "Frost Bolt cast time 1 (game 1.5)"], lines[6..].Select(l => l["Override".Length..].Trim()));
+        Assert.All(lines[6..], l => Assert.StartsWith("Override ", l));
+        Assert.DoesNotContain("Override", TextSummary.Format(result));
+    }
+
     [Fact]
     public void The_Table_Has_A_Row_For_Each_Profile_With_The_Highest_Dps_First()
     {

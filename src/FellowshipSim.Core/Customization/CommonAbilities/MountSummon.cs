@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class MountSummon : Ability
+public partial class MountSummon : Ability
 {
     public const string AbilityName = "Mount";
 
@@ -12,6 +14,10 @@ public class MountSummon : Ability
         1721, 1727, 1729, 1731, 1737, 1739, 1747, 1756, 1774, 1775, 1777, 1778, 1779, 1780, 1781, 1782, 1787, 1788, 1795,
         1796, 1807, 1808, 1809, 1811, 1812, 1897, 1900, 2046, 2047, 2048, 2049, 2050, 2051, 2052, 2053, 2054,
     ];
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public MountSummon(Hero owner) : base(owner, 0, AbilityName, AbilityCategory.Movement)
     {

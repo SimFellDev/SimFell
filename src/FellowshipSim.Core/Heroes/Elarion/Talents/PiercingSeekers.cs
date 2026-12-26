@@ -9,6 +9,6 @@ public partial class PiercingSeekers : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<HeartseekerBarrage>() is { } barrage) barrage.RicochetMultiplier = Constants.RiccochetDamageScale;
+        if (hero.GetAbility<HeartseekerBarrage>() is { } barrage) barrage.RicochetMultiplier = Tuned.RiccochetDamageScale;
     }
 }

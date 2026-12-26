@@ -36,21 +36,23 @@ public sealed partial class Rime : Hero
 
     public int WinterOrbs
     {
-        get => (int)ResourceAmount(WinterOrbsResource);
+        get => (int)(ResourceAmount(WinterOrbsResource) + Tolerance.CountRounding);
         set => Resources.Get(WinterOrbsResource).Current = value;
     }
+
+    public bool HasWinterOrbs(double cost) => ResourceAmount(WinterOrbsResource) + Tolerance.Comparison >= cost;
 
     public int GlacialAssaultStacks => Auras.GetStacks(GlacialAssault.Buff);
 
     public override void Initialize()
     {
         AddResource(Anima);
-        AddResource(WinterOrbsResource);
+        AddResource(WinterOrbsResource, Tuned.MaxWinterOrbs);
         SpiritRefundResource = WinterOrbsResource;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        SpiritPointsPerSpiritRefund = SpiritPointsPerRefund;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        SpiritPointsPerSpiritRefund = Tuned.SpiritPointsPerRefund;
 
         Abilities.Add(new ColdSnap(this));
         Abilities.Add(new GlacialBlast(this));
@@ -75,13 +77,13 @@ public sealed partial class Rime : Hero
     private FlightOfTheNavir? _flightOfTheNavir;
     private FrostSwallows? _frostSwallows;
 
-    public void SpendWinterOrbs(int count, SimulationContext? ctx = null) => SpendResource(WinterOrbsResource, count, ctx);
+    public void SpendWinterOrbs(double amount, SimulationContext? ctx = null) => SpendResource(WinterOrbsResource, amount, ctx);
 
     public void GenerateWinterOrbs(int count, SimulationContext? ctx = null, EnemyTarget? target = null)
     {
         for (var i = 0; i < count; i++)
         {
-            if (ctx != null) _frostSwallows?.AttackEnemies(ctx, SwallowsPerWinterOrb);
+            if (ctx != null) _frostSwallows?.AttackEnemies(ctx, Tuned.SwallowsPerWinterOrb);
             GainResource(WinterOrbsResource, 1, ctx, target);
         }
     }
@@ -91,9 +93,9 @@ public sealed partial class Rime : Hero
         var primaryTarget = target ?? CurrentTarget ?? ctx?.ActiveEnemies.FirstOrDefault();
         GainResource(Anima, amount, ctx, primaryTarget);
 
-        while (ResourceAmount(Anima) >= AnimaPerWinterOrb)
+        while (ResourceAmount(Anima) >= Tuned.AnimaPerWinterOrb)
         {
-            Resources.Consume(Anima, AnimaPerWinterOrb);
+            Resources.Consume(Anima, Tuned.AnimaPerWinterOrb);
             GenerateWinterOrbs(1, ctx, primaryTarget);
         }
     }

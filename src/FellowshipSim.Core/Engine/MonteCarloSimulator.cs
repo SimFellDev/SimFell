@@ -3,6 +3,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Engine;
 
@@ -35,7 +36,8 @@ public class MonteCarloSimulator
         _idle.Add(NewWorker());
     }
 
-    public MonteCarloSimulator(CharacterBuild build, AplActionLists actions) : this(() => HeroImporter.Import(build), actions) { }
+    public MonteCarloSimulator(CharacterBuild build, AplActionLists actions, EngineOverrides? overrides = null)
+        : this(() => HeroImporter.Import(build, overrides), actions) { }
 
     public static int DefaultDegreeOfParallelism => Math.Max(1, Environment.ProcessorCount * CoreShareNumerator / CoreShareDenominator);
 
@@ -249,6 +251,7 @@ public class MonteCarloSimulator
             ExternalHealingRequiredStandardDeviation = external ? health.External.StandardDeviation : null,
             ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
             ExternalHealingTimeline = health.ExternalHealingTimeline(),
+            HealingDeficit = health.HealingDeficit(seconds),
             HeroSeries = health.Series(),
             HpsDistribution = health.Healing.Count > 0 ? DpsDistribution.Of(health.FightHps) : null,
         };
@@ -280,7 +283,8 @@ public class MonteCarloSimulator
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
         ctx.UseComposition(options.Composition, options.CompositionDifficulty);
-        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx);
+        if (options.IncomingDamage && hero.Record.Role == Role.Tank) _ = new ExternalHealing(ctx);
+        if (options.IncomingDamage && hero.Record.Role == Role.Healer) _ = new HealingDeficit(ctx);
         ctx.FightEnd = duration;
 
         double targetSeconds;
@@ -318,6 +322,7 @@ public class MonteCarloSimulator
         worker.Recorder.End(end, targetSeconds, bossSeconds, party);
 
         foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
+        if (hero.FightGuard != null) FightGuard.CheckDamage(ctx.TotalDamage);
         return new FightOutcome(ctx.TotalDamage, end);
     }
 

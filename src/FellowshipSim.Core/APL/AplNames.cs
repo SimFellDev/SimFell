@@ -26,5 +26,7 @@ public static class AplNames
         return ability;
     }
 
+    public static bool SameName(string first, string second) => Key(first) == Key(second);
+
     private static string Key(string name) => Keys.GetOrAdd(name, n => Slug(n).Replace("_", ""));
 }

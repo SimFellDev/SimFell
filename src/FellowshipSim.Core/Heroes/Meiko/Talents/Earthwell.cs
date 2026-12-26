@@ -14,10 +14,11 @@ public partial class Earthwell : Talent
         if (hero.GetAbility<EarthfistBarrage>() is not { } barrage) return;
         barrage.Punched += (ctx, _) => hero.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         if (hero.GetAbility<Serenity>() is not { } serenity || hero.GetAbility<StoneShield>() is not { } stoneShield) return;
+        var soothing = hero.Tunings.Of<Serenity.Tuning>();
         serenity.Soothed += (ctx, stacks) =>
         {
             if (stacks < 1) return;
-            var until = ctx.CurrentTime + SimTime.FromSeconds(stacks * Serenity.Constants.InstantSelfDefensiveChargeDamageSoakBuffInvinsibilityDurationPerStack);
+            var until = ctx.CurrentTime + SimTime.FromSeconds(stacks * soothing.InstantSelfDefensiveChargeDamageSoakBuffInvinsibilityDurationPerStack);
             if (until > stoneShield.NoLossUntil) stoneShield.NoLossUntil = until;
         };
     }

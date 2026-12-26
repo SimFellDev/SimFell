@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
 public partial class FrostSwallows : RimeAbility
 {
-    public FrostSwallows(Rime owner) : this(owner, AbilityId, Constants.IntellectCoefficient) { }
+    public FrostSwallows(Rime owner) : this(owner, AbilityId, owner.Tunings.Of<Tuning>().IntellectCoefficient) { }
 
     protected FrostSwallows(Rime owner, int damageLogId, double coefficient) : base(owner, damageLogId, AbilityName)
     {
@@ -10,7 +10,7 @@ public partial class FrostSwallows : RimeAbility
     }
 
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0) =>
-        base.BaseDamage(ctx, target, damageMultiplier) * (1.0 + Constants.BonusDamageFromSpiritCoefficient * Owner.SpiritPercent(ctx.CurrentTime));
+        base.BaseDamage(ctx, target, damageMultiplier) * (1.0 + Tuned.BonusDamageFromSpiritCoefficient * Owner.SpiritPercent(ctx.CurrentTime));
 
     public void Attack(SimulationContext ctx, EnemyTarget target, int count)
     {

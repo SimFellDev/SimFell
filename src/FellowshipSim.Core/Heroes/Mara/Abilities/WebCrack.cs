@@ -6,7 +6,7 @@ public partial class WebCrack : MaraAbility
 
     public const double StunSeconds = 4.0;
 
-    public static readonly AuraDef Stun = AuraDef.Effect(AbilityName, StunEffectId, StunSeconds);
+    public static readonly AuraDef Stun = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, StunEffectId, t.Of<Tuning>().StunSeconds));
 
     public WebCrack(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

@@ -68,7 +68,7 @@ public abstract class MaraAbility : Ability
     }
 
     protected void GenerateComboPoints(SimulationContext ctx, double points, EnemyTarget? from) =>
-        Mara.GainComboPoints(_maidenAtCast ? MaidenOfDeath.ComboPointsPerGenerator : points, ctx, from);
+        Mara.GainComboPoints(_maidenAtCast ? Mara.MaidenTuning.ComboPointsPerGenerator : points, ctx, from);
 
     private bool _maidenAtCast;
 }

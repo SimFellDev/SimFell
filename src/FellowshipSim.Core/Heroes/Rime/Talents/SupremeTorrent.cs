@@ -10,8 +10,8 @@ public partial class SupremeTorrent : Talent
     public override void Bind(Hero hero)
     {
         var torrent = hero.GetAbility<FreezingTorrent>();
-        torrent?.AddDamageMultiplier(Constants.DamageBonusDamageScale);
-        torrent?.ExtendChannel(Constants.IncreasedChannelDurationAddedSeconds);
+        torrent?.AddDamageMultiplier(Tuned.DamageBonusDamageScale);
+        torrent?.ExtendChannel(Tuned.IncreasedChannelDurationAddedSeconds);
         if (torrent != null) torrent.FullFinalTick = true;
     }
 }

@@ -16,11 +16,12 @@ public partial class StarfallVolley : ElarionAbility
 
     public StarfallVolley(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
-        FocusCost = Constants.Cost;
+        BaseCoefficient = tuned.AgilityCoefficient;
+        FocusCost = tuned.Cost;
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = Constants.TargetCountThreshold;
+        AoeTargetThreshold = tuned.TargetCountThreshold;
     }
 
     public int ActiveCount => _volleys.Count;
@@ -39,8 +40,8 @@ public partial class StarfallVolley : ElarionAbility
     {
         TriggerCooldown(ctx);
         Pay(ctx, CostAt(ctx.CurrentTime));
-        var volley = new Volley(target, ctx.CurrentTime + SimTime.FromSeconds(AbilityDuration + ExtraDurationSeconds),
-            AbilityPeriod / (1.0 + Owner.GetHaste(ctx.CurrentTime)));
+        var volley = new Volley(target, ctx.CurrentTime + SimTime.FromSeconds(Tuned.AbilityDuration + ExtraDurationSeconds),
+            Tuned.AbilityPeriod / (1.0 + Owner.GetHaste(ctx.CurrentTime)));
         _volleys.Add(volley);
         VolleyBegan?.Invoke(ctx);
         ScheduleEnd(ctx, volley);
@@ -69,7 +70,7 @@ public partial class StarfallVolley : ElarionAbility
         {
             if (ctx.Outcomes.RollProc(ArrowProcKey, 1.0, ctx, enemies[i])) struck.Add(enemies[i]);
         }
-        var falloff = struck.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > Tuned.TargetCountThreshold ? Math.Sqrt((double)Tuned.TargetCountThreshold / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++)
         {
             var enemy = struck[i];

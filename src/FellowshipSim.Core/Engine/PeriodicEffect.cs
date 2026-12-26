@@ -15,7 +15,7 @@ public sealed class PeriodicEffect
         Action<SimulationContext, double> onTick, Action<SimulationContext, bool>? onEnd, Hero source, int damageLogId,
         EnemyTarget? target, Hero? hastedBy, int events)
     {
-        _events = new List<ScheduledEvent>(events);
+        _events = new List<ScheduledEvent>(Math.Min(events, SimulationKernel.MostGuardedEvents));
         Name = name;
         Start = start;
         End = end;

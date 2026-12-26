@@ -10,8 +10,8 @@ public partial class LunarFury : Talent
     public override void Bind(Hero hero)
     {
         if (hero is not Elarion elarion) return;
-        elarion.Salvo.ChanceMultipliers.Add(id => id == HeartseekerBarrage.AbilityId ? Constants.InstantMarkTargetTalentIncreasedInstantMarkTriggerChanceChanceMultiplier : 1.0);
-        elarion.Salvo.AddDamageMultiplier(Constants.IncreasedDamageDamageScale);
-        elarion.Salvo.Eruption.AddDamageMultiplier(Constants.IncreasedDamageDamageScale);
+        elarion.Salvo.ChanceMultipliers.Add(id => id == HeartseekerBarrage.AbilityId ? Tuned.InstantMarkTargetTalentIncreasedInstantMarkTriggerChanceChanceMultiplier : 1.0);
+        elarion.Salvo.AddDamageMultiplier(Tuned.IncreasedDamageDamageScale);
+        elarion.Salvo.Eruption.AddDamageMultiplier(Tuned.IncreasedDamageDamageScale);
     }
 }

@@ -18,12 +18,12 @@ public partial class ChainLightning : TariqAbility
     public ChainLightning(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         DamageLogId = LogIds.Effect(DamageEffectId);
     }
 
-    internal void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    internal void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
@@ -49,13 +49,13 @@ public partial class ChainLightning : TariqAbility
         var hero = Tariq;
         var castMultiplier = CastDamageMultiplier;
         var castCrit = (CurrentCast?.CritChance ?? 0.0) + hero.LightningCritChance;
-        var hits = Constants.MaxNumOfTargets + ExtraHits;
+        var hits = Tuned.MaxNumOfTargets + ExtraHits;
         var hitSoFar = new HashSet<EnemyTarget>();
         EnemyTarget? last = null;
         for (var i = 0; i < hits; i++)
         {
             var first = i == 0;
-            ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.TimeBetweenTargets), c =>
+            ctx.Schedule(SimTime.FromSeconds(Tuned.FirstHitSeconds + i * Tuned.TimeBetweenTargets), c =>
             {
                 var next = NextTarget(c, target, first, last, hitSoFar);
                 if (next == null) return;
@@ -63,7 +63,7 @@ public partial class ChainLightning : TariqAbility
                 last = next;
                 if (next != target) hitSoFar.Add(next);
                 var motherload = 1.0 + DamagePerOtherEnemy * hitSoFar.Count;
-                hero.GainFury(FuryPerHit * FuryMultiplier, c, next);
+                hero.GainFury(Tuned.FuryPerHit * FuryMultiplier, c, next);
                 DealDamage(c, next, damageMultiplier: castMultiplier * motherload, extraCritChance: castCrit);
             }, Name);
         }

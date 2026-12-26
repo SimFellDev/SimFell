@@ -5,13 +5,14 @@ public partial class SahrilsAegis : Ability
     public const double TargetThreshold = 1;
     public const int ShieldEffectId = 77;
 
-    public static readonly AuraDef Shield = AuraDef.Effect(AbilityName, ShieldEffectId, Constants.AbsorbDuration);
+    public static readonly AuraDef Shield = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, ShieldEffectId, t.Of<Tuning>().AbsorbDuration));
 
     public SahrilsAegis(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.ExplosionPrimaryAttributeCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.ExplosionPrimaryAttributeCoefficient;
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = TargetThreshold;
+        AoeTargetThreshold = tuned.TargetThreshold;
         IgnoresGcd = true;
     }
 

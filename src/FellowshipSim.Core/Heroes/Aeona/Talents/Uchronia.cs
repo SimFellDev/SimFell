@@ -4,7 +4,8 @@ public partial class Uchronia : Talent
 {
     public const int BuffEffectId = 2593;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, maxStacks: Constants.ResourceToFreeSpenderResourceThreshold);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId,
+        maxStacks: t.Of<Tuning>().ResourceToFreeSpenderResourceThreshold));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -16,7 +17,7 @@ public partial class Uchronia : Talent
         aeona.FreeChronaSpenders.Add((ctx, spend) =>
         {
             var now = ctx.CurrentTime;
-            if (aeona.Auras.GetStacks(Buff, now) < Constants.ResourceToFreeSpenderResourceThreshold) return false;
+            if (aeona.Auras.GetStacks(Buff, now) < Tuned.ResourceToFreeSpenderResourceThreshold) return false;
             if (spend)
             {
                 aeona.Auras.Remove(Buff, now);

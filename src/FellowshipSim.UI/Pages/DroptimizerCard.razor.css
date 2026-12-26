@@ -1,0 +1,142 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.body.off {
+  opacity: 0.45;
+}
+
+.hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.dungeons-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.label {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.dungeons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dungeon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dungeon:hover {
+  border-color: var(--accent);
+}
+
+.dungeon input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.not-offered {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dungeon.on {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--heading);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 40px;
+  margin-top: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field select {
+  width: 130px;
+  height: 36px;
+  padding-block: 0;
+  font-size: 14px;
+}
+
+.count .meta {
+  max-width: 90ch;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 36px;
+}
+
+.count strong {
+  color: var(--heading);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count .field-warning,
+.count .field-error {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .dungeons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dungeon {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .small {
+    min-height: 40px;
+  }
+
+  .field select {
+    font-size: 16px;
+  }
+}

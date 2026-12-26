@@ -2,6 +2,8 @@
 @using System.Globalization
 @using FellowshipSim.Core.APL
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Core.Overrides
+@using FellowshipSim.Engine.Ranking
 @using Microsoft.JSInterop
 @inject ISimEngine Engine
 @inject VisitorJobs Jobs
@@ -13,6 +15,7 @@
 @inject SimResultLibrary Results
 @inject SavedReports SavedReports
 @inject ProfileStore Profiles
+@inject CandidateLimits Limits
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -35,8 +38,9 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        <button type="button" class="run-button" disabled="@((State.Extra == SimExtra.Compare && State.CompareRows.Count == 0) || BuildHeroes.IsBuildOnly(State.Build.Hero))"
-                data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
+        @{ var problem = BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : State.OverridesProblem(); }
+        <button type="button" class="run-button" disabled="@(NothingToRun || problem != null)"
+                data-tooltip="@problem" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
 <p class="summary-line">@Summary()</p>
@@ -72,11 +76,15 @@
                         Seed
                         <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" @bind="State.FirstSeed" />
                     </label>
+                    <label class="field" data-tooltip="The most Legendaries the build wears. One more takes off the first in slot order">
+                        Most Legendaries
+                        <input type="number" min="1" step="1" @bind="State.MaxLegendaries" />
+                    </label>
                     <AdvancedFightFields State="State" />
                 </div>
             </Card>
             <Card Title="Profile">
-                <p class="hint">The <code>.simc</code> profile the sim runs: the build, the sim settings, the dungeon of a dungeon fight, then the action list.</p>
+                <p class="hint">The <code>.simc</code> profile the sim runs: the overrides, the build, the sim settings, the dungeon of a dungeon fight, then the action list.</p>
                 <pre class="profile preview">@ProfilePreview()</pre>
             </Card>
             break;
@@ -98,7 +106,7 @@
                 <ImportCard Title="Import from a log" PickHint="Pick a player, then Import their build."
                             BuildOnlyHeroes="true" OnImport="ImportFromLogAsync" />
                 <Card Title="Import a .simc profile or share link">
-                    <p class="hint">Load a <code>.simc</code> file, or paste its text or a build's share link. Its build goes to the Hero tab, a profile's sim settings to Modes and Advanced, and its action list to Modes.</p>
+                    <p class="hint">Load a <code>.simc</code> file, or paste its text or a build's share link. Its build goes to the Hero tab, a profile's sim settings to Modes and Advanced, and its action list to Modes. Its overrides go to the Overrides card on Modes, and each <code>copy=</code> profile to a Compare row.</p>
                     <label class="secondary-button file-button profile-file">
                         <Icon Shape="IconShape.Import" />
                         Choose a .simc file
@@ -242,15 +250,33 @@
         if (keyboard.Key == KeyboardKeys.Escape) CloseImport();
     }
 
-    private string Summary() => State.Extra switch
+    private string Summary() => State.Overrides.Count == 0 ? RunsSummary() : $"{RunsSummary()} · {AppliedOverride.CountText(State.Overrides.Count)}";
+
+    private string RunsSummary() => State.Extra switch
     {
         SimExtra.Compare => string.Format(CultureInfo.CurrentCulture, "{0} · Compare · {1} × {2} fights",
             Capital(TargetsText()), CompareCard.Runs(State.CompareRows.Count), FightsText()),
         SimExtra.Finder => string.Format(CultureInfo.CurrentCulture, "{0} · {1} finder · {2} × {3} fights",
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
+        SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
+            Capital(TargetsText()), DropsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
+        SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {BestInBagCard.Combinations(State.BagCombinationCount)}",
+        SimExtra.Customizations => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.Customizations)} · at most {CustomizationCard.Rounds(State.MostRounds)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
     };
+
+    private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
+    {
+        SimExtra.Compare => State.CompareRows.Count == 0,
+        SimExtra.Droptimizer => State.DropCandidateCount == 0,
+        SimExtra.BestInBag => State.BagProblem != null,
+        SimExtra.Customizations => State.CustomizationProblem != null,
+        _ => false,
+    };
+
+    private string DropsText() => !State.DropRun.DropsItsDungeonsItems ? State.DropRun.Title
+        : $"{State.DropRun.Title}, {(State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons")}";
 
     private int FinderRuns()
     {
@@ -283,7 +309,7 @@
     {
         try
         {
-            return State.SimProfileText(State.Build, ActionListText());
+            return State.PreviewText(ActionListText());
         }
         catch (Exception exception)
         {
@@ -300,6 +326,7 @@
             StateHasChanged();
             var build = await Characters.ReadAsync(picked.ReportCode, picked.Fight.Id, picked.Player, progress);
             build.LogSource = new FellowshipSim.Logs.ReportLink(picked.ReportCode, picked.Fight.Id, picked.Player.Id).Url;
+            BuildEditor.FillBagFromLog(build, []);
             State.ImportedBuildToSave = true;
             UseBuild(build);
             if (!picked.CurrentPatch)
@@ -366,6 +393,11 @@
             State.Status = MessageState.Error(composition);
             return;
         }
+        if (State.OverridesProblem() is { } overrides)
+        {
+            State.Status = MessageState.Error(overrides);
+            return;
+        }
         if (State.Mode == SimMode.Dungeon && State.Dungeon.Problem() is { } problem)
         {
             State.Status = MessageState.Error(problem);
@@ -381,6 +413,15 @@
                 case SimExtra.Finder:
                     StartFinder();
                     break;
+                case SimExtra.Droptimizer:
+                    StartDroptimizer();
+                    break;
+                case SimExtra.BestInBag:
+                    StartBestInBag();
+                    break;
+                case SimExtra.Customizations:
+                    StartCustomizations();
+                    break;
                 default:
                     Start();
                     break;
@@ -394,9 +435,10 @@
 
     private sealed record PlannedRun(string Label, string Detail, string Hero, string ListName, string ListValue, string ProfileText);
 
-    private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText)
+    private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText,
+        IReadOnlyList<EngineOverride>? overrides = null)
     {
-        var text = State.SimProfileText(build, listText);
+        var text = State.SimProfileText(build, listText, overrides);
         if (SimProfile.Parse(text).Profile.ActionList.Trim().Length == 0)
         {
             throw new InvalidOperationException($"{label}: its action list is empty.");
@@ -411,25 +453,28 @@
             State.Status = MessageState.Error("Compare has no runs: add one on the Modes tab.");
             return;
         }
+        foreach (var row in State.CompareRows)
+        {
+            if (row.Saved is not { } saved) continue;
+            var text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
+            row.SavedBuild = SimcProfile.Parse(text).Build;
+        }
+        if (State.OverridesProblem() is { } problem)
+        {
+            State.Status = MessageState.Error(problem);
+            return;
+        }
         var runs = new List<PlannedRun>();
         foreach (var row in State.CompareRows)
         {
-            CharacterBuild build;
-            if (row.Saved is { } saved)
-            {
-                var text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
-                build = SimcProfile.Parse(text).Build;
-            }
-            else
-            {
-                build = BuildFinders.Copy(State.Build);
-            }
+            var build = BuildFinders.Copy(State.BuildOf(row)!);
             var list = _lists.FirstOrDefault(l => ListValue(l) == row.ListValue);
-            var listName = list?.Name ?? DefaultActionLists.DefaultName;
-            var listText = list == null
+            var ownList = State.OwnListText(row);
+            var listName = ownList != null ? State.OwnListName(row) : list?.Name ?? DefaultActionLists.DefaultName;
+            var listText = ownList ?? (list == null
                 ? DefaultActionLists.Read(build.Hero, DefaultActionLists.DefaultName) ?? ""
-                : (await _savedLists.ReadAsync(list)).Text;
-            runs.Add(Plan(row.Saved?.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText));
+                : (await _savedLists.ReadAsync(list)).Text);
+            runs.Add(Plan(row.Saved?.Name ?? row.Copy?.Build.Name ?? $"{build.Name} (current)", SimPageState.RunDetail(listName, build, row.Overrides), build, listName, row.ListValue, listText, row.Overrides));
         }
         Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {FormatNumber(State.FightSeconds)} s", runs);
     }
@@ -446,6 +491,66 @@
         var runs = new List<PlannedRun> { Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
         runs.AddRange(variants.Select(v => Plan(v.Label, v.Detail, v.Build, ActionListName(), State.ActionListValue, listText)));
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
+    }
+
+    private void StartDroptimizer()
+    {
+        var (run, dungeons) = (State.DropRun, State.PickedDungeons);
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        var engine = Engine;
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DropsText()}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, progress: progress, ct: ct);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void StartBestInBag()
+    {
+        var (engine, picks, limit) = (Engine, State.BagPicks, Limits.For(State.RankMeasure));
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {BestInBagCard.Combinations(State.BagCombinationCount)}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, progress: progress, ct: ct);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void StartCustomizations()
+    {
+        var (engine, customizations) = (Engine, State.CustomizationOptions);
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.Customizations)}: {State.Build.Name} ({State.Build.Hero}), {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, progress: progress, ct: ct);
+                return RankedBuild.Of(result);
+            });
+    }
+
+    private void EnqueueRanking(string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
+    {
+        var (results, visitor) = (Results, Jobs.Visitor);
+        var reports = SavedReports.SavesSims ? SavedReports : null;
+        var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
+        {
+            var sim = SimProfile.Parse(profileText);
+            var (worn, ranking) = await rank(sim, new RankingJobProgress(c), c.CancellationToken);
+            var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings.WithOverridesOf(worn.Build)).Format(), sim.Settings.TargetCount,
+                ranking.Result.Results[0].Result, DateTime.UtcNow, Settings: sim.Settings, Ranking: ranking);
+            await results.SaveAsync(visitor, saved, CancellationToken.None);
+            _ = reports?.SaveAsync(saved, CancellationToken.None);
+            return saved;
+        }, SimProfile.Parse(profileText).Profile);
+        State.Status = MessageState.None;
+        Views.ShowJob(job);
+    }
+
+    private sealed class RankingJobProgress(SimJobContext job) : IProgress<RankingProgress>
+    {
+        public void Report(RankingProgress value) => job.Report(value.Fraction, value.Text);
     }
 
     private void Enqueue(string title, IReadOnlyList<PlannedRun> runs)

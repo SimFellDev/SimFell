@@ -16,7 +16,7 @@ public partial class CausticWounds : Talent
         if (backstab == null) return;
         backstab.Struck += (ctx, target) =>
         {
-            if (mara.Hemorrhage.IsOn(target, ctx) && ctx.Outcomes.RollProc(ProcKey, Constants.ProcChance, ctx, target)) mara.CausticPoison.Strike(ctx, target);
+            if (mara.Hemorrhage.IsOn(target, ctx) && ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx, target)) mara.CausticPoison.Strike(ctx, target);
         };
     }
 }

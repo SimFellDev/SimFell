@@ -23,8 +23,8 @@ public partial class FlareUp : Talent
             var burning = ctx.ActiveEnemies.Where(e => ardeos.Dots.Has(e, searing)).ToList();
             var struck = ctx.Outcomes.SelectTargets(LogIds.Effect(DamageEffectId), burning, ctx);
             if (struck.Count == 0) return;
-            var falloff = struck.Count > Constants.TargetCountThreshhold ? Math.Sqrt((double)Constants.TargetCountThreshhold / struck.Count) : 1.0;
-            var damage = hit.Amount * Constants.DamageFraction * falloff;
+            var falloff = struck.Count > Tuned.TargetCountThreshhold ? Math.Sqrt((double)Tuned.TargetCountThreshhold / struck.Count) : 1.0;
+            var damage = hit.Amount * Tuned.DamageFraction * falloff;
             foreach (var enemy in struck)
             {
                 ctx.ApplyDamage(hero, enemy, damage, LogIds.Effect(DamageEffectId), DamageTallyName, canCrit: false, 0.0, 1.0);

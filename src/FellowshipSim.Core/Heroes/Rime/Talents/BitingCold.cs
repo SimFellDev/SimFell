@@ -6,7 +6,8 @@ public partial class BitingCold : Talent
 {
     public const int EffectId = 1372;
 
-    public static readonly AuraDef Passive = AuraDef.Effect(TalentName, EffectId, modifiers: StatModifier.More(StatType.CritMultiplier, Constants.MultistrikePassiveCritStrikePowerIncrease));
+    public static readonly AuraDef Passive = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId,
+        modifiers: StatModifier.More(StatType.CritMultiplier, t.Of<Tuning>().MultistrikePassiveCritStrikePowerIncrease)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

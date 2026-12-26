@@ -7,6 +7,6 @@ public partial class Bloodline : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero is Tariq tariq) tariq.FuryPerSecond += Constants.PassiveResourceGenerationFuryPerTick * Tariq.Fury.Max;
+        if (hero is Tariq tariq) tariq.FuryPerSecond += Tuned.PassiveResourceGenerationFuryPerTick * tariq.Tuned.HeroMaxResources;
     }
 }

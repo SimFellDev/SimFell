@@ -1,0 +1,2 @@
+[*.cs]
+dotnet_diagnostic.SIMFELL003.severity = error

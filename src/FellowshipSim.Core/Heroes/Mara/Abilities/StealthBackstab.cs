@@ -15,6 +15,6 @@ public partial class StealthBackstab
     {
         base.Execute(ctx, target);
         Mara.CausticPoison.Strike(ctx, target);
-        GenerateComboPoints(ctx, StealthComboPoints, target);
+        GenerateComboPoints(ctx, Tuned.StealthComboPoints, target);
     }
 }

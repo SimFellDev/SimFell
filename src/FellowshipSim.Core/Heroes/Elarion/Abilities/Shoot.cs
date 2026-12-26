@@ -4,8 +4,9 @@ public partial class Shoot : ElarionAbility
 {
     public Shoot(Elarion owner) : base(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.AgilityCoefficient;
-        SetCooldown(Constants.SwingTimer, scalesWithHaste: true);
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AgilityCoefficient;
+        SetCooldown(tuned.SwingTimer, scalesWithHaste: true);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
         IsAutoAttack = true;

@@ -10,7 +10,7 @@ public partial class Burstbolter : Talent
     public override void Bind(Hero hero)
     {
         var burstingIce = hero.GetAbility<BurstingIce>();
-        burstingIce?.AddDamageMultiplier(Constants.IncreasedCastedDebuffAoeDamageDamageDamageScaler);
+        burstingIce?.AddDamageMultiplier(Tuned.IncreasedCastedDebuffAoeDamageDamageDamageScaler);
         var frostBolt = hero.GetAbility<FrostBolt>();
         if (frostBolt != null && burstingIce != null)
         {

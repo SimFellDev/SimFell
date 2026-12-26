@@ -55,13 +55,13 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
     private sealed record Declared(string Namespace, string Name, string Hero, EquatableArray<string> Members, EquatableArray<string> Own,
-        EquatableArray<string> Fields, EquatableArray<string> Bases, int? RecordId, Location? Location)
+        EquatableArray<string> Fields, EquatableArray<string> Bases, DeclaredTuning Tuning, int? RecordId, Location? Location)
     {
         public string FullName => Namespace + "." + Name;
 
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Hero == other.Hero
             && Members.Equals(other.Members) && Own.Equals(other.Own) && Fields.Equals(other.Fields) && Bases.Equals(other.Bases)
-            && RecordId == other.RecordId;
+            && Tuning.Equals(other.Tuning) && RecordId == other.RecordId;
 
         public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
@@ -119,7 +119,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var own = type.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name).Distinct().OrderBy(m => m, StringComparer.Ordinal);
         if (type.BaseType?.SpecialType == SpecialType.System_Object) bases.Clear();
         return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
-            new([.. TuningNames.FieldsOf(type)]), new([.. bases]), recordId, node.Identifier.GetLocation());
+            new([.. TuningNames.FieldsOf(type)]), new([.. bases]), DeclaredTuning.Of(type), recordId, node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
@@ -137,25 +137,41 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var records = new List<Record>();
         if (entities != null)
         {
+            var abilities = new List<AbilityDocument>();
+            var granting = new Dictionary<int, List<EffectDocument>>();
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
                 var text = line.ToString();
-                if (!text.Contains(AbilityMarker)) continue;
-                AbilityDocument? ability;
+                if (!text.Contains(AbilityMarker) && !text.StartsWith(EffectLineStart, StringComparison.Ordinal)) continue;
                 try
                 {
-                    ability = JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options) as AbilityDocument;
+                    switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
+                    {
+                        case AbilityDocument read:
+                            abilities.Add(read);
+                            break;
+                        case EffectDocument effect:
+                            foreach (var granted in (effect.Grants ?? []).Where(g => g.Type == EntityType.Ability))
+                            {
+                                if (!granting.TryGetValue(granted.Id, out var effects)) granting[granted.Id] = effects = [];
+                                effects.Add(effect);
+                            }
+                            break;
+                    }
                 }
                 catch (JsonException)
                 {
                     continue;
                 }
-                if (ability == null) continue;
+            }
+            foreach (var ability in abilities)
+            {
+                ct.ThrowIfCancellationRequested();
                 var name = (ability.Name ?? "").Trim();
                 var heroes = (ability.Heroes ?? []).Select(h => h.ToString()).ToList();
                 if (name.Length == 0 || heroes.Count == 0) continue;
-                var fields = FieldsOf(ability);
+                var fields = FieldsOf(ability, GrantingEffect(ability, name, granting));
                 var keys = FieldTuning.KeysOf(ability, fields.Select(f => f.Field).OfType<string>(), ability);
                 var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
                 var tunings = TuningsOf(ability).Where(t => !merged.Contains(t.Key)).ToList();
@@ -177,7 +193,13 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         return new Export(new([.. records.OrderBy(r => r.Id)]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(AbilityDocument ability)
+    private static EffectDocument? GrantingEffect(AbilityDocument ability, string name, Dictionary<int, List<EffectDocument>> granting) =>
+        ability.Duration == null && ability.Period == null && granting.TryGetValue(ability.Id, out var effects)
+        && effects.Where(e => e.Infinite != true && (e.Name ?? "").Trim() == name).ToList() is [var effect]
+            ? effect
+            : null;
+
+    private static List<Constant> FieldsOf(AbilityDocument ability, EffectDocument? granting)
     {
         var fields = new List<Constant>();
         if (ability.Icon is { Length: > 0 } icon)
@@ -199,8 +221,8 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         AddNumber(fields, "ChannelTick", "channelTick", ability.ChannelTick);
         AddNumber(fields, "Cost", "cost", ability.Cost);
         if (ability.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", CSharpTypes.String, Literal(resource)));
-        AddNumber(fields, "Duration", "duration", ability.Duration);
-        AddNumber(fields, "Period", "period", ability.Period);
+        AddNumber(fields, "Duration", "duration", ability.Duration ?? granting?.Duration);
+        AddNumber(fields, "Period", "period", ability.Period ?? granting?.Period);
         AddNumber(fields, "Range", "range", ability.Range);
         AddNumber(fields, "MinRange", "minRange", ability.MinRange);
         AddNumber(fields, "Radius", "radius", ability.Radius);
@@ -252,7 +274,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var byId = export.Records.ToLookup(r => r.Id);
         var written = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var classOf = new Dictionary<RecordHero, AbilityClass>();
-        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).ToList();
+        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).Where(d => !d.Tuning.IsHandWritten).ToList();
 
         foreach (var declaredClass in classes.Where(d => d.RecordId == null)
                      .OrderBy(d => d.Bases.Count()).ThenBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
@@ -367,6 +389,11 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 names.Add(TuningNames.ConstantsName);
             }
         }
+        var hides = declaredClass.Tuning.IsInherited || inherited.Contains(TuningNames.TuningName);
+        TuningNames.WriteTuned(context, source, DeclaredName, declaredClass.Location, declaredClass.Name, record.Id, declaredClass.Tuning, hides,
+            constants.Where(c => names.Contains(c.Name) && !TuningNames.OverrideFieldNames.Contains(c.Name)).Select(c => new TuningField(c.Name, c.Type)),
+            names.Contains(TuningNames.ConstantsName) ? tunings : []);
+        names.UnionWith(TuningNames.TunedNames);
         source.Append("}\n");
         names.UnionWith(inherited);
         written[declaredClass.FullName] = names;

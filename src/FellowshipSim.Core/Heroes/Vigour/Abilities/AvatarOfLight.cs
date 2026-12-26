@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 public partial class AvatarOfLight : VigourAbility
 {
     public const int BuffEffectId = 1333;
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.SelfBuffDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().SelfBuffDuration));
 
     public AvatarOfLight(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -26,9 +26,12 @@ public partial class AvatarOfLight : VigourAbility
         var hero = Vigour;
         hero.Resources.Consume(Hero.SpiritPoints, Math.Min(hero.SpiritAbilityCost, hero.ResourceAmount(Hero.SpiritPoints)));
         hero.ActivateSpiritOfHeroism(ctx);
-        HealArea(ctx, Constants.HealIntellectCoefficient, ctx.Party.Count);
-        Enlighten(ctx, Constants.SelfBuffDuration);
+        HealArea(ctx, Tuned.HealIntellectCoefficient, ctx.Party.Count);
+        Enlighten(ctx, Tuned.SelfBuffDuration);
     }
 
-    public void Enlighten(SimulationContext ctx, double seconds) => Vigour.Auras.Apply(Buff.WithDuration(seconds), ctx.CurrentTime);
+    public void Enlighten(SimulationContext ctx, double seconds)
+    {
+        if (seconds > 0) Vigour.Auras.Apply(Tunings.Aura(Buff).WithDuration(seconds), ctx.CurrentTime);
+    }
 }

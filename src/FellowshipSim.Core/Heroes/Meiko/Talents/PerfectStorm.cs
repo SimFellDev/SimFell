@@ -17,10 +17,10 @@ public partial class PerfectStorm : Talent
         if (hero.GetAbility<LashingStormkick>() is not { } lashing) return;
         lashing.Kicked += (ctx, target, multiplier) =>
         {
-            var chance = Constants.Chance * (1.0 + hero.GetHaste(ctx.CurrentTime));
+            var chance = Tuned.Chance * (1.0 + hero.GetHaste(ctx.CurrentTime));
             if (!ctx.Outcomes.RollProc(ProcKey, chance, ctx, target)) return;
-            ctx.Schedule(SimTime.FromSeconds(Constants.DelayBetweenStrikes),
-                c => lashing.Kick(c, target, multiplier * Constants.DamageMultiplier, DamageId, TalentTallyName), TalentName);
+            ctx.Schedule(SimTime.FromSeconds(Tuned.DelayBetweenStrikes),
+                c => lashing.Kick(c, target, multiplier * Tuned.DamageMultiplier, DamageId, TalentTallyName), TalentName);
         };
     }
 }

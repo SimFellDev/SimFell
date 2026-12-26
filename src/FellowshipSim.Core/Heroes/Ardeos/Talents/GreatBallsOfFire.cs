@@ -11,7 +11,7 @@ public partial class GreatBallsOfFire : Talent
     {
         var fireBall = hero.GetAbility<FireBall>();
         if (fireBall == null) return;
-        fireBall.AddDamageMultiplier(Constants.PlacedProjectileAoeDamageBonusDirectDamageScale);
-        fireBall.DotFraction += Constants.PlacedProjectileAoeDamageBonusDamageToDotTransferIncrease;
+        fireBall.AddDamageMultiplier(Tuned.PlacedProjectileAoeDamageBonusDirectDamageScale);
+        fireBall.DotFraction += Tuned.PlacedProjectileAoeDamageBonusDamageToDotTransferIncrease;
     }
 }

@@ -10,7 +10,7 @@ public partial class GrandHalo : Talent
     public override void Bind(Hero hero)
     {
         var halo = ((Xavian)hero).ShiningHalo;
-        halo.AddDamageMultiplier(Constants.DamageIncreaseMultiplier);
-        halo.BonusDurationSeconds += BonusSeconds;
+        halo.AddDamageMultiplier(Tuned.DamageIncreaseMultiplier);
+        halo.BonusDurationSeconds += Tuned.BonusSeconds;
     }
 }

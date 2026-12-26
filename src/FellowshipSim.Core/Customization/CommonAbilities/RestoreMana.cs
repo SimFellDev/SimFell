@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class RestoreMana : RelicPower
+public partial class RestoreMana : RelicPower
 {
     public const int AbilityId = 188;
     public const string AbilityName = "Restore Mana";
@@ -9,6 +11,10 @@ public class RestoreMana : RelicPower
     public const double MaxManaFraction = 0.4;
 
     public const string ManaName = "mana";
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public RestoreMana(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
@@ -44,6 +50,6 @@ public class RestoreMana : RelicPower
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        if (Mana is { } mana) Owner.GainResource(mana, Owner.Resources.Get(mana).Max * MaxManaFraction, ctx);
+        if (Mana is { } mana) Owner.GainResource(mana, Owner.Resources.Get(mana).Max * Tuned.MaxManaFraction, ctx);
     }
 }

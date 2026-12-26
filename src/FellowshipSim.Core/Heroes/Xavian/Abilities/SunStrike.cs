@@ -7,7 +7,8 @@ public partial class SunStrike : XavianAbility
     public const int SunstruckEffectId = 2664;
     public const double SunstruckSeconds = 30.0;
     public const int SunstruckMaxStacks = 10;
-    public static readonly AuraDef Sunstruck = AuraDef.Effect("Sunstruck", SunstruckEffectId, SunstruckSeconds, SunstruckMaxStacks);
+    public static readonly AuraDef Sunstruck = AuraDef.Tuned(t => AuraDef.Effect("Sunstruck", SunstruckEffectId,
+        t.Of<Tuning>().SunstruckSeconds, t.Of<Tuning>().SunstruckMaxStacks));
 
     public int ExtraSunstruckOnCrit { get; set; }
 
@@ -16,7 +17,7 @@ public partial class SunStrike : XavianAbility
     public SunStrike(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().DamageStrengthCoefficient;
         Hit += (in DamageContext hit) =>
         {
             if (hit.IsCrit && ExtraSunstruckOnCrit > 0 && hit.Target is { } struck && struck == _mainTarget)
@@ -37,10 +38,10 @@ public partial class SunStrike : XavianAbility
         _mainTarget = null;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
         var nearby = struck.Contains(target) ? struck.Where(e => e != target).ToList() : struck;
-        DealToEach(ctx, nearby, Constants.CleaveTargetCountThreshold, Constants.CleaveDamageScaler);
+        DealToEach(ctx, nearby, Tuned.CleaveTargetCountThreshold, Tuned.CleaveDamageScaler);
         target.Auras.Apply(Sunstruck, ctx.CurrentTime, stacks: 1);
         Owner.TriggerHarmfulEffectApplied(ctx, target);
-        if (ctx.Outcomes.RollProc(ProcKey, Constants.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
+        if (ctx.Outcomes.RollProc(ProcKey, Tuned.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
     }
 }

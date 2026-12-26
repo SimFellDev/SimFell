@@ -575,11 +575,11 @@
         });
     }
 
-    private static string ActionListOf(string text)
+    public static string ActionListOf(string text)
     {
         try
         {
-            var list = SimProfile.Parse(text).Profile.ActionList;
+            var list = SimProfile.Parse(SimProfileFile.Parse(text).Profiles[0].Text).Profile.ActionList;
             return list.Trim().Length > 0 ? list : text;
         }
         catch (FormatException)

@@ -2,8 +2,6 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public abstract class Finisher : MaraAbility
 {
-    public const double DamagePerComboPoint = 0.2;
-
     protected Finisher(Mara owner, int id, string name) : base(owner, id, name, AbilityCategory.Power)
     {
         BreaksStealth = true;
@@ -34,5 +32,5 @@ public abstract class Finisher : MaraAbility
 
     protected abstract void Strike(SimulationContext ctx, EnemyTarget target, int points);
 
-    public static double ComboPointMultiplier(int points) => 1.0 + DamagePerComboPoint * points;
+    protected static double ComboPointMultiplier(double damagePerComboPoint, double points) => 1.0 + damagePerComboPoint * points;
 }

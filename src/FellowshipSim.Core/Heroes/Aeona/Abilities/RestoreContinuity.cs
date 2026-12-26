@@ -4,7 +4,7 @@ public partial class RestoreContinuity : AeonaAbility
 {
     public RestoreContinuity(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ChronaCost = Math.Round(Aeona.HeroMaxResources * Constants.ResourceCostInPercentage);
+        ChronaCost = Math.Round(owner.Tuned.HeroMaxResources * Tunings.Of<Tuning>().ResourceCostInPercentage);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -13,9 +13,9 @@ public partial class RestoreContinuity : AeonaAbility
         var party = ctx.Party;
         for (var i = 0; i < party.Count; i++)
         {
-            StaggerCleanse.Cleanse(ctx, Aeona, this, party[i], Constants.StaggerRemovalIntCoefficient,
-                Constants.StaggerRemovalSpreadMin, Constants.StaggerRemovalSpreadMax, Constants.StaggerRemovalPercentageToManaGainedManaFactor,
-                Constants.StaggerToHealMultiplier);
+            StaggerCleanse.Cleanse(ctx, Aeona, this, party[i], Tuned.StaggerRemovalIntCoefficient,
+                Tuned.StaggerRemovalSpreadMin, Tuned.StaggerRemovalSpreadMax, Tuned.StaggerRemovalPercentageToManaGainedManaFactor,
+                Tuned.StaggerToHealMultiplier);
         }
     }
 }

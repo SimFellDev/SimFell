@@ -136,8 +136,8 @@ public class GundeTalents
         check.Equal(0, sunderedScenario.Damage("Rend").Count, what: "Rend damage at once from the hit");
         var healthAfterHit = sunderedScenario.Enemy.CurrentHealth;
 
-        sunderedScenario.Wait(Rend.TickSeconds);
-        plainScenario.Wait(Rend.TickSeconds);
+        sunderedScenario.Wait(3.0);
+        plainScenario.Wait(3.0);
         var rend = sunderedScenario.Damage("Rend");
         var sundered = sunderedScenario.Ticks(3209);
         check.Equal(1, rend.Count, what: "Rend hits after the first tick");

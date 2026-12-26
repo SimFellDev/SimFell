@@ -7,7 +7,7 @@ public partial class BrilliantFlare : XavianAbility
     public BrilliantFlare(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
@@ -25,7 +25,7 @@ public partial class BrilliantFlare : XavianAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
-        Heal(ctx, CastTargetMember(ctx), Constants.HealStrengthCoefficient);
+        Heal(ctx, CastTargetMember(ctx), Tuned.HealStrengthCoefficient);
         Flared?.Invoke(ctx);
     }
 }

@@ -37,7 +37,7 @@ CODEX037 | Codex | Warning | DungeonGenerator: a dungeon placement names no crea
 CODEX038 | Codex | Error | TuningNames: two tuning keys of a record have different values and one constant name
 CODEX039 | Codex | Error | TuningNames: a hand-written constant or static readonly field of the class has the name of a member of its Constants
 CODEX040 | Codex | Error | ItemGenerator: an item has a stat no build holds
-CODEX041 | Codex | Error | ItemGenerator: an item at its most tempers has other stats than its untempered stats and the tempers
+CODEX041 | Codex | Error | ItemGenerator: an item at an item level, rarity and tempers has other stats than the generated tables
 CODEX042 | Codex | Error | ItemGenerator: a wearable slot has no GearKind member
 CODEX043 | Codex | Error | ItemGenerator: two items of one hero have one ID
 CODEX044 | Codex | Error | ItemGenerator: a weapon power grants no ability
@@ -56,3 +56,6 @@ CODEX056 | Codex | Warning | CreatureGenerator: an effect of a creature ability 
 CODEX057 | Codex | Error | GameSettingsGenerator: a settings row has no member name
 CODEX058 | Codex | Error | GameSettingsGenerator: a settings table member's name is a member of the class or a base class
 CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability of the hero
+CODEX060 | Codex | Error | ItemGenerator: an item's armor differs from the SDK's by more than the rounding
+CODEX061 | Codex | Error | ItemGenerator: a rarity's modifier slots differ by rule set, or an item's rarity has no rule
+CODEX062 | Codex | Error | LegendaryGenerator: a legendary's tuning member is a member of the class or a base class

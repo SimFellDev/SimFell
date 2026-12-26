@@ -7,7 +7,7 @@ public partial class RevertMagic : AeonaAbility
         SetCooldown(AbilityCooldown);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         TargetKind = AbilityTargetKind.LivingMember;
     }
 

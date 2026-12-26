@@ -6,9 +6,10 @@ public partial class Shroomsplosion : SylvieAbility
 
     public Shroomsplosion(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectCoefficient;
-        AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
+        BaseCoefficient = tuned.IntellectCoefficient;
+        AoeTargetThreshold = tuned.TargetCountDamageScalingThreshold;
         DamageLogId = LogIds.Effect(ExplosionEffectId);
     }
 
@@ -16,13 +17,15 @@ public partial class Shroomsplosion : SylvieAbility
 
     public const double GrowthScale = 0.5;
 
-    public static readonly AuraDef Mature = AuraDef.Internal("Boomshrooms", 0, maxStacks: 999);
+    public static readonly int MostMatureShown = 999;
+
+    public static readonly AuraDef Mature = AuraDef.Internal("Boomshrooms", 0, maxStacks: MostMatureShown);
 
     public void Bud(SimulationContext ctx, int count)
     {
-        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Constants.GrowthDuration * GrowthScale, Constants.LifeTime);
-        ctx.Schedule(SimTime.FromSeconds(Constants.GrowthDuration * GrowthScale), ShowMature, "Boomshrooms mature");
-        ctx.Schedule(SimTime.FromSeconds(Constants.LifeTime), ShowMature, "Boomshrooms wither");
+        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Tuned.GrowthDuration * Tuned.GrowthScale, Tuned.LifeTime);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.GrowthDuration * Tuned.GrowthScale), ShowMature, "Boomshrooms mature");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.LifeTime), ShowMature, "Boomshrooms wither");
     }
 
     private void ShowMature(SimulationContext ctx)
@@ -56,7 +59,7 @@ public partial class Shroomsplosion : SylvieAbility
                 Exploded?.Invoke(explodeContext, at);
             }
             if (i == 0) Explode(ctx);
-            else ctx.Schedule(SimTime.FromSeconds(i * Constants.SendOutDelayBetweenMinion), Explode, AbilityName);
+            else ctx.Schedule(SimTime.FromSeconds(i * Tuned.SendOutDelayBetweenMinion), Explode, AbilityName);
         }
     }
 }

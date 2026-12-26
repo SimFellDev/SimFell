@@ -7,7 +7,8 @@ public partial class LunarlightMark : ElarionAbility
 
     public static readonly ProcKey TargetProcKey = ProcKey.Of("lunarlight_mark_target");
 
-    public static readonly AuraDef Debuff = AuraDef.Effect("Lunarlight Mark", DebuffEffectId, AbilityDuration, Constants.MaxStacks);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect("Lunarlight Mark", DebuffEffectId,
+        t.Of<Tuning>().AbilityDuration, t.Of<Tuning>().MaxStacks));
 
     public event Action<SimulationContext>? Cast;
 
@@ -18,19 +19,21 @@ public partial class LunarlightMark : ElarionAbility
         IgnoresGcd = true;
     }
 
-    public static void Mark(SimulationContext ctx, EnemyTarget enemy, int stacks) =>
-        enemy.Auras.Apply(Debuff, ctx.CurrentTime, stacks: stacks);
+    public static void Mark(SimulationContext ctx, EnemyTarget enemy, int stacks)
+    {
+        if (stacks > 0) enemy.Auras.Apply(Debuff, ctx.CurrentTime, stacks: stacks);
+    }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        if (target != null) Mark(ctx, target, Constants.StacksApplied);
+        if (target != null) Mark(ctx, target, Tuned.StacksApplied);
         var chosen = 0;
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
-            if (chosen == ExtraTargets) break;
+            if (chosen == Tuned.ExtraTargets) break;
             if (!ctx.Outcomes.RollProc(TargetProcKey, 1.0, ctx, enemy)) continue;
-            Mark(ctx, enemy, Constants.StacksApplied);
+            Mark(ctx, enemy, Tuned.StacksApplied);
             chosen++;
         }
         Cast?.Invoke(ctx);

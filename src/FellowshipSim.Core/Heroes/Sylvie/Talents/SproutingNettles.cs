@@ -13,8 +13,8 @@ public partial class SproutingNettles : Talent
     public override void Bind(Hero hero)
     {
         var sylvie = (Sylvie)hero;
-        var ppm = new RealPpm(ProcKey, Constants.PPM);
-        sylvie.Nettlebolt.CritChanceBonus += Constants.AdditionalCrit;
+        var ppm = new RealPpm(ProcKey, Tuned.PPM);
+        sylvie.Nettlebolt.CritChanceBonus += Tuned.AdditionalCrit;
         sylvie.FlutterflyHealed += (ctx, _, done) =>
         {
             if (done.IsPeriodic && ppm.Roll(hero, ctx)) hero.Auras.Apply(Buff, ctx.CurrentTime);
@@ -23,7 +23,7 @@ public partial class SproutingNettles : Talent
         {
             if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 1;
             hero.Auras.Remove(Buff, ctx.CurrentTime);
-            return 1 + Constants.AdditionalProjectiles;
+            return 1 + Tuned.AdditionalProjectiles;
         };
     }
 }

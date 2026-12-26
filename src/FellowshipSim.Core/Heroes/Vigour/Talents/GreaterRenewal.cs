@@ -8,5 +8,5 @@ public partial class GreaterRenewal : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Vigour)hero).RuneOfRenewal.RenewedHealMultiplier = Constants.SingleTargetChargedHotDirectHealBonusWhenBuffed;
+        ((Vigour)hero).RuneOfRenewal.RenewedHealMultiplier = Tuned.SingleTargetChargedHotDirectHealBonusWhenBuffed;
 }

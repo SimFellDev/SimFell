@@ -16,7 +16,7 @@ public partial class SkylitGrace : Talent
         if (hero.GetAbility<StarfallVolley>() is not { } starfall || hero.GetAbility<SkystridersGrace>() is not { } grace) return;
         starfall.VolleyBegan += ctx => VolleysChanged(hero, starfall, ctx);
         starfall.VolleyEnded += ctx => VolleysChanged(hero, starfall, ctx);
-        hero.CooldownAccelerations.Add((ability, now) => ability == grace ? Acceleration * hero.Auras.GetStacks(Buff, now) : 0.0);
+        hero.CooldownAccelerations.Add((ability, now) => ability == grace ? Tuned.Acceleration * hero.Auras.GetStacks(Buff, now) : 0.0);
         hero.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 

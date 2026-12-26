@@ -10,10 +10,10 @@ public partial class HemorrhagingStrike : Finisher
     {
         TargetedOffensive = true;
         BaseCoefficient = Coefficient;
-        EnergyCost = AbilityCost;
+        EnergyCost = Tunings.Of<Tuning>().AbilityCost;
     }
 
-    public static double BleedSeconds(int points) => Hemorrhage.BaseDurationSeconds + Constants.DurationIncreasePerComboPoint * points;
+    public double BleedSeconds(int points) => Tuned.BaseDuration + Tuned.DurationIncreasePerComboPoint * points;
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {

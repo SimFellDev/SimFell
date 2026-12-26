@@ -13,31 +13,34 @@ public sealed partial class Aeona : Hero
 
     public override AuraDef SpiritOfHeroismAura => SpiritOfHeroismBuff;
 
-    public static readonly AuraDef Clairvoyance = AuraDef.Effect("Clairvoyance", 3261, 12, 3);
+    public const int ClairvoyanceEffectId = 3261;
 
-    public static readonly AuraDef ChronomaticShell = AuraDef.Effect("Chronomatic Shell", 3154,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, 0.9));
+    public const double ClairvoyanceSeconds = 12.0;
+
+    public const int ClairvoyanceMaxStacks = 3;
+
+    public static readonly AuraDef Clairvoyance = AuraDef.Tuned(t => AuraDef.Effect("Clairvoyance", ClairvoyanceEffectId,
+        t.Of<Tuning>().ClairvoyanceSeconds, t.Of<Tuning>().ClairvoyanceMaxStacks));
+
+    public const int ChronomaticShellEffectId = 3154;
+
+    public const double ChronomaticShellIncomingDamageMultiplier = 0.9;
+
+    public static readonly AuraDef ChronomaticShell = AuraDef.Tuned(t => AuraDef.Effect("Chronomatic Shell", ChronomaticShellEffectId,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().ChronomaticShellIncomingDamageMultiplier)));
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => HeroTalentTree;
 
     public override MainStat MainStat => HeroMainStat;
 
-    public ManaRegeneration ManaRegen { get; }
+    public ManaRegeneration ManaRegen { get; private set; } = null!;
 
-    public DeferredFate DeferredFate { get; }
-
-    public Aeona()
-    {
-        ManaRegen = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime, HeroOutOfCombatManaRegenRate,
-            HeroOutOfCombatManaRegenTickTime);
-        DeferredFate = new DeferredFate();
-        DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
-        DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
-    }
+    public DeferredFate DeferredFate { get; private set; } = null!;
 
     public override IReadOnlyList<int> MemberEffectLogIds { get; } =
         [LogIds.Effect(DeferredFate.AuraEffectId), DeferredFate.StaggerLogId];
 
+    public double ManaMax => Resources.Get(Mana).Max;
     public double ManaHeld => ResourceAmount(Mana);
     public double ChronaHeld => ResourceAmount(Chrona);
 
@@ -70,11 +73,19 @@ public sealed partial class Aeona : Hero
 
     public override void Initialize()
     {
-        AddResource(Mana);
-        AddResource(Chrona);
+        ManaRegen = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
+            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
+        Tunings.NoteRecord(typeof(DeferredFate));
+        Tunings.NoteRecord(typeof(ConvergingTimelines));
+        DeferredFate = new DeferredFate(this);
+        DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
+        DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
+
+        AddResource(Mana, Tuned.HeroMaxMana, Tuned.HeroMana);
+        AddResource(Chrona, Tuned.HeroMaxResources, Tuned.HeroResources);
         SpiritRefundResource = Mana;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        ClassHealTuning = HeroBalancingHealAura;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        ClassHealTuning = Tuned.HeroBalancingHealAura;
         PassiveAuras.Add(ChronomaticShell);
 
         Abilities.Add(TimeShard = new TimeShard(this));

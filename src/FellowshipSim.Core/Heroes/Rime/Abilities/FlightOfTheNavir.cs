@@ -8,13 +8,13 @@ public partial class FlightOfTheNavir : RimeAbility
     public const int SwallowCount = 5;
     public const int SwallowDamageEffectId = 1365;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Flight of the Navir", BuffEffectId, Constants.AoeDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Flight of the Navir", BuffEffectId, t.Of<Tuning>().AoeDuration));
 
     public CirclingSwallows Swallows { get; }
 
     public FlightOfTheNavir(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.AoeDamageIntellectCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().AoeDamageIntellectCoefficient;
         SetCooldown(AbilityCooldown);
         Swallows = new CirclingSwallows(owner);
     }
@@ -42,13 +42,14 @@ public partial class FlightOfTheNavir : RimeAbility
 
     public void ResetState() => Swallows.ResetState();
 
-    public sealed class CirclingSwallows : FrostSwallows
+    public sealed class CirclingSwallows(Rime owner)
+        : FrostSwallows(owner, LogIds.Effect(SwallowDamageEffectId), owner.Tunings.Of<FlightOfTheNavir.Tuning>().AoeDamageIntellectCoefficient)
     {
+        private readonly FlightOfTheNavir.Tuning _flight = owner.Tunings.Of<FlightOfTheNavir.Tuning>();
+
         private int _inFlight;
 
-        public CirclingSwallows(Rime owner) : base(owner, LogIds.Effect(SwallowDamageEffectId), FlightOfTheNavir.Constants.AoeDamageIntellectCoefficient) { }
-
-        public int Available => Math.Max(0, SwallowCount - _inFlight);
+        public int Available => Math.Max(0, _flight.SwallowCount - _inFlight);
 
         public bool Send(SimulationContext ctx, EnemyTarget target)
         {

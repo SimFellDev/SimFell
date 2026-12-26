@@ -4,8 +4,8 @@ public partial class SkystridersGrace : ElarionAbility
 {
     public const int BuffEffectId = 1869;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Skystrider's Grace", BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.Add(StatType.Haste, Constants.HasteIncrease));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Skystrider's Grace", BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.Add(StatType.Haste, t.Of<Tuning>().HasteIncrease)));
 
     public SkystridersGrace(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

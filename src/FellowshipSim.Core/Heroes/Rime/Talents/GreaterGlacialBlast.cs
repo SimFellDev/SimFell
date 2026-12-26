@@ -11,9 +11,9 @@ public partial class GreaterGlacialBlast : Talent
     {
         if (hero.GetAbility<GlacialBlast>() is { } glacialBlast)
         {
-            glacialBlast.AddDamageMultiplier(Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage);
-            glacialBlast.ExtraCastTimeSeconds += Constants.DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration;
+            glacialBlast.AddDamageMultiplier(Tuned.DamageIncreaseAndCastTimeIncreaseAdditionalDamage);
+            glacialBlast.ExtraCastTimeSeconds += Tuned.DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration;
         }
-        hero.GetAbility<TalonStrike>()?.AddDamageMultiplier(Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage);
+        hero.GetAbility<TalonStrike>()?.AddDamageMultiplier(Tuned.DamageIncreaseAndCastTimeIncreaseAdditionalDamage);
     }
 }

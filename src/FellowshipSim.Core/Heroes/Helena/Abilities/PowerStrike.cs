@@ -11,10 +11,11 @@ public partial class PowerStrike : HelenaAbility
     public PowerStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), tuned.ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), tuned.ReductionSeconds));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

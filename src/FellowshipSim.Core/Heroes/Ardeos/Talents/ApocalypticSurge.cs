@@ -6,7 +6,7 @@ public partial class ApocalypticSurge : Talent
 {
     public const int EffectId = 3176;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Apocalyptic Surge", EffectId, Constants.BuffDuration, Constants.MaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Apocalyptic Surge", EffectId, t.Of<Tuning>().BuffDuration, t.Of<Tuning>().MaxStacks));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -15,11 +15,11 @@ public partial class ApocalypticSurge : Talent
     {
         var apocalypse = hero.GetAbility<Apocalypse>();
         if (apocalypse == null) return;
-        apocalypse.CastTimeReductionSeconds += Constants.ReducedCastTimeCastTimeReductionInSeconds;
+        apocalypse.CastTimeReductionSeconds += Tuned.ReducedCastTimeCastTimeReductionInSeconds;
         hero.GetAbility<Detonate>()?.FreeCastBuffs.Add(Buff);
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (ability is Apocalypse) hero.Auras.Apply(Buff, now, stacks: Constants.StacksGranted);
+            if (ability is Apocalypse) hero.Auras.Apply(Buff, now, stacks: Tuned.StacksGranted);
         };
     }
 }

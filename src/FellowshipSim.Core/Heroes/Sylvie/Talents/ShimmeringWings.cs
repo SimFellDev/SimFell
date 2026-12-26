@@ -9,6 +9,6 @@ public partial class ShimmeringWings : Talent
     {
         var sylvie = (Sylvie)hero;
         sylvie.FluttercallHeal.HealMultipliers.Add((member, _) =>
-            sylvie.RestoreLife.HasHot(member) ? Constants.IncreaseHealingToSimplePinkFlutterflyHealScaler : 1.0);
+            sylvie.RestoreLife.HasHot(member) ? Tuned.IncreaseHealingToSimplePinkFlutterflyHealScaler : 1.0);
     }
 }

@@ -2,6 +2,7 @@ using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Engine.Services;
 using Superpower;
@@ -80,10 +81,10 @@ public sealed class LocalSimEngine : ISimEngine
 
     public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default) =>
-        Task.Run(() =>
+        Task.Run(() => OverriddenSim.Run(settings.Overrides, () =>
         {
             SimChunks.CheckDungeon(settings);
-            var simulator = SimChunks.NewSimulator(profile);
+            var simulator = SimChunks.NewSimulator(profile, settings);
             object? error = null;
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
                 settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,
@@ -91,14 +92,23 @@ public sealed class LocalSimEngine : ISimEngine
                 cancellationToken: ct, fight: settings.FightFor(profile), targetError: settings.TargetError,
                 merged: progress == null || settings.TargetError <= 0 ? null : moments => error = moments.MarginPercent);
             progress?.Report(SimChunks.Progress(settings, result.Iterations, (double?)error, done: true));
-            return SimResult.From(result);
-        }, ct);
+            return OverriddenSim.Checked(SimResult.From(result) with { Overrides = OverrideCheck.Applied(profile.Build, settings.Overrides) }, settings.Overrides);
+        }), ct);
+
+    public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
+    {
+        var run = new RankRun(request);
+        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        await run.RunStagesAsync(request.Settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism,
+            (_, batch, stop) => Task.Run(() => sims.Run(batch, stop), stop), progress, ct);
+        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings.WithOverridesOf(profile.Build), fights, ct), progress);
+    }
 
     public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) =>
-        Task.Run(() =>
+        Task.Run(() => OverriddenSim.Run(settings.Overrides, () =>
         {
             SimChunks.CheckDungeon(settings);
-            return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
+            return SimChunks.NewSimulator(profile, settings).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
                 settings.FirstSeed, settings.FightFor(profile));
-        }, ct);
+        }), ct);
 }

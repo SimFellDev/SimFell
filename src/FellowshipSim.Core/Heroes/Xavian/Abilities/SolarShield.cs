@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 public partial class SolarShield : XavianAbility, IDefensiveEffect
 {
     public const int BuffEffectId = 2551;
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.BuffDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffDuration));
 
     public List<Func<SimulationContext, double>> AbsorbMultipliers { get; } = new();
 
@@ -12,14 +12,14 @@ public partial class SolarShield : XavianAbility, IDefensiveEffect
     public SolarShield(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         IgnoresGcd = true;
     }
 
     public double MaxAbsorb(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        var absorb = Constants.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
+        var absorb = Tuned.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
         foreach (var multiplier in AbsorbMultipliers) absorb *= multiplier(ctx);
         return absorb;
     }
@@ -29,7 +29,7 @@ public partial class SolarShield : XavianAbility, IDefensiveEffect
     public double AppliedAbsorb(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        return Constants.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
+        return Tuned.AbsorbStrengthCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -39,8 +39,8 @@ public partial class SolarShield : XavianAbility, IDefensiveEffect
         var absorb = MaxAbsorb(ctx);
         var added = AddedShare(ctx);
         Xavian.Auras.Apply(Buff, ctx.CurrentTime);
-        var applied = ctx.ApplyAbsorb(ctx.HeroMember, Owner, BuffEffectId, AppliedAbsorb(ctx), Constants.BuffDuration,
-            Constants.IncomingDamageMultiplier, this);
+        var applied = ctx.ApplyAbsorb(ctx.HeroMember, Owner, BuffEffectId, AppliedAbsorb(ctx), Tuned.BuffDuration,
+            Tuned.IncomingDamageMultiplier, this);
         if (applied != null) applied.Amount *= 1.0 + added;
         _absorb = applied;
         Shielded?.Invoke(ctx, absorb);

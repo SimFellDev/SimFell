@@ -20,8 +20,8 @@ public partial class CorrosiveSpill : Talent
             if (resource != Mara.ComboPoints || mara.SimContext is not { } ctx) return;
             for (var i = 0; i < (int)amount; i++)
             {
-                if (!ctx.Outcomes.RollProc(ProcKey, Constants.Chance, ctx)) continue;
-                PeriodicEffect.BeginHasted(ctx, mara, TalentName, TalentDuration, Constants.DebuffTickInterval, tickOnStart: false, partialFinalTick: false,
+                if (!ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx)) continue;
+                PeriodicEffect.BeginHasted(ctx, mara, TalentName, Tuned.TalentDuration, Tuned.DebuffTickInterval, tickOnStart: false, partialFinalTick: false,
                     onTick: (c, _) => spill.DealAoeDamage(c, c.ActiveEnemies), damageLogId: spill.DamageLogId);
             }
         };
@@ -31,7 +31,7 @@ public partial class CorrosiveSpill : Talent
     {
         public Spill(Mara owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
-            BaseCoefficient = Constants.DebuffAgilityCoefficient;
+            BaseCoefficient = Tunings.Of<Tuning>().DebuffAgilityCoefficient;
             HasCreepingDeath = true;
         }
 

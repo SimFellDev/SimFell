@@ -1,0 +1,164 @@
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
+<section class="card">
+    <div class="card-head">
+        <h3>Changes in order</h3>
+        <div class="buttons">
+            <button type="button" class="secondary-button" @onclick="() => ReportClicked.InvokeAsync(false)">View current build</button>
+            @if (BestHasReport)
+            {
+                <button type="button" class="secondary-button" @onclick="() => ReportClicked.InvokeAsync(true)">View best build</button>
+            }
+            @if (Best != null)
+            {
+                <button type="button" class="secondary-button load" @onclick="LoadClicked">Load</button>
+            }
+        </div>
+    </div>
+    @foreach (var note in View.Ranking.Notes)
+    {
+        <p @key="note" class="field-warning">@note</p>
+    }
+    @if (_changes.Steps.Count == 0)
+    {
+        <p class="none-better">@RankingView.NoChangeText</p>
+    }
+    else
+    {
+        <table class="changes">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th class="l">Removed</th>
+                    <th class="l">Added</th>
+                    <th data-tooltip="Against the build before the change, with its margin of error at 95% confidence">Gain</th>
+                    <th class="l">Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (index, step) in _changes.Steps.Index())
+                {
+                    <tr @key="step">
+                        <td class="place">@(index + 1)</td>
+                        <td class="l removed">@Entries(step.Difference.Removed)</td>
+                        <td class="l added">@Entries(step.Difference.Added)</td>
+                        <td class="gain-cell">
+                            <strong>@View.GainText(step)</strong>
+                            <span>± @View.MarginText(step)</span>
+                        </td>
+                        <td class="l cost">
+                            @if (View.CostText(step) is { } cost)
+                            {
+                                @cost
+                            }
+                            else
+                            {
+                                <span class="tag" data-tooltip="A reroll randomizes every choice of its category, so the change has no cost total">@RankingView.RandomRerollText</span>
+                                <span class="meta">@RankingView.RerollText(step.Reroll)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td class="place"></td>
+                    <td class="l total" colspan="2">
+                        <strong>Whole change</strong>
+                        <span class="meta">Gain from a separate sim of the first and last build</span>
+                    </td>
+                    <td class="gain-cell @(View.Best == null ? "" : GainClass)">
+                        <strong>@(View.Best == null ? "" : View.GainText(View.Best.Result))</strong>
+                        <span>± @(View.Best == null ? "" : View.MarginText(View.Best.Result))</span>
+                    </td>
+                    <td class="l cost">
+                        @if (_changes.Cost != default)
+                        {
+                            @View.CostText(_changes.Cost)
+                        }
+                        @if (_changes.Rerolls > 0)
+                        {
+                            <span class="meta">and @_changes.Rerolls random @(_changes.Rerolls == 1 ? "reroll" : "rerolls") with no cost total</span>
+                        }
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+    <p class="hint">@View.RoundsText</p>
+</section>
+<section class="card">
+    <h3>@(Best == null ? "Customizations" : "Before and after")</h3>
+    <table class="builds">
+        <thead>
+            <tr>
+                <th class="l">Kind</th>
+                <th class="l">Current build</th>
+                @if (Best != null)
+                {
+                    <th class="l">Best build</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var kind in _kinds)
+            {
+                <tr @key="kind.Kind" class="@(kind.Changed ? "changed" : "")">
+                    <td class="l kind">@CustomizationKinds.Title(kind.Kind)</td>
+                    <td class="l">@Entries(kind.Before)</td>
+                    @if (Best != null)
+                    {
+                        <td class="l">@Entries(kind.After)</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RankingView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string GainClass { get; set; } = "";
+
+    [Parameter] public bool BestHasReport { get; set; }
+
+    private CharacterBuild Worn => View.Worn;
+
+    private CharacterBuild? Best => View.BestBuild;
+
+    [Parameter] public EventCallback LoadClicked { get; set; }
+
+    [Parameter] public EventCallback<bool> ReportClicked { get; set; }
+
+    private sealed record KindRow(CustomizationKind Kind, IReadOnlyList<CustomizationCount> Before, IReadOnlyList<CustomizationCount> After, bool Changed);
+
+    private CustomizationSteps _changes = null!;
+    private IReadOnlyList<KindRow> _kinds = [];
+
+    protected override void OnParametersSet()
+    {
+        _changes = View.Ranking.Customizations!;
+        var before = CustomizationDifference.All(Worn).ToLookup(c => c.Kind);
+        var after = CustomizationDifference.All(Best ?? Worn).ToLookup(c => c.Kind);
+        _kinds = [.. Enum.GetValues<CustomizationKind>().Select(k => new KindRow(k, [.. before[k]], [.. after[k]], !before[k].ToHashSet().SetEquals(after[k])))];
+    }
+
+    private RenderFragment Entries(IReadOnlyList<CustomizationCount> customizations) => __builder =>
+    {
+        if (customizations.Count == 0)
+        {
+            <span class="none">—</span>
+        }
+        <span class="entries">
+            @foreach (var customization in customizations)
+            {
+                var entry = CustomizationEntry.Of(Worn.Hero, customization);
+                <span @key="customization" class="entry">
+                    <GameIcon Url="@entry.IconUrl" Size="24" @attributes="entry.Tooltip?.Attributes" />
+                    <span>@CustomizationNames.Counted(entry.Name, customization.Count)</span>
+                </span>
+            }
+        </span>
+    };
+}

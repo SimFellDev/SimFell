@@ -34,7 +34,7 @@ internal sealed class HealthRecorder
     private int _healthFilled;
     private double _lastShare;
 
-    private bool _heroDeathThisFight, _everyMemberDeadThisFight;
+    private bool _heroDeathThisFight;
     private double? _heroDeadSince;
     private PartyMember? _pendingDeath;
     private int _pendingIndex = -1;
@@ -43,7 +43,9 @@ internal sealed class HealthRecorder
     private readonly Action<PartyMember, double, SimulationContext> _onExternalHealed;
     private readonly Action<TallyName, int, SimulationContext> _onLethal;
     private readonly Action<Ability, SimulationContext> _onMissedDefensive;
-    private double[] _externalSeconds = [];
+    private HealingDeficit? _deficit;
+    private readonly Action<PartyMember, double, DeathCause?, SimulationContext> _onRescued;
+    private double[] _preventedSeconds = [];
     private double _externalTaken;
 
     private double[] _healingSeconds = [], _takenSeconds = [], _mitigatedSeconds = [], _selfSeconds = [];
@@ -62,10 +64,11 @@ internal sealed class HealthRecorder
         _onSelfDamage = OnSelfDamage;
         _onExternalHealed = (member, amount, ctx) =>
         {
-            AddExternal(ctx.CurrentTime, amount);
+            AddPrevented(ctx.CurrentTime, amount);
             if (_tally != null) Pay(_unhealed.Heal(amount, own: false, full: member.Health.Share >= 1.0));
             HealthChanged(member, ctx.CurrentTime);
         };
+        _onRescued = OnRescued;
         _onLethal = (name, id, _) => _tally?.AddLethal(name, id);
         _onMissedDefensive = (ability, _) => _tally?.AddMissedDefensive(ability.TallyName, ability.Id);
         hero.OnHealingDone += OnHealingDone;
@@ -108,11 +111,12 @@ internal sealed class HealthRecorder
         _health = null;
         _healthFilled = 0;
         _lastShare = 1.0;
-        _heroDeathThisFight = _everyMemberDeadThisFight = false;
+        _heroDeathThisFight = false;
         _heroDeadSince = null;
         _pendingDeath = null;
         _pendingIndex = -1;
         _external = null;
+        _deficit = null;
         _hitsTaken = keep ? new() : null;
         _heals = keep ? new() : null;
         _deaths = keep ? new() : null;
@@ -152,20 +156,31 @@ internal sealed class HealthRecorder
             member.HealingTaken += _onHeroHealed;
             member.SelfDamageTaken += _onSelfDamage;
         }
+        if (ctx.DeathPrevention == null) return;
+        Clear(ref _preventedSeconds);
         _external = ctx.ExternalHealing;
-        if (_external == null) return;
-        _external.Prevented += _onExternalHealed;
-        _external.LethalBossMechanic += _onLethal;
-        _external.MissedDefensive += _onMissedDefensive;
-        _externalTaken = 0;
-        if (_externalSeconds.Length == _seconds) Array.Clear(_externalSeconds);
-        else _externalSeconds = new double[_seconds];
+        if (_external != null)
+        {
+            _external.Prevented += _onExternalHealed;
+            _external.LethalBossMechanic += _onLethal;
+            _external.MissedDefensive += _onMissedDefensive;
+            _externalTaken = 0;
+        }
+        _deficit = ctx.DeathPrevention as HealingDeficit;
+        if (_deficit == null) return;
+        _deficit.Rescued += _onRescued;
+        foreach (var member in ctx.Party)
+        {
+            if (member.IsHero) continue;
+            _tally!.AddMemberDeaths(member.TallyName, 0);
+            _tally.AddMemberDeficit(member.TallyName, 0.0);
+        }
     }
 
-    private void AddExternal(SimTime now, double amount)
+    private void AddPrevented(SimTime now, double amount)
     {
-        if (_tally == null || _externalSeconds.Length == 0) return;
-        _externalSeconds[Math.Clamp((int)now.TotalSeconds, 0, _externalSeconds.Length - 1)] += amount;
+        if (_tally == null || _preventedSeconds.Length == 0) return;
+        _preventedSeconds[Math.Clamp((int)now.TotalSeconds, 0, _preventedSeconds.Length - 1)] += amount;
     }
 
     public double[]? End(SimTime duration)
@@ -176,11 +191,9 @@ internal sealed class HealthRecorder
         if (_healthChanged) tally.HealthChangedFights++;
         if (_tank && tally.Taken.Count > 0) tally.TankFights++;
         if (_heroHitThisFight || _external != null) tally.AddEhr(_fightAmount + _fightOthersAbsorbed - _fightDeduction, Math.Max(1.0, duration.TotalSeconds));
-        if (_external != null)
-        {
-            var fightSeconds = Math.Min(_externalSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
-            tally.AddExternal(_externalSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds), _externalTaken);
-        }
+        var preventedSeconds = Math.Min(_preventedSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
+        if (_external != null) tally.AddExternal(_preventedSeconds, preventedSeconds, Math.Max(1.0, duration.TotalSeconds), _externalTaken);
+        if (_deficit != null) tally.Deficit.Add(_preventedSeconds, preventedSeconds);
         if (_seriesUsed)
         {
             var fightSeconds = Math.Min(_seconds, (int)Math.Ceiling(duration.TotalSeconds));
@@ -230,7 +243,7 @@ internal sealed class HealthRecorder
         }
         if (ReferenceEquals(member, _pendingDeath) && member.Health.IsDead)
         {
-            if (member.IsHero) tally.AddCause(hit.AbilityTallyName ?? _recentNames.Of(hit.AbilityName), hit.AbilityId);
+            AddCause(tally, member, hit.AbilityTallyName ?? _recentNames.Of(hit.AbilityName), hit.AbilityId);
             if (_deaths != null && _pendingIndex >= 0) _deaths[_pendingIndex] = _deaths[_pendingIndex] with { Name = hit.AbilityName, Id = hit.AbilityId };
             _pendingDeath = null;
             _pendingIndex = -1;
@@ -275,29 +288,12 @@ internal sealed class HealthRecorder
         if (tally == null) return;
         ResolvePendingDeath();
         var now = ctx.CurrentTime.TotalSeconds;
+        CountDeath(tally, member, now);
         if (member.IsHero)
         {
-            tally.HeroDeaths++;
-            if (!_heroDeathThisFight)
-            {
-                _heroDeathThisFight = true;
-                tally.DeathFights++;
-                tally.FirstDeathSeconds += now;
-            }
             _heroDeadSince = now;
             _unhealed.Clear();
             HealthChanged(member, ctx.CurrentTime);
-        }
-        else
-        {
-            var memberName = MemberName(member);
-            tally.MemberDeaths.TryGetValue(memberName, out var deaths);
-            tally.MemberDeaths[memberName] = deaths + 1;
-        }
-        if (!_everyMemberDeadThisFight && ctx.Party.All(m => m.Health.IsDead))
-        {
-            _everyMemberDeadThisFight = true;
-            tally.EveryMemberDeadFights++;
         }
         _pendingDeath = member;
         if (_deaths != null)
@@ -305,6 +301,45 @@ internal sealed class HealthRecorder
             _pendingIndex = _deaths.Count;
             _deaths.Add(new DeathReport(now, Name(member), DeathCauseReport.NoHitName, 0));
         }
+    }
+
+    private void OnRescued(PartyMember member, double healing, DeathCause? cause, SimulationContext ctx)
+    {
+        var tally = _tally;
+        if (tally == null) return;
+        AddPrevented(ctx.CurrentTime, healing);
+        if (!member.IsHero) tally.AddMemberDeficit(member.TallyName, healing);
+        else
+        {
+            tally.HeroDeficit += healing;
+            Pay(_unhealed.Heal(healing, own: false, full: member.Health.Share >= 1.0));
+            HealthChanged(member, ctx.CurrentTime);
+        }
+        if (!ctx.Deaths) return;
+        var (name, id) = cause ?? new DeathCause(NoHitName, 0);
+        CountDeath(tally, member, ctx.CurrentTime.TotalSeconds);
+        AddCause(tally, member, name, id);
+        _deaths?.Add(new DeathReport(ctx.CurrentTime.TotalSeconds, Name(member), name.Name, id));
+    }
+
+    private void CountDeath(HealthTally tally, PartyMember member, double now)
+    {
+        if (!member.IsHero)
+        {
+            tally.AddMemberDeaths(member.TallyName, 1);
+            return;
+        }
+        tally.HeroDeaths++;
+        if (_heroDeathThisFight) return;
+        _heroDeathThisFight = true;
+        tally.DeathFights++;
+        tally.FirstDeathSeconds += now;
+    }
+
+    private static void AddCause(HealthTally tally, PartyMember member, TallyName name, int id)
+    {
+        if (member.IsHero) tally.AddCause(name, id);
+        else tally.AddMemberCause(member.TallyName, name, id);
     }
 
     private void OnRevived(PartyMember member, SimulationContext ctx)
@@ -321,7 +356,7 @@ internal sealed class HealthRecorder
     private void ResolvePendingDeath()
     {
         if (_pendingDeath == null) return;
-        if (_pendingDeath.IsHero) _tally!.AddCause(NoHitName, 0);
+        AddCause(_tally!, _pendingDeath, NoHitName, 0);
         _pendingDeath = null;
         _pendingIndex = -1;
     }

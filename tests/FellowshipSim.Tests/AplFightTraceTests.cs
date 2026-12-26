@@ -159,7 +159,7 @@ public class AplFightTraceTests
             actions+=/detonate
             actions+=/infernal_wave
             """;
-        var trace = Engine.SimChunks.NewSimulator(SimcProfile.Parse(profile))
+        var trace = Engine.SimChunks.NewSimulator(SimcProfile.Parse(profile), new Engine.SimSettings(1, 300))
             .TraceFight(0, SimTime.FromSeconds(300), 8, firstSeed: 67, FightOptions.Default with { LengthVariance = 0.2 });
 
         var refused = trace.Decisions.Where(d => d.Steps.Any(s => s.Outcome == AplStepOutcome.CastRefused)).ToList();

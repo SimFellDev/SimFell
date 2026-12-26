@@ -137,6 +137,7 @@ public class AeonaDot : AeonaAbility
         SameFight(ctx);
         var now = ctx.CurrentTime;
         var duration = durationSeconds ?? DurationSeconds;
+        if (duration <= 0) return;
         var stacks = 1;
         Instance? replaced = null;
         if (_active.TryGetValue(target, out var dot))

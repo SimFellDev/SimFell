@@ -34,7 +34,7 @@ public partial class BroodingShadows : MaraAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
-        _paddingEndsAt = now + SimTime.FromSeconds(Constants.PaddingCooldown / (1.0 + Mara.GetHaste(now)));
+        _paddingEndsAt = now + SimTime.FromSeconds(Tuned.PaddingCooldown / (1.0 + Mara.GetHaste(now)));
         if (Mara.IsStealthed(now)) Mara.Auras.Remove(Stealth, now);
         else Mara.Auras.Apply(Stealth, now);
     }

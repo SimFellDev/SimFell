@@ -17,6 +17,8 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
 {
     private const string DomainNamespace = "FellowshipSim.Core.Domain";
     private const string DungeonsNamespace = "FellowshipSim.Core.Dungeons";
+    private const string DungeonLineStart = "{\"$type\":\"dungeon\"";
+    private const string ImportNamespace = "FellowshipSim.Core.Import";
     private const string EternalLabelPrefix = "Eternal ";
 
     private static readonly DiagnosticDescriptor BadRow = new(
@@ -63,9 +65,10 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) == ExportFiles.Settings)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
-            .Select((all, ct) => Read(all, ct));
+            .Combine(GearKinds.Of(context.CompilationProvider))
+            .Select((pair, ct) => Read(pair.Left, pair.Right, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is FileScopedNamespaceDeclarationSyntax,
                 static (ctx, ct) => DeclaredOf(ctx, ct))
@@ -86,10 +89,10 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         return new Declared(type.ContainingNamespace.ToDisplayString(), type.Name, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), node.Identifier.GetLocation());
     }
 
-    private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
+    private static Export Read(ImmutableArray<AdditionalText> files, EquatableArray<string> kinds, CancellationToken ct)
     {
         var problems = new List<string>();
-        var text = files.FirstOrDefault()?.GetText(ct);
+        var text = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
         if (text == null) return new Export(new([]), null, new([]));
         var settings = JsonSerializer.Deserialize<SettingsFile>(text.ToString(), EntityDocuments.Options);
         if (settings == null) return new Export(new([]), null, new([]));
@@ -102,7 +105,32 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         if (settings.PartyScaling is { } party) tables.Add(PartyScalingTable(party, problems));
         if (settings.DungeonModifiers is { } modifiers) tables.Add(DungeonModifiers(modifiers, problems));
         if (settings.DifficultyScaling is { } difficulties) tables.Add(Difficulties(difficulties, problems));
+        if (settings.RunRewards.Count > 0) tables.Add(RunRewardTable(settings, DungeonsOf(files, ct), kinds, problems));
         return new Export(new([.. tables]), buildDate, new([.. problems]));
+    }
+
+    private static List<DungeonDocument> DungeonsOf(ImmutableArray<AdditionalText> files, CancellationToken ct) =>
+    [
+        .. (files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct)?.Lines.Select(l => l.ToString()) ?? [])
+            .Where(l => l.StartsWith(DungeonLineStart, StringComparison.Ordinal))
+            .Select(l => JsonSerializer.Deserialize<EntityDocument>(l, EntityDocuments.Options)).OfType<DungeonDocument>(),
+    ];
+
+    private static Table RunRewardTable(SettingsFile settings, List<DungeonDocument> dungeons, EquatableArray<string> kinds, List<string> problems)
+    {
+        var kindList = kinds.ToList();
+        var starts = new List<NamedLevel>();
+        foreach (var (slot, level) in settings.Items.ItemTypeStartsDropAtItemLevel.Where(s => settings.StatCalculation.SlotWeights.ContainsKey(s.Key)))
+        {
+            if (GearKinds.OfSlot(kindList, slot) is { } kind) starts.Add(new NamedLevel(kind, level));
+            else problems.Add($"Slot {slot} of itemTypeStartsDropAtItemLevel has no GearKind");
+        }
+        return new Table(ImportNamespace, "RunRewards", new([
+            new Member("Tables", RunRewardText.Tables(settings, dungeons, problems)),
+            new Member("DungeonLevelTypes", RunRewardText.DungeonLevelTypes(settings, dungeons)),
+            new Member("EternalDifficulties", RunRewardText.EternalDifficulties(settings, dungeons)),
+            new Member("StartItemLevels", RunRewardText.StartItemLevels(starts)),
+        ]));
     }
 
     private static Table Presets(IReadOnlyDictionary<string, EffectCalculationPresetEntry> presets, List<string> problems)

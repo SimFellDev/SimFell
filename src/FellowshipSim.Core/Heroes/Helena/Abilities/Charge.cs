@@ -6,7 +6,7 @@ public partial class Charge : HelenaAbility
 
     public Charge(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().StrengthCoefficient;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
     }

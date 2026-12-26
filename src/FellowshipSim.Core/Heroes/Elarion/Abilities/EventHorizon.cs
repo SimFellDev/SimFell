@@ -7,15 +7,15 @@ public partial class EventHorizon : ElarionAbility
     public const double HeartseekerReductionSeconds = 0.5;
     public const double StarfallReductionSeconds = 1.5;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Event Horizon", BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.More(StatType.DamageScale, BuffDamage));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Event Horizon", BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffDamage)));
 
     public EventHorizon(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         GlobalCooldownSeconds = AbilityCastTime;
         GlobalCooldownScalesWithHaste = true;
-        owner.FocusCostMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Constants.ResourceCostMultiplier : 1.0);
+        owner.FocusCostMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Tuned.ResourceCostMultiplier : 1.0);
         owner.CooldownRecoveryCompounds.Add(now => owner.Auras.HasAura(Buff, now) ? 1.0 + owner.GetHaste(now) : 1.0);
         owner.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
@@ -28,13 +28,13 @@ public partial class EventHorizon : ElarionAbility
         hero.GetAbility<HighwindArrow>()!.Hit += (in hit) =>
         {
             if (heartseeker != null && hit.SimContext is { } ctx && hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(heartseeker, SimTime.FromSeconds(HeartseekerReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(heartseeker, SimTime.FromSeconds(Tuned.HeartseekerReductionSeconds), ctx.CurrentTime);
         };
         if (heartseeker == null || starfall == null) return;
         heartseeker.ArrowLanded += ctx =>
         {
             if (hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(starfall, SimTime.FromSeconds(StarfallReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(starfall, SimTime.FromSeconds(Tuned.StarfallReductionSeconds), ctx.CurrentTime);
         };
     }
 

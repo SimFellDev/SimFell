@@ -11,6 +11,6 @@ public partial class Pneuma : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<CullingStrike>() is { } cullingStrike) cullingStrike.Struck += ctx => hero.GainResource(Hero.SpiritPoints, SpiritPoints, ctx);
+        if (hero.GetAbility<CullingStrike>() is { } cullingStrike) cullingStrike.Struck += ctx => hero.GainResource(Hero.SpiritPoints, Tuned.SpiritPoints, ctx);
     }
 }

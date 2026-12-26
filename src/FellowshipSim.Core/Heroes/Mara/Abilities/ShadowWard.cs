@@ -4,8 +4,8 @@ public partial class ShadowWard : MaraAbility
 {
     public const int BuffEffectId = 1592;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageReduction));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomingDamageReduction)));
 
     public double BonusDurationSeconds { get; set; }
 
@@ -18,6 +18,6 @@ public partial class ShadowWard : MaraAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        Mara.Auras.Apply(Buff.WithDuration(AbilityDuration + BonusDurationSeconds), ctx.CurrentTime);
+        Mara.Auras.Apply(Tunings.Aura(Buff).WithDuration(Tuned.AbilityDuration + BonusDurationSeconds), ctx.CurrentTime);
     }
 }

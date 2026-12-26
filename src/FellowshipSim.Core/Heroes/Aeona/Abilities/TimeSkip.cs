@@ -2,7 +2,9 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 public partial class TimeSkip : AeonaAbility
 {
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 3151, Constants.BuffDuration);
+    public const int BuffEffectId = 3151;
+
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffDuration));
 
     public TimeSkip(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

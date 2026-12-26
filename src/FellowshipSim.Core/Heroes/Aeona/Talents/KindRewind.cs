@@ -12,7 +12,7 @@ public partial class KindRewind : Talent
         {
             if (aeona.EchoesOfRuin.Splinters.IsOn(target, ctx))
                 aeona.ReduceCooldown(aeona.TemporalBarrage,
-                    SimTime.FromSeconds(Constants.CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds), ctx.CurrentTime);
+                    SimTime.FromSeconds(Tuned.CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds), ctx.CurrentTime);
         };
     }
 }

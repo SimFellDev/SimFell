@@ -7,7 +7,7 @@
 }
 <Card>
     <div class="head">
-        <span class="kind">@Job.Kind</span>
+        <span class="kind">@((Job.Result as SavedSim)?.KindTitle ?? Job.Kind.ToString())</span>
         <h2 class="title">@Job.Title</h2>
         @if (Job is { Status: SimJobStatus.Done, Result: SavedSim })
         {
@@ -29,14 +29,7 @@
             <p class="field-error">@Job.Error</p>
             break;
         case { Status: SimJobStatus.Done, Result: SavedSim sim }:
-            if (sim.Runs is { Count: > 0 } runs)
-            {
-                <RunsResult Runs="runs" Settings="sim.Settings" @bind-Report="_report" />
-            }
-            else
-            {
-                <SimJobResult Result="sim.Result" Title="@Job.Title" Profile="@sim.Profile" Settings="sim.Settings" Hero="@sim.Hero" />
-            }
+            <SavedSimResult Sim="sim" Title="@Job.Title" @bind-Report="_report" />
             break;
     }
 </Card>

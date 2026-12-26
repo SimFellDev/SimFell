@@ -12,6 +12,6 @@ public partial class MaidensDoom : Talent
     public override void Bind(Hero hero)
     {
         var maiden = hero.GetAbility<MaidenOfDeath>();
-        if (maiden != null) maiden.DamageAgainst = enemy => enemy.HealthFraction <= HealthThreshold ? Constants.ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplierAtLowHealth : MaidenOfDeath.BuffDamage;
+        if (maiden != null) maiden.DamageAgainst = enemy => enemy.HealthFraction <= Tuned.HealthThreshold ? Tuned.ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplierAtLowHealth : maiden.Tuned.BuffDamage;
     }
 }

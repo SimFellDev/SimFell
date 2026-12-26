@@ -25,7 +25,8 @@ public partial class ShatteringObelisk : Talent
             }
         });
         if (hero.GetAbility<TwinSoulsBulwark>() is not { } bulwark) return;
-        bulwark.SiblingScale = Constants.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
+        bulwark.SiblingScale = Tuned.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
+        bulwark.SiblingDurationScale = Tuned.TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier;
         var gathered = 0.0;
         var pulses = 0;
         hero.OnCastCompleted += (ability, _, _) =>
@@ -36,9 +37,9 @@ public partial class ShatteringObelisk : Talent
         };
         bulwark.SiblingHit += (ctx, taken) =>
         {
-            gathered += Constants.IncomingDamageToDamagePercentageOfDamageTaken * taken;
+            gathered += Tuned.IncomingDamageToDamagePercentageOfDamageTaken * taken;
             var share = bulwark.SiblingHealth / bulwark.SiblingMaxHealth;
-            if (pulses < MaxPulses && share > 0 && share <= 1 - (pulses + 1) * Constants.IncomingDamageToDamageHealthThresholdDifference)
+            if (pulses < Tuned.MaxPulses && share > 0 && share <= 1 - (pulses + 1) * Tuned.IncomingDamageToDamageHealthThresholdDifference)
             {
                 pulses++;
                 Pulse(hero, ctx, gathered);
@@ -47,7 +48,7 @@ public partial class ShatteringObelisk : Talent
         };
         bulwark.SiblingEnded += (ctx, _, left) =>
         {
-            Pulse(hero, ctx, left > 0 ? Constants.IncomingDamageToDamagePercentageOfDamageTaken * left : gathered);
+            Pulse(hero, ctx, left > 0 ? Tuned.IncomingDamageToDamagePercentageOfDamageTaken * left : gathered);
             gathered = 0;
         };
     }
@@ -60,7 +61,7 @@ public partial class ShatteringObelisk : Talent
         Pulsed?.Invoke(ctx, amount);
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
         if (enemies.Count == 0) return;
-        double threshold = Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold;
+        double threshold = Tuned.IncomingDamageToDamageTargetCountDamageScalingThreshold;
         var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
         foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentTallyName, canCrit: false, 0.0, 1.0);
     }

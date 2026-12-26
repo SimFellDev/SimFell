@@ -6,8 +6,9 @@ public partial class FarBeyondDriven : Talent
 {
     public const int EffectId = 1744;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Far Beyond Driven", EffectId, Constants.TalentAutoAttackBuffDurationalStatBonusDuration, Constants.TalentAutoAttackBuffDurationalStatBonusMaxStacks,
-        StatModifier.Add(StatType.Spirit, Constants.TalentAutoAttackBuffDurationalStatBonusStatIncrease));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Far Beyond Driven", EffectId,
+        t.Of<Tuning>().TalentAutoAttackBuffDurationalStatBonusDuration, t.Of<Tuning>().TalentAutoAttackBuffDurationalStatBonusMaxStacks,
+        StatModifier.Add(StatType.Spirit, t.Of<Tuning>().TalentAutoAttackBuffDurationalStatBonusStatIncrease)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

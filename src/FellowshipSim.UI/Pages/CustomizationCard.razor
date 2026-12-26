@@ -1,0 +1,136 @@
+@using System.Globalization
+@using FellowshipSim.Core.Customization.Gems
+@using FellowshipSim.Engine.Ranking
+@inject CandidateLimits Limits
+<Card>
+    <div class="head">
+        <label class="switch">
+            <input type="checkbox" checked="@On" @onchange="Toggle" />
+            <span class="switch-title">@RankingKinds.Title(RankingKind.Customizations)</span>
+        </label>
+        @if (!On)
+        {
+            <span class="meta">Off. Enable Customization optimizer to find better gems, modifiers and protective enchants for the gear worn. One mode is on at a time.</span>
+        }
+    </div>
+    <div class="body @(On ? "" : "off")" inert="@(!On)">
+        <p class="hint">Each round sims changes to your current build and applies the best one. The run ends when no change has a gain above its margin of error. A run from a different build can end at a better one.</p>
+        <div class="kinds-head">
+            <span id="customization-kinds" class="label">Kinds to change (@State.CustomizationKinds.Count of @CustomizationKinds.All.Count)</span>
+            <button type="button" class="secondary-button small" disabled="@(State.LeftOutKinds.Count == 0)" @onclick="All">All</button>
+            <button type="button" class="secondary-button small" disabled="@(State.CustomizationKinds.Count == 0)" @onclick="None">None</button>
+        </div>
+        <div class="kinds" role="group" aria-labelledby="customization-kinds">
+            @foreach (var kind in Enum.GetValues<CustomizationKind>())
+            {
+                var picked = !State.LeftOutKinds.Contains(kind);
+                <label @key="kind" class="kind @(picked ? "on" : "")">
+                    <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(kind, v)" />
+                    <span>@CustomizationKinds.Title(kind)</span>
+                </label>
+            }
+        </div>
+        <div class="fields">
+            @for (var i = 0; i < GemItem.Sockets; i++)
+            {
+                var socket = i;
+                var gem = State.Editor.Socket(socket);
+                <label @key="socket" class="field" data-tooltip="@(gem == null ? "Tier of the gem a round can add" : "Both builds have the socket's gem in this tier")">
+                    Socket @(socket + 1)@(gem == null ? "" : $", {gem.Color}")
+                    <select disabled="@State.LeftOutKinds.Contains(CustomizationKind.Gems)" @bind:get="TierText(socket)" @bind:set="v => SetTier(socket, v)">
+                        @if (gem == null)
+                        {
+                            <option value="">Empty</option>
+                        }
+                        @foreach (var tier in _tiers)
+                        {
+                            <option @key="tier" value="@TextOf(tier.Power)">@tier.Name (@tier.Power)</option>
+                        }
+                    </select>
+                </label>
+            }
+            <label class="field" data-tooltip="Each round applies one change">
+                Most rounds
+                <input type="number" min="1" step="1" @bind:get="State.MostRounds" @bind:set="SetRounds" />
+            </label>
+        </div>
+        <div class="count">
+            @if (State.CustomizationProblem is { } problem)
+            {
+                <span class="field-error">@problem</span>
+            }
+            else
+            {
+                <strong>At most @Rounds(State.MostRounds)</strong>
+                <span class="meta" data-tooltip="The modifier values and the three stages of a round, at this app's measured speed for one enemy. More enemies take longer">Expected time: about @RoundMinutes a round</span>
+            }
+        </div>
+    </div>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly record struct GemTier(int Power, string Name);
+
+    private static readonly IReadOnlyList<GemTier> _tiers =
+        [.. GemItem.All.DistinctBy(g => g.Power).OrderBy(g => g.Power).Select(g => new GemTier(g.Power, g.Name.Replace($" {g.Color}", "")))];
+
+    private bool On => State.Extra == SimExtra.Customizations;
+
+    public static string Rounds(int count) => RankingCount.Rounds(count, CultureInfo.CurrentCulture);
+
+    private string RoundMinutes
+    {
+        get
+        {
+            var settings = State.FightSettings(State.Iterations, State.Threads);
+            var fights = ExpectedFights.OfCustomizationRound(State.Build, settings, State.CustomizationOptions);
+            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankMeasure, fights, State.Threads, State.FightSeconds));
+            return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
+        }
+    }
+
+    private static string TextOf(int tier) => tier.ToString(CultureInfo.InvariantCulture);
+
+    private string TierText(int socket) => (State.GemTiers[socket] ?? State.Editor.Socket(socket)?.Power) is { } tier ? TextOf(tier) : "";
+
+    private Task Toggle(ChangeEventArgs change)
+    {
+        State.Extra = change.Value is true ? SimExtra.Customizations : SimExtra.None;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Pick(CustomizationKind kind, bool picked)
+    {
+        if (picked) State.LeftOutKinds.Remove(kind);
+        else State.LeftOutKinds.Add(kind);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task All()
+    {
+        State.LeftOutKinds.Clear();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task None()
+    {
+        State.LeftOutKinds.UnionWith(CustomizationKinds.All);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetTier(int socket, string? value)
+    {
+        State.GemTiers[socket] = int.TryParse(value, CultureInfo.InvariantCulture, out var tier) && tier != State.Editor.Socket(socket)?.Power ? tier : null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetRounds(int rounds)
+    {
+        State.MostRounds = Math.Max(1, rounds);
+        return OnChanged.InvokeAsync();
+    }
+}

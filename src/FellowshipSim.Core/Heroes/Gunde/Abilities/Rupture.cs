@@ -6,14 +6,16 @@ public partial class Rupture : GundeAbility
     public const double OpenWoundsSeconds = 18.0;
     public const double OpenWoundsSlaughterDamage = 1.2;
 
-    public static readonly AuraDef OpenWounds = AuraDef.Effect("Open Wounds", OpenWoundsEffectId, OpenWoundsSeconds);
+    public static readonly AuraDef OpenWounds = AuraDef.Tuned(t => AuraDef.Effect("Open Wounds", OpenWoundsEffectId,
+        t.Of<Tuning>().OpenWoundsSeconds));
 
     public Rupture(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        BaseCoefficient = tuned.DamageStrengthCoefficient;
         SetCooldown(AbilityCooldown);
-        RendShare = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        RendShare = tuned.PerTargetAccumulatedBleedDamageToDotScaler;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

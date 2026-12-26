@@ -17,7 +17,7 @@ public partial class HealingHalo : Talent
                 if (member.Health.IsDead) continue;
                 if (least == null || member.Health.Share < least.Health.Share) least = member;
             }
-            if (least != null) halo.HealAmount(ctx, least, dealt * Constants.HealsAllyDamageToHealingScaler);
+            if (least != null) halo.HealAmount(ctx, least, dealt * Tuned.HealsAllyDamageToHealingScaler);
         };
     }
 }

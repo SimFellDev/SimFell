@@ -10,8 +10,8 @@ public partial class EnlightenedSoul : Talent
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
-        vigour.LuminousBarrier.PowerMultipliers.Add(_ => Constants.DotHotExtensionDoTHotCoefficientScaler);
-        double seconds = RadiantBlast.Constants.HotExtensionDurationIncrease;
+        vigour.LuminousBarrier.PowerMultipliers.Add(_ => Tuned.DotHotExtensionDoTHotCoefficientScaler);
+        var seconds = vigour.RadiantBlast.Tuned.HotExtensionDurationIncrease;
         vigour.RadiantBlast.Blasted += ctx =>
         {
             vigour.RuneOfRenewal.Extend(ctx, seconds);

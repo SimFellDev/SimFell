@@ -11,14 +11,16 @@ public partial class ForbiddenTechnique : Talent
     public const int EruptionEffectId = 1509;
     public const int ReductionEffectId = 3140;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(TalentName, DebuffEffectId, Constants.DamageBuilderDuration, Constants.DamageBuilderMaxStackCount)
-        with { ReapplyKeepsExpiry = true };
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, DebuffEffectId,
+        t.Of<Tuning>().DamageBuilderDuration, t.Of<Tuning>().DamageBuilderMaxStackCount) with { ReapplyKeepsExpiry = true });
 
-    public static readonly AuraDef Reduction = AuraDef.Effect("Forbidden Technique: Damage Reduction", ReductionEffectId,
-        Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionDuration);
+    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Effect("Forbidden Technique: Damage Reduction", ReductionEffectId,
+        t.Of<Tuning>().MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionDuration));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
+
+    private AuraDef TunedReduction => field ??= Tunings.Aura(Reduction);
 
     private EnemyTarget? _marked;
     private double _accumulated;
@@ -53,7 +55,7 @@ public partial class ForbiddenTechnique : Talent
             if (hit.SimContext is not { } ctx) return;
             Follow(ctx);
             if (hit.Target == null || hit.Target != _marked) return;
-            if (!_erupting && Accumulates(hit, hero, vortex, eruptionId)) _accumulated += hit.Amount * Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageDealtMultiplier;
+            if (!_erupting && Accumulates(hit, hero, vortex, eruptionId)) _accumulated += hit.Amount * Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageDealtMultiplier;
             if (hit.AbilityId == EarthfistBarrage.AbilityId) hit.Target.Auras.Apply(Debuff, ctx.CurrentTime);
         };
         hero.OnEnemyDefeated += (ctx, enemy) =>
@@ -82,8 +84,8 @@ public partial class ForbiddenTechnique : Talent
         _accumulated = 0.0;
         _reductionStacks = 1;
         target.Auras.Apply(Debuff, ctx.CurrentTime);
-        _markEnds = ctx.CurrentTime + SimTime.FromSeconds(Constants.DamageBuilderDuration);
-        _eruptions = PeriodicEffect.Begin(ctx, TalentName, Constants.DamageBuilderDuration, Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderPeriod, tickOnStart: false, partialFinalTick: false,
+        _markEnds = ctx.CurrentTime + SimTime.FromSeconds(Tuned.DamageBuilderDuration);
+        _eruptions = PeriodicEffect.Begin(ctx, TalentName, Tuned.DamageBuilderDuration, Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderPeriod, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) =>
             {
                 if (c.CurrentTime >= _markEnds) End(c, hero, target, eruptionId);
@@ -122,8 +124,8 @@ public partial class ForbiddenTechnique : Talent
             hero.Auras.Apply(current.Def, now);
             return;
         }
-        var reduction = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack * _reductionStacks;
-        hero.Auras.Apply(Reduction.WithModifiers(StatModifier.Add(StatType.PhysicalDamageReduction, reduction),
+        var reduction = Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack * _reductionStacks;
+        hero.Auras.Apply(TunedReduction.WithModifiers(StatModifier.Add(StatType.PhysicalDamageReduction, reduction),
             StatModifier.Add(StatType.MagicDamageReduction, reduction)), now);
     }
 
@@ -135,7 +137,7 @@ public partial class ForbiddenTechnique : Talent
         var nearby = ctx.ActiveEnemies.Count == 0 ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(eruptionId, nearby, ctx);
         var others = struck.Count(enemy => enemy != target);
-        double threshold = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold;
+        double threshold = Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold;
         var falloff = others > threshold ? Math.Sqrt(threshold / others) : 1.0;
         _erupting = true;
         for (var i = 0; i < struck.Count; i++)

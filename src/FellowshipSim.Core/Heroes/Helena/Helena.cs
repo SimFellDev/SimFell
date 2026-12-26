@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Heroes.Helena.Abilities;
 using FellowshipSim.Core.Heroes.Helena.Talents;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Heroes.Helena;
 
@@ -34,7 +35,7 @@ public sealed partial class Helena : Hero
 
     public const double DragonMaxHealthShare = 0.06;
 
-    public override PerkHeroRow PerkRow { get; } = new(ShieldsUp.AbilityId, DragonMaxHealthShare);
+    public override PerkHeroRow PerkRow => field ??= new(ShieldsUp.AbilityId, Tuned.DragonMaxHealthShare);
 
     public List<Func<SimulationContext, HelenaAbility, double>> VeteranOfWarMultipliers { get; } = new();
 
@@ -44,11 +45,12 @@ public sealed partial class Helena : Hero
 
     public override void Initialize()
     {
+        Tunings.NoteRecord(typeof(SecondWind));
         AddResource(Toughness);
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        SpiritPointsPerSpiritRefund = SpiritPointsPerRefund;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        SpiritPointsPerSpiritRefund = Tuned.SpiritPointsPerRefund;
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new ShieldSlam(this));
@@ -72,7 +74,7 @@ public sealed partial class Helena : Hero
     public double ToughnessShare => ResourceAmount(Toughness) / Toughness.Max;
 
     public double ToughnessStatMultiplier(SimTime now) =>
-        1.0 + SecondWind.Constants.MaxToughnessTotalSecondaryStatModifier * (CritChance(now) + GetHaste(now) + Expertise(now) + SpiritPercent(now));
+        1.0 + ToughnessTuning.MaxToughnessTotalSecondaryStatModifier * (CritChance(now) + GetHaste(now) + Expertise(now) + SpiritPercent(now));
 
     public void GainToughness(double maximumShare, SimulationContext ctx) => GainResource(Toughness, maximumShare * Toughness.Max, ctx);
 
@@ -80,8 +82,8 @@ public sealed partial class Helena : Hero
     {
         if (source.VeteranOfWarReductions.Count == 0) return;
         var now = ctx.CurrentTime;
-        var multiplier = VeteranOfWarTooltipMultiplier;
-        if (Auras.HasAura(Siegebreaker.Buff, now)) multiplier *= SiegebreakerVeteranOfWarMultiplier;
+        var multiplier = Tuned.VeteranOfWarTooltipMultiplier;
+        if (Auras.HasAura(Siegebreaker.Buff, now)) multiplier *= Tuned.SiegebreakerVeteranOfWarMultiplier;
         foreach (var bonus in VeteranOfWarMultipliers) multiplier *= bonus(ctx, source);
         TriggerSpiritRefund(null, 0.0, ctx);
         foreach (var (target, seconds) in source.VeteranOfWarReductions)
@@ -93,26 +95,23 @@ public sealed partial class Helena : Hero
 
     private Ability? AbilityOfType(Type type) => Abilities.FirstOrDefault(a => a.GetType() == type);
 
-    public static readonly double[] ToughnessTierThresholds =
-        [SecondWind.Constants.LowerThresholdLevel1, SecondWind.Constants.LowerThresholdLevel2, SecondWind.Constants.LowerThresholdLevel3, SecondWind.Constants.LowerThresholdLevel4];
+    private static readonly ToughnessTiers CompiledTiers = new(Tunings.Default);
 
-    public static readonly double[] ToughnessTierReductions =
-        [SecondWind.Constants.PhysicalDamageReductionLevel1, SecondWind.Constants.PhysicalDamageReductionLevel2, SecondWind.Constants.PhysicalDamageReductionLevel3, SecondWind.Constants.PhysicalDamageReductionLevel4];
+    public static double[] ToughnessTierReductions => CompiledTiers.Reductions;
+
+    private ToughnessTiers Tiers => field ??= new ToughnessTiers(Tunings);
+
+    private SecondWind.Tuning ToughnessTuning => field ??= Tunings.Of<SecondWind.Tuning>();
 
     public double ToughnessReductionBonus { get; set; }
 
-    public static int ToughnessTier(double share)
-    {
-        var tier = 0;
-        while (tier < ToughnessTierThresholds.Length && share >= ToughnessTierThresholds[tier]) tier++;
-        return tier;
-    }
+    public static int ToughnessTier(double share) => CompiledTiers.TierAt(share);
 
-    public double ToughnessReduction(int tier) => tier == 0 ? 0.0 : ToughnessTierReductions[tier - 1] + ToughnessReductionBonus;
+    public double ToughnessReduction(int tier) => tier == 0 ? 0.0 : Tiers.ReductionOf(tier) + ToughnessReductionBonus;
 
-    public double ToughnessMaximum(SimTime now) => SecondWind.Constants.MaxToughnessStrengthScaler * PrimaryAttribute(now) * ToughnessStatMultiplier(now);
+    public double ToughnessMaximum(SimTime now) => ToughnessTuning.MaxToughnessStrengthScaler * PrimaryAttribute(now) * ToughnessStatMultiplier(now);
 
-    private readonly AuraDef?[] _toughnessAuras = new AuraDef?[ToughnessTierThresholds.Length + 1];
+    private readonly AuraDef?[] _toughnessAuras = new AuraDef?[CompiledTiers.Reductions.Length + 1];
     private int _toughnessTier;
 
     public AuraDef ToughnessAura(int tier) => _toughnessAuras[tier] ??= Register(AuraDef.Internal($"Toughness: tier {tier}", 0,
@@ -120,8 +119,8 @@ public sealed partial class Helena : Hero
 
     public const double LingeringConcussionMultiplierPerStack = 0.97;
 
-    public static readonly AuraDef ToughnessLossProtection = AuraDef.Internal($"{ShieldsUp.AbilityName}: Toughness loss protection",
-        ShieldsUp.Constants.TemporaryTougnessLossProtectionDurationInSeconds);
+    public static readonly AuraDef ToughnessLossProtection = AuraDef.Tuned(t => AuraDef.Internal($"{ShieldsUp.AbilityName}: Toughness loss protection",
+        t.Of<ShieldsUp.Tuning>().TemporaryTougnessLossProtectionDurationInSeconds));
 
     private EnemyTarget? _hitEnemy;
     private ScheduledEvent? _toughnessDecay;
@@ -138,7 +137,7 @@ public sealed partial class Helena : Hero
         _concussionLeaks.RemoveAll(l => l.Enemy.Auras.Get(ShieldSlam.LingeringConcussion, now)?.GainedAt != l.GainedAt);
         var stacks = enemy == null ? 0 : enemy.Auras.GetStacks(ShieldSlam.LingeringConcussion, now);
         foreach (var leak in _concussionLeaks) stacks += leak.Stacks;
-        return Math.Pow(LingeringConcussionMultiplierPerStack, stacks);
+        return Math.Pow(Tuned.LingeringConcussionMultiplierPerStack, stacks);
     }
 
     private void TrackConcussionLeaks(DamageTaken taken, EnemyTarget enemy, SimTime now)
@@ -151,8 +150,6 @@ public sealed partial class Helena : Hero
 
     public bool ToughnessLossProtected(SimTime now) =>
         Auras.HasAura(IronWall.Buff, now) || GetAbility<HoldTheLine>()?.BarrierUp(now) == true || Auras.HasAura(ToughnessLossProtection, now);
-
-    private static double BaseReduction(int tier) => tier == 0 ? 0.0 : ToughnessTierReductions[tier - 1];
 
     private void BindToughness()
     {
@@ -173,13 +170,13 @@ public sealed partial class Helena : Hero
         {
             _hitEnemy = hit.Enemy;
             var now = ctx.CurrentTime;
-            var tier = ToughnessTier(ToughnessShare);
+            var tier = Tiers.TierAt(ToughnessShare);
             if (FollowsLog)
             {
                 _toughnessTier = tier;
                 return;
             }
-            _toughnessDecay ??= ctx.Schedule(SimTime.FromSeconds(SecondWind.Constants.ToughnessDecayPeriod), DecayToughness, "Toughness decay");
+            _toughnessDecay ??= ctx.Schedule(SimTime.FromSeconds(ToughnessTuning.ToughnessDecayPeriod), DecayToughness, "Toughness decay");
             if (tier == _toughnessTier && (tier == 0 || Auras.HasAura(ToughnessAura(tier), now))) return;
             for (var t = 1; t < _toughnessAuras.Length; t++)
             {
@@ -193,7 +190,7 @@ public sealed partial class Helena : Hero
         {
             TrackConcussionLeaks(taken, hit.Enemy, ctx.CurrentTime);
             if (taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
-            var reduction = BaseReduction(_toughnessTier);
+            var reduction = Tiers.ReductionOf(_toughnessTier);
             var damage = taken.Amount + taken.Absorbed;
             if (reduction <= 0 || damage <= 0) return;
             ToughnessReduced?.Invoke(damage * reduction / (1.0 - reduction), ctx);
@@ -217,9 +214,9 @@ public sealed partial class Helena : Hero
         if (!ToughnessLossProtected(ctx.CurrentTime))
         {
             var state = Resources.Get(Toughness);
-            state.Current = Math.Max(0.0, state.Current - SecondWind.Constants.ToughnessDecayFactor * Toughness.Max);
+            state.Current = Math.Max(0.0, state.Current - ToughnessTuning.ToughnessDecayFactor * Toughness.Max);
         }
-        _toughnessDecay = ctx.Schedule(SimTime.FromSeconds(SecondWind.Constants.ToughnessDecayPeriod), DecayToughness, "Toughness decay");
+        _toughnessDecay = ctx.Schedule(SimTime.FromSeconds(ToughnessTuning.ToughnessDecayPeriod), DecayToughness, "Toughness decay");
     }
 
     public override void ResetForIteration() => ResetCombatState();

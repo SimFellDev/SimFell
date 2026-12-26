@@ -53,7 +53,9 @@ public class SimulationContext
     private IReadOnlyList<EnemyTarget>? _othersOf;
     private EnemyTarget? _othersExcept;
 
-    public SimulationKernel Kernel { get; } = new();
+    public SimulationKernel Kernel { get; }
+
+    private readonly FightGuard? _guard;
 
     public double CurrentTickFraction { get; internal set; } = 1.0;
 
@@ -128,9 +130,12 @@ public class SimulationContext
     public SimulationContext(Hero player)
     {
         Player = player;
+        _guard = player.FightGuard;
+        _guard?.BeginFight();
+        Kernel = new SimulationKernel { IsGuarded = _guard != null };
         player.SimContext = this;
         player.Auras.RunOutIn(this);
-        Outcomes = new RandomOutcomeSource(Rng);
+        Outcomes = _guard == null ? new RandomOutcomeSource(Rng) : new GuardedOutcomes(_guard, new RandomOutcomeSource(Rng));
         HeroMember = new PartyMember(new PartyMemberSpec(player.Name, player.Record.Role, player.Record.Name, player.Stats.TotalStamina, player.Stats.Armor),
             player, player.Record, takesDamage: true);
         _party.Add(HeroMember);
@@ -159,7 +164,9 @@ public class SimulationContext
         }
     }
 
-    public ExternalHealing? ExternalHealing { get; internal set; }
+    public DeathPrevention? DeathPrevention { get; internal set; }
+
+    public ExternalHealing? ExternalHealing => DeathPrevention as ExternalHealing;
 
     public void MakeParty(IEnumerable<PartyMemberSpec> specs)
     {
@@ -176,7 +183,9 @@ public class SimulationContext
             var spec = specs[index];
             var record = records[index]
                 ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
-            _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
+            var actor = new PartyActor(spec, record);
+            actor.Auras.Tunings = Player.Auras.Tunings;
+            _party.Add(new PartyMember(spec, actor, record, healer));
         }
         foreach (var member in _party) member.Health.Fill();
     }
@@ -205,9 +214,12 @@ public class SimulationContext
 
     public bool RunUntil(SimTime time, Func<bool>? stop)
     {
+        var guard = _guard;
+        guard?.Count(CurrentTime);
         while (Kernel.TryDequeueNode(time) is { } scheduledEvent)
         {
             if (scheduledEvent.Time > CurrentTime) CurrentTime = scheduledEvent.Time;
+            guard?.Count(CurrentTime);
             if (scheduledEvent.Hit is { } hit) Land(hit);
             else scheduledEvent.Action!(this);
             if (stop != null && stop()) return true;
@@ -225,6 +237,7 @@ public class SimulationContext
             {
                 SpiritPointValue = GameCreatures.Named(name).Select(c => c.SpiritPoints).DefaultIfEmpty().Max(),
             };
+            enemy.Auras.Tunings = Player.Auras.Tunings;
             _enemyLookup[key] = enemy;
             _enemies.Add(enemy);
             enemy.SleepChanged = () => _activeEnemies = null;
@@ -716,7 +729,7 @@ public class SimulationContext
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome, Debuffed: debuffed, Armor: byArmor,
             Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed, HitReduced: reduced);
         if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
-        member.Health.Lose(amount, this);
+        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null);
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
     }

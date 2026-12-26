@@ -15,7 +15,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ItemGenerator : IIncrementalGenerator
 {
-    private const string GearKindType = "FellowshipSim.Core.Import.GearKind";
     private const string Namespace = "FellowshipSim.Core.Import";
 
     private const int StaminaIndex = 0;
@@ -33,14 +32,15 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private const string HasteStat = "Haste";
     private const string SpiritStat = "Spirit";
     private const string ArmorStat = "Armor";
+    private const int ArmorTolerance = 1;
 
     private static readonly DiagnosticDescriptor UnheldStat = new(
         "CODEX040", "An item has a stat no build holds",
         "Item {0} ({1}) of {2} has the stat {3}, and no build holds it", "Codex", DiagnosticSeverity.Error, true);
 
     private static readonly DiagnosticDescriptor TemperCheck = new(
-        "CODEX041", "An item at its most tempers has other stats than its untempered stats and the tempers",
-        "Item {0} ({1}) of {2} at its most tempers has the stats {3}, and its untempered stats and the tempers are {4}", "Codex", DiagnosticSeverity.Error, true);
+        "CODEX041", "An item at an item level, rarity and tempers has other stats than the generated tables",
+        "Item {0} ({1}) of {2} at item level {3}, rarity {4} and {5} tempers has the stats {6}, and the generated tables have {7}", "Codex", DiagnosticSeverity.Error, true);
 
     private static readonly DiagnosticDescriptor NoGearKind = new(
         "CODEX042", "A wearable slot has no GearKind member",
@@ -58,14 +58,41 @@ public sealed class ItemGenerator : IIncrementalGenerator
         "CODEX045", "A wearable slot has no empty slot icon",
         "The wearable slot {0} has no icon in slotIcons", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Item(string Hero, int Id, string Name, string Slot, int ItemLevel, int MaxTempers, int StaminaPerTemper, bool Legendary,
-        int WeaponAbilityId, EquatableArray<int> Stats, EquatableArray<string> Dungeons, string Icon);
+    private static readonly DiagnosticDescriptor ArmorCheck = new(
+        "CODEX060", "An item's armor differs from the SDK's by more than the rounding",
+        "Item {0} ({1}) of {2} at item level {3} has {4} armor, and the SDK has {5}", "Codex", DiagnosticSeverity.Error, true);
+
+    private static readonly DiagnosticDescriptor RarityRules = new(
+        "CODEX061", "A rarity's modifier slots differ by rule set, or an item's rarity has no rule",
+        "Rarity {0} of the rule set {1} has the modifier slots {2}", "Codex", DiagnosticSeverity.Error, true);
+
+    private const string NoArmorType = "None";
+
+    private const string WholeType = "int";
+    private const string RarityType = "GearRarity";
+
+    private const string WeaponTreeSlot = "WeaponTraitTree";
+    private const string NecklaceTreeSlot = "NecklaceTraitTree";
+
+    private static readonly IReadOnlyList<ModifierSlotName> ModifierSlotNames =
+    [
+        new("StatEnchant", "StatEnchant"), new("GemPower", "GemPower"), new("Glyph", "AbilityRank"), new("Sigil", "HeroicTrait"), new("Aspect", "MajorTrait"),
+    ];
+
+    private readonly record struct ModifierSlotName(string Kind, string Slot);
+
+    private readonly record struct StatKey(string Slot, GearStatPool Pool, int Weight);
+
+    private readonly record struct ArmorKey(string Slot, string ArmorType);
+
+    private sealed record Item(string Hero, int Id, string Name, string Slot, bool Legendary, int WeaponAbilityId, EquatableArray<int> Weights,
+        string ArmorType, EquatableArray<string> Dungeons, string Icon);
 
     private sealed record Slot(string Name, string Icon);
 
     private sealed record Problem(string Id, EquatableArray<string> Arguments);
 
-    private sealed record Export(EquatableArray<Item> Items, EquatableArray<Slot> Slots, EquatableArray<Problem> Problems, string? BuildDate);
+    private sealed record Export(EquatableArray<Item> Items, GearLevels Levels, EquatableArray<Slot> Slots, EquatableArray<Problem> Problems, string? BuildDate);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -73,12 +100,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
-        var kinds = context.CompilationProvider.Select((compilation, _) =>
-            compilation.GetTypeByMetadataName(GearKindType) is { TypeKind: TypeKind.Enum } type
-                ? new EquatableArray<string>([.. type.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue)
-                    .OrderBy(f => Convert.ToInt64(f.ConstantValue, CultureInfo.InvariantCulture)).Select(f => f.Name)])
-                : new EquatableArray<string>([]));
-        context.RegisterSourceOutput(export.Combine(kinds), (spc, pair) => Write(spc, pair.Left, pair.Right));
+        context.RegisterSourceOutput(export.Combine(GearKinds.Of(context.CompilationProvider)), (spc, pair) => Write(spc, pair.Left, pair.Right));
     }
 
     private static Export? Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
@@ -123,6 +145,15 @@ public sealed class ItemGenerator : IIncrementalGenerator
         var export = new FellowshipExport(settings, [.. documents]);
         var problems = new List<Problem>();
         var items = new List<Item>();
+        var step = settings.Items.ItemLevelsPerUpgrade;
+        var top = settings.DropItemLevels.Min(l => l.ItemLevel);
+        var topLegendary = settings.DropItemLevels.Max(l => l.ItemLevel);
+        int[] levels = [.. Enumerable.Range(1, topLegendary / step).Select(i => i * step)];
+        int[] staminaPerTemper = [.. levels.Select(l => (int)Math.Round(Tempering.StaminaMultiplier(settings.Items, l)))];
+        var statRows = new Dictionary<StatKey, int[]>();
+        var armorRows = new Dictionary<ArmorKey, int[]>();
+        var rarities = new SortedDictionary<int, GearRarityRow>();
+        var firstLevels = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var document in documents)
         {
             ct.ThrowIfCancellationRequested();
@@ -133,18 +164,59 @@ public sealed class ItemGenerator : IIncrementalGenerator
             var hero = heroOf.ToString();
             var name = (document.Name ?? "").Trim();
             var id = document.Id.ToString(CultureInfo.InvariantCulture);
-            var level = export.DropItemLevel(document);
-            var maxTempers = export.MaxUpgrades(document, new ItemScaling { ItemLevel = level }) ?? 0;
-            var staminaPerTemper = (int)Math.Round(Tempering.StaminaMultiplier(settings.Items, level));
-            var stats = StatsOf(export, document, level, 0, hero, problems);
-            if (stats == null) continue;
-            if (maxTempers > 0 && StatsOf(export, document, level, maxTempers, hero, problems) is { } most)
+            var stats = levels.Select(l => StatsOf(export, document, l, 0, null, hero, problems)).ToList();
+            if (stats.Any(s => s == null)) continue;
+            var weights = WeightsOf(export, document);
+            var armorType = document.ArmorType?.ToString() ?? NoArmorType;
+            for (var stat = 0; stat < ArmorIndex; stat++)
             {
-                int[] expected = [.. stats.Select((s, i) => s == 0 || i == ArmorIndex ? s : s + maxTempers * (i == StaminaIndex ? staminaPerTemper : 1))];
-                if (!most.SequenceEqual(expected))
+                if (weights[stat] > 0) statRows.TryAdd(new StatKey(slot, PoolOf(stat), weights[stat]), [.. stats.Select(s => s![stat])]);
+            }
+            if (armorType != NoArmorType) armorRows.TryAdd(new ArmorKey(slot, armorType), [.. stats.Select(s => s![ArmorIndex])]);
+
+            var guaranteed = new List<int>();
+            foreach (var rarity in document.Rarities is { Count: > 0 } several ? several : [document.Rarity ?? Rarity.Common])
+            {
+                var tier = (int)rarity;
+                if (document.RuleSet is not { } ruleSet || !settings.StatCalculation.RarityAdditions.TryGetValue(ruleSet, out var rules) || !rules.TryGetValue(tier, out var rule)
+                    || settings.Rarities.FirstOrDefault(r => r.Tier == tier) is not { } entry)
                 {
-                    problems.Add(new Problem(TemperCheck.Id, new([id, name, hero, $"[{string.Join(", ", most)}]", $"[{string.Join(", ", expected)}]"])));
+                    problems.Add(new Problem(RarityRules.Id, new([rarity.ToString(), document.RuleSet ?? "", ""])));
+                    continue;
                 }
+                guaranteed.AddRange(rule.GuaranteedSlots.Select(s => settings.StatCalculation.SlotDefinitions[s].MinimumItemLevel));
+                var scaling = new ItemScaling { Rarity = tier.ToString(CultureInfo.InvariantCulture) };
+                if (!rarities.TryGetValue(tier, out var row))
+                {
+                    rarities[tier] = row = new GearRarityRow(tier, entry.DisplayName, rule.RandomRolls,
+                        new([.. levels.Select(l => export.MaxUpgrades(document, scaling with { ItemLevel = l }) ?? 0)]));
+                }
+                else if (row.ModifierSlots != rule.RandomRolls)
+                {
+                    problems.Add(new Problem(RarityRules.Id, new([rarity.ToString(), ruleSet, rule.RandomRolls.ToString(CultureInfo.InvariantCulture)])));
+                }
+                var most = row.MaxTempers.ToList();
+                foreach (var (index, level) in levels.Index())
+                {
+                    foreach (var tempers in new[] { 0, most[index] }.Distinct())
+                    {
+                        if (StatsOf(export, document, level, tempers, scaling.Rarity, hero, problems) is not { } actual) continue;
+                        int[] expected =
+                        [
+                            .. Enumerable.Range(0, ArmorIndex).Select(s => weights[s] == 0 ? 0
+                                : statRows[new StatKey(slot, PoolOf(s), weights[s])][index] + tempers * (s == StaminaIndex ? staminaPerTemper[index] : 1)),
+                            armorType == NoArmorType ? 0 : armorRows[new ArmorKey(slot, armorType)][index],
+                        ];
+                        if (actual.SequenceEqual(expected)) continue;
+                        problems.Add(new Problem(TemperCheck.Id, new([id, name, hero, level.ToString(CultureInfo.InvariantCulture), entry.DisplayName,
+                            tempers.ToString(CultureInfo.InvariantCulture), $"[{string.Join(", ", actual)}]", $"[{string.Join(", ", expected)}]"])));
+                    }
+                }
+            }
+            if (document.Rarity != Rarity.Legendary)
+            {
+                var first = guaranteed.Count == 0 ? step : Math.Max(step, guaranteed.Min());
+                firstLevels[slot] = Math.Min(first, firstLevels.GetValueOrDefault(slot, first));
             }
 
             var weaponAbility = 0;
@@ -160,28 +232,56 @@ public sealed class ItemGenerator : IIncrementalGenerator
                 }
             }
             var icon = document.Icon is { Length: > 0 } texture ? Textures.Url(texture) : "";
-            items.Add(new Item(hero, document.Id, name, slot, level, maxTempers, staminaPerTemper, document.Rarity == Rarity.Legendary, weaponAbility,
-                new([.. stats]), new([.. dungeons]), icon));
+            items.Add(new Item(hero, document.Id, name, slot, document.Rarity == Rarity.Legendary, weaponAbility,
+                new([.. weights]), armorType, new([.. dungeons]), icon));
         }
-        return new Export(new([.. items]), new([.. slots]), new([.. problems]), buildDate);
+        var definitions = settings.StatCalculation.SlotDefinitions;
+        var gearLevels = new GearLevels(step, top, FirstLegendaryLevel(settings), topLegendary, new([.. staminaPerTemper]),
+            new([.. levels.Select(l => (int)CurveReading.At(settings.Items.StatEnchantPower, l))]),
+            new([.. rarities.Values]),
+            new([.. firstLevels.Select(f => new NamedLevel(f.Key, f.Value))]),
+            new([.. ModifierSlotNames.Select(m => new NamedLevel(m.Kind, definitions[m.Slot].MinimumItemLevel))]),
+            definitions[WeaponTreeSlot].MinimumItemLevel, definitions[NecklaceTreeSlot].MinimumItemLevel,
+            new([.. statRows.OrderBy(r => r.Key.Pool).ThenBy(r => r.Key.Weight).Select(r => new GearStatRow(r.Key.Slot, r.Key.Pool, r.Key.Weight, new([.. r.Value])))]),
+            new([.. armorRows.OrderBy(r => r.Key.ArmorType, StringComparer.Ordinal).Select(r => new GearArmorRow(r.Key.Slot, r.Key.ArmorType, new([.. r.Value])))]));
+        return new Export(new([.. items]), gearLevels, new([.. slots]), new([.. problems]), buildDate);
     }
 
-    private static int[]? StatsOf(FellowshipExport export, ItemDocument item, int level, int tempers, string hero, List<Problem> problems)
+    private static int FirstLegendaryLevel(SettingsFile settings) =>
+        (int)settings.RunRewards.SelectMany(r => r.ItemLevel?.Legendary?.Points ?? []).Min(p => p.Value);
+
+    private static GearStatPool PoolOf(int stat) => stat switch
+    {
+        StaminaIndex => GearStatPool.Stamina,
+        PrimaryAttributeIndex => GearStatPool.Primary,
+        _ => GearStatPool.Secondary,
+    };
+
+    private static int StatIndex(FellowshipExport export, string? stat) => stat switch
+    {
+        StaminaStat => StaminaIndex,
+        CritChanceStat => CritChanceIndex,
+        ExpertiseStat => ExpertiseIndex,
+        HasteStat => HasteIndex,
+        SpiritStat => SpiritIndex,
+        ArmorStat => ArmorIndex,
+        { } primary when export.PrimaryAttributes.Contains(primary) => PrimaryAttributeIndex,
+        _ => UnheldStatIndex,
+    };
+
+    private static int[] WeightsOf(FellowshipExport export, ItemDocument item)
+    {
+        var weights = new int[ArmorIndex];
+        foreach (var declared in item.Stats ?? []) weights[StatIndex(export, declared.Stat)] += declared.Weight;
+        return weights;
+    }
+
+    private static int[]? StatsOf(FellowshipExport export, ItemDocument item, int level, int tempers, string? rarity, string hero, List<Problem> problems)
     {
         var stats = new int[StatCount];
-        foreach (var line in export.Stats(item, new ItemScaling { ItemLevel = level, Upgrades = tempers }))
+        foreach (var line in export.Stats(item, new ItemScaling { ItemLevel = level, Upgrades = tempers, Rarity = rarity }))
         {
-            var at = line.Stat switch
-            {
-                StaminaStat => StaminaIndex,
-                CritChanceStat => CritChanceIndex,
-                ExpertiseStat => ExpertiseIndex,
-                HasteStat => HasteIndex,
-                SpiritStat => SpiritIndex,
-                ArmorStat => ArmorIndex,
-                { } stat when export.PrimaryAttributes.Contains(stat) => PrimaryAttributeIndex,
-                _ => UnheldStatIndex,
-            };
+            var at = StatIndex(export, line.Stat);
             if (at == UnheldStatIndex)
             {
                 problems.Add(new Problem(UnheldStat.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero, line.Stat ?? line.DisplayName])));
@@ -189,13 +289,31 @@ public sealed class ItemGenerator : IIncrementalGenerator
             }
             stats[at] += (int)line.Value;
         }
+        var sdkArmor = stats[ArmorIndex];
+        stats[ArmorIndex] = ArmorOf(export.Settings.StatCalculation, item, level);
+        if (Math.Abs(stats[ArmorIndex] - sdkArmor) > ArmorTolerance)
+        {
+            problems.Add(new Problem(ArmorCheck.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero,
+                level.ToString(CultureInfo.InvariantCulture), stats[ArmorIndex].ToString(CultureInfo.InvariantCulture), sdkArmor.ToString(CultureInfo.InvariantCulture)])));
+        }
         return stats;
+    }
+
+    private static int ArmorOf(StatCalculationFile calculation, ItemDocument item, int level)
+    {
+        if (item.Slot is not { } slot || item.ArmorType?.ToString() is not { } type) return 0;
+        var slotWeight = (float)calculation.SlotWeights[slot].ArmorWeight;
+        var typeWeight = calculation.ArmorWeights[type];
+        var perLevel = (float)typeWeight.ArmorWeight;
+        var flat = (float)typeWeight.FlatArmor;
+        var pool = (float)(level * perLevel) + flat;
+        return (int)MathF.Ceiling(slotWeight * pool);
     }
 
     private static void Write(SourceProductionContext context, Export? export, EquatableArray<string> kinds)
     {
         if (export == null || !kinds.Any()) return;
-        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility }.ToDictionary(d => d.Id);
+        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility, ArmorCheck, RarityRules }.ToDictionary(d => d.Id);
         foreach (var problem in export.Problems)
         {
             context.ReportDiagnostic(Diagnostic.Create(descriptors[problem.Id], Location.None, [.. problem.Arguments]));
@@ -205,7 +323,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
         var kindOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var slot in export.Slots)
         {
-            var kind = kindList.Contains(slot.Name) ? slot.Name : kindList.FirstOrDefault(k => k + "s" == slot.Name);
+            var kind = GearKinds.OfSlot(kindList, slot.Name);
             if (kind == null) context.ReportDiagnostic(Diagnostic.Create(NoGearKind, Location.None, slot.Name));
             else kindOf[slot.Name] = kind;
             if (slot.Icon.Length == 0) context.ReportDiagnostic(Diagnostic.Create(NoSlotIcon, Location.None, slot.Name));
@@ -230,6 +348,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             source.Append("        [").Append(Literal(hero.Key)).Append("] = ").Append(ItemsMethod(hero.Key)).Append("(),\n");
         }
         source.Append("    };\n");
+        AppendLevels(source, export.Levels, kindList, kindOf);
         foreach (var hero in heroes)
         {
             foreach (var shared in hero.GroupBy(i => i.Id).Where(g => g.Count() > 1))
@@ -240,14 +359,47 @@ public sealed class ItemGenerator : IIncrementalGenerator
             foreach (var item in hero.OrderBy(i => kindList.IndexOf(kindOf[i.Slot])).ThenBy(i => i.Name, StringComparer.Ordinal))
             {
                 source.Append("        new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", GearKind.").Append(kindOf[item.Slot])
-                    .Append(", ").Append(item.ItemLevel).Append(", ").Append(item.MaxTempers).Append(", ").Append(item.StaminaPerTemper).Append(", ").Append(item.Legendary ? CSharpKeywords.True : CSharpKeywords.False)
-                    .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Stats.Take(ArmorIndex))).Append("), ").Append(item.Stats.ElementAt(ArmorIndex)).Append(", [")
+                    .Append(", ").Append(item.Legendary ? CSharpKeywords.True : CSharpKeywords.False)
+                    .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Weights)).Append("), ArmorType.").Append(item.ArmorType).Append(", [")
                     .Append(string.Join(", ", item.Dungeons.Select(Literal))).Append("], ").Append(Literal(item.Icon)).Append("),\n");
             }
             source.Append("    ];\n");
         }
         source.Append("}\n");
         context.AddSource("GameGearData.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+    }
+
+    private static void AppendLevels(StringBuilder source, GearLevels levels, List<string> kindList, Dictionary<string, string> kindOf)
+    {
+        void Constant(string name, int value) => source.Append("\n    public const int ").Append(name).Append(" = ").Append(value).Append(";\n");
+        void Values(string name, IEnumerable<int> values) =>
+            source.Append("\n    public static IReadOnlyList<int> ").Append(name).Append(" { get; } = [").Append(string.Join(", ", values)).Append("];\n");
+        void Table(string name, string key, string value, IEnumerable<string> rows)
+        {
+            source.Append("\n    public static IReadOnlyDictionary<").Append(key).Append(", ").Append(value).Append("> ").Append(name)
+                .Append(" { get; } = new Dictionary<").Append(key).Append(", ").Append(value).Append(">\n    {\n");
+            foreach (var row in rows) source.Append("        ").Append(row).Append(",\n");
+            source.Append("    };\n");
+        }
+        int Order(string slot) => kindList.IndexOf(kindOf[slot]);
+
+        Constant("ItemLevelStep", levels.Step);
+        Constant("TopItemLevel", levels.Top);
+        Constant("FirstLegendaryItemLevel", levels.FirstLegendary);
+        Constant("TopLegendaryItemLevel", levels.TopLegendary);
+        Constant("WeaponTreeItemLevel", levels.WeaponTree);
+        Constant("NecklaceTreeItemLevel", levels.NecklaceTree);
+        Values("StaminaPerTemper", levels.StaminaPerTemper);
+        Values("StatEnchantRatings", levels.StatEnchantRatings);
+        Table("RarityOfQuality", WholeType, RarityType, levels.Rarities.Select(r => $"[{r.Tier}] = GearRarity.{r.Name}"));
+        Table("ModifierSlots", RarityType, WholeType, levels.Rarities.Select(r => $"[GearRarity.{r.Name}] = {r.ModifierSlots}"));
+        Table("MaxTempers", RarityType, "int[]", levels.Rarities.Select(r => $"[GearRarity.{r.Name}] = [{string.Join(", ", r.MaxTempers)}]"));
+        Table("ModifierItemLevels", "Customization.ModifierKind", WholeType, levels.Modifiers.Select(m => $"[Customization.ModifierKind.{m.Name}] = {m.ItemLevel}"));
+        Table("FirstItemLevels", "GearKind", WholeType, levels.FirstOfSlot.OrderBy(f => Order(f.Name)).Select(f => $"[GearKind.{kindOf[f.Name]}] = {f.ItemLevel}"));
+        Table("StatAmounts", "GearStatKey", "int[]", levels.Stats.OrderBy(r => Order(r.Slot))
+            .Select(r => $"[new(GearKind.{kindOf[r.Slot]}, GearStatPool.{r.Pool}, {r.Weight})] = [{string.Join(", ", r.Amounts)}]"));
+        Table("ArmorAmounts", "GearArmorKey", "int[]", levels.Armor.OrderBy(r => Order(r.Slot))
+            .Select(r => $"[new(GearKind.{kindOf[r.Slot]}, ArmorType.{r.ArmorType})] = [{string.Join(", ", r.Amounts)}]"));
     }
 
     private static string ItemsMethod(string hero) => CreatureClassNames.PascalCase(hero) + "Items";

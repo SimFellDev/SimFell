@@ -10,7 +10,7 @@ public partial class HighwindArrow : ElarionAbility
 
     public bool HasResurgentWinds { get; set; }
 
-    public int CastRicochets { get; set; } = BaseRicochets;
+    public int CastRicochets { get; set; }
 
     public event Action<SimulationContext>? Cast;
 
@@ -18,10 +18,12 @@ public partial class HighwindArrow : ElarionAbility
 
     public HighwindArrow(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
+        BaseCoefficient = tuned.AgilityCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        FocusCost = Constants.Cost;
+        FocusCost = tuned.Cost;
+        CastRicochets = tuned.BaseRicochets;
         SetCooldown(AbilityCooldown, AbilityCharges, scalesWithHaste: true);
     }
 
@@ -40,14 +42,14 @@ public partial class HighwindArrow : ElarionAbility
         if (ResurgentWindsUp(now))
         {
             Owner.Auras.ConsumeStack(ResurgentWinds.Buff, now);
-            multiplier = ResurgentWindsMultiplier;
+            multiplier = Tuned.ResurgentWindsMultiplier;
         }
         else
         {
             Pay(ctx, CostAt(now));
         }
         var ricochets = CastRicochets;
-        CastRicochets = BaseRicochets;
+        CastRicochets = Tuned.BaseRicochets;
         var (castDamage, castCrit) = CastBonuses;
         var struck = new HashSet<EnemyTarget>();
         if (target != null) struck.Add(target);
@@ -62,7 +64,7 @@ public partial class HighwindArrow : ElarionAbility
                 return;
             }
             struck.Add(next);
-            DealDamage(ricochetContext, next, damageMultiplier: castDamage * multiplier * Constants.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
+            DealDamage(ricochetContext, next, damageMultiplier: castDamage * multiplier * Tuned.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
                 onLanded: (cc, _) => After(cc, left - 1));
         }
 

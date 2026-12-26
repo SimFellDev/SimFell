@@ -8,6 +8,6 @@ public partial class LightsReverence : Legendary
     {
         if (hero is not Vigour vigour) return;
         vigour.DawnbreakerOrb.ReturnPass = true;
-        vigour.DawnbreakerOrb.PowerMultipliers.Add(_ => Constants.PingPongPassiveDamageAndHealScaler);
+        vigour.DawnbreakerOrb.PowerMultipliers.Add(_ => Tuned.PingPongPassiveDamageAndHealScaler);
     }
 }

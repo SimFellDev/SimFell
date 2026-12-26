@@ -7,17 +7,19 @@ public partial class WidowsBite : MaraAbility
 
     public event Action<SimulationContext, EnemyTarget>? Struck;
 
-    public override double NetEnergyCost => EnergyCost - Constants.EnergyGain;
+    public override double NetEnergyCost => EnergyCost - Tuned.EnergyGain;
+
+    private double LeftHandShare => BaseCoefficient > 0 ? Tuned.LeftHandCoefficient / BaseCoefficient : 0.0;
 
     public WidowsBite(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = RightHandCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().RightHandCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges, scalesWithHaste: true);
         BreaksStealth = true;
         Hit += (in hit) =>
         {
-            if (hit.SimContext is { } ctx) GenerateComboPoints(ctx, hit.IsCrit ? Constants.ComboPointGainAtCrit : Constants.ComboPointGain, hit.Target);
+            if (hit.SimContext is { } ctx) GenerateComboPoints(ctx, hit.IsCrit ? Tuned.ComboPointGainAtCrit : Tuned.ComboPointGain, hit.Target);
         };
     }
 
@@ -26,9 +28,9 @@ public partial class WidowsBite : MaraAbility
         var stealthed = Mara.IsStealthed(ctx.CurrentTime);
         TriggerCooldown(ctx);
         Pay(ctx);
-        Mara.GainEnergy(Constants.EnergyGain, ctx);
+        Mara.GainEnergy(Tuned.EnergyGain, ctx);
         DealDamage(ctx, target);
-        DealDamage(ctx, target, damageMultiplier: LeftHandCoefficient / RightHandCoefficient);
+        DealDamage(ctx, target, damageMultiplier: LeftHandShare);
         Struck?.Invoke(ctx, target);
         if (stealthed) Mara.SeethingPoison.ApplyTo(ctx, target);
     }

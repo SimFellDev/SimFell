@@ -9,20 +9,21 @@ public partial class LeapSmash : TariqAbility
 
     public LeapSmash(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
-        CritChanceBonus = AddedCritChance;
+        AoeTargetThreshold = tuned.TargetThresholdForDamageScale;
+        CritChanceBonus = tuned.AddedCritChance;
         IgnoresGcd = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        ctx.Schedule(SimTime.FromSeconds(LandingSeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.LandingSeconds), c =>
         {
             var struck = c.Outcomes.SelectTargets(DamageLogId, WildSwing.AreaAround(c, target), c);
-            DealToEach(c, struck, Constants.TargetThresholdForDamageScale);
+            DealToEach(c, struck, Tuned.TargetThresholdForDamageScale);
             Smashed?.Invoke(c, struck);
         }, Name);
     }

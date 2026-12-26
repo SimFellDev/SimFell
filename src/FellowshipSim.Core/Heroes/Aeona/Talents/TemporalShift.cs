@@ -11,8 +11,8 @@ public partial class TemporalShift : Talent
         var hour = aeona.FleetingHour;
         aeona.TemporalBarrage.Bolted += ctx =>
         {
-            if (hour.IsActive(ctx.CurrentTime)) hour.Extend(ctx, Constants.CooldownReductionDurationIncreaseSeconds);
-            else aeona.ReduceCooldown(hour, SimTime.FromSeconds(Constants.CooldownReductionReductionInSeconds), ctx.CurrentTime);
+            if (hour.IsActive(ctx.CurrentTime)) hour.Extend(ctx, Tuned.CooldownReductionDurationIncreaseSeconds);
+            else aeona.ReduceCooldown(hour, SimTime.FromSeconds(Tuned.CooldownReductionReductionInSeconds), ctx.CurrentTime);
         };
     }
 }

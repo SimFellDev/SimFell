@@ -11,8 +11,8 @@ public partial class GushingBlood : Talent
     {
         var mara = (Mara)hero;
         mara.Hemorrhage.ReapplicationTargets = (ctx, target) => hero.Auras.HasAura(MaidenOfDeath.Buff, ctx.CurrentTime)
-            ? ctx.ActiveEnemiesExcept(target).OrderBy(e => mara.Hemorrhage.IsOn(e, ctx)).Take(Constants.AdditionalMaxTargets)
+            ? ctx.ActiveEnemiesExcept(target).OrderBy(e => mara.Hemorrhage.IsOn(e, ctx)).Take(Tuned.AdditionalMaxTargets)
             : null;
-        mara.Hemorrhage.TargetMultipliers.Add((enemy, ctx) => mara.SeethingPoison.IsOn(enemy, ctx) ? Constants.ChargedDoubleAttackBuilderPoisonBleedMultiplier : 1.0);
+        mara.Hemorrhage.TargetMultipliers.Add((enemy, ctx) => mara.SeethingPoison.IsOn(enemy, ctx) ? Tuned.ChargedDoubleAttackBuilderPoisonBleedMultiplier : 1.0);
     }
 }

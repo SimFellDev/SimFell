@@ -42,6 +42,7 @@
                     <h2 class="title">@State.SimTitle</h2>
                 </div>
                 <p class="meta fight">@SimFightText()</p>
+                <OverrideNotice Overrides="State.SimResult?.Overrides" />
                 @if (State.Status.Text.Length > 0)
                 {
                     <Message Kind="State.Status.Kind">@State.Status.Text</Message>

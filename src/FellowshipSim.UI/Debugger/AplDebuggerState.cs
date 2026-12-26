@@ -47,8 +47,9 @@ public sealed class AplDebuggerState
     {
         Source = AplDebuggerSource.SimFight;
         SimTitle = title;
-        SimProfile = FellowshipSim.Engine.SimProfile.Parse(profile).Profile;
-        SimSettings = settings with { Iterations = 1, FirstSeed = settings.FirstSeed + result.TypicalFight!.Value };
+        var sim = FellowshipSim.Engine.SimProfile.Parse(profile);
+        SimProfile = sim.Profile;
+        SimSettings = settings with { Iterations = 1, FirstSeed = settings.FirstSeed + result.TypicalFight!.Value, Overrides = sim.Settings.Overrides };
         SimResult = result;
         Open(runs: true);
     }

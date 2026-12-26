@@ -11,14 +11,14 @@ public partial class FaceBreaker : TariqAbility
     public FaceBreaker(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        Tariq.GainFury(FuryGain, ctx, target);
+        Tariq.GainFury(Tuned.FuryGain, ctx, target);
         DealDamage(ctx, target, onLanded: (c, dealt) => Splash(c, target, dealt));
     }
 
@@ -27,8 +27,8 @@ public partial class FaceBreaker : TariqAbility
         if (dealt <= 0.0) return;
         var nearby = ctx.Outcomes.SelectTargets(SplashId, ctx.ActiveEnemiesExcept(target), ctx);
         if (nearby.Count == 0) return;
-        var falloff = nearby.Count > SplashTargetThreshold ? Math.Sqrt(SplashTargetThreshold / nearby.Count) : 1.0;
-        var damage = dealt * SplashFraction * falloff;
+        var falloff = nearby.Count > Tuned.SplashTargetThreshold ? Math.Sqrt(Tuned.SplashTargetThreshold / nearby.Count) : 1.0;
+        var damage = dealt * Tuned.SplashFraction * falloff;
         for (var i = 0; i < nearby.Count; i++)
         {
             ctx.ApplyDamage(Owner, nearby[i], damage, SplashId, TallyName, canCrit: false, 0.0, 1.0);

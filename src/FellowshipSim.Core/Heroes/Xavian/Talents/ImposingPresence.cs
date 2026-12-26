@@ -6,8 +6,8 @@ public partial class ImposingPresence : Talent
 {
     public const int DebuffEffectId = 2657;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(TalentName, DebuffEffectId,
-        modifiers: StatModifier.More(StatType.AttackSpeed, Constants.DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler));
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, DebuffEffectId,
+        modifiers: StatModifier.More(StatType.AttackSpeed, t.Of<Tuning>().DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

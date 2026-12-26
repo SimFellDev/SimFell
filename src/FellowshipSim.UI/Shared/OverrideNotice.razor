@@ -1,0 +1,42 @@
+@using FellowshipSim.Core.Overrides
+@if (Overrides is { Count: > 0 } overrides)
+{
+    <section class="notice" aria-label="Overridden game values">
+        <h3>Overridden game values</h3>
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="name">Value</th>
+                        <th>Game</th>
+                        <th>Sim</th>
+                        @if (RunsOf != null)
+                        {
+                            <th class="runs">Runs</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var overridden in overrides)
+                    {
+                        <tr @key="overridden">
+                            <td class="name">@overridden.Title()</td>
+                            <td>@AbilityFields.Text(overridden.Default)</td>
+                            <td>@AbilityFields.Text(overridden.Amount)</td>
+                            @if (RunsOf != null)
+                            {
+                                <td class="runs">@RunsOf(overridden)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AppliedOverride>? Overrides { get; set; }
+
+    [Parameter] public Func<AppliedOverride, string>? RunsOf { get; set; }
+}

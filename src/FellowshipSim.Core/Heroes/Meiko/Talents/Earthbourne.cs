@@ -11,6 +11,6 @@ public partial class Earthbourne : Talent
     {
         if (hero.GetAbility<ShatterEarth>() is not { } shatterEarth || hero.GetAbility<TwinSoulsBulwark>() is not { } bulwark) return;
         shatterEarth.Slammed += (ctx, _) => hero.ReduceCooldown(bulwark,
-            SimTime.FromSeconds(TwinSoulsBulwark.AbilityCooldown * Constants.CooldownReductionInPercentage), ctx.CurrentTime);
+            SimTime.FromSeconds(bulwark.BaseCooldownSeconds * Tuned.CooldownReductionInPercentage), ctx.CurrentTime);
     }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
@@ -43,5 +44,38 @@ public class BadLuckProtectionTests
         }
         Assert.InRange(procs["a"] / (Rolls / 3.0), 0.33, 0.37);
         Assert.InRange(procs["b"] / (Rolls * 2 / 3.0), 0.33, 0.37);
+    }
+
+    [Theory]
+    [InlineData(0.35, 0.157983098125747)]
+    [InlineData(0.0, 0.0)]
+    [InlineData(-1.0, 0.0)]
+    [InlineData(1.0, 1.0)]
+    [InlineData(1e9, 1.0)]
+    public void A_Step_Is_The_Same_To_The_Last_Bit(double average, double step) =>
+        Assert.Equal(BitConverter.DoubleToInt64Bits(step), BitConverter.DoubleToInt64Bits(BadLuckProtection.StepFor(average)));
+
+    [Theory]
+    [InlineData(0.002)]
+    [InlineData(0.001)]
+    [InlineData(0.000999)]
+    [InlineData(0.0001)]
+    public void The_Step_Of_A_Small_Average_Procs_At_That_Average_To_1_In_1000(double average) =>
+        Assert.InRange(BadLuckProtection.AverageChance(BadLuckProtection.StepFor(average)) / average, 0.999, 1.001);
+
+    [Fact]
+    public void The_Closed_Form_And_The_Search_Agree_To_1_In_1000_At_Their_Limit()
+    {
+        var searched = BadLuckProtection.StepFor(BadLuckProtection.SmallestSearchedAverage);
+        var closed = BadLuckProtection.StepFor(Math.BitDecrement(BadLuckProtection.SmallestSearchedAverage));
+        Assert.InRange(closed / searched, 0.999, 1.001);
+    }
+
+    [Fact]
+    public void A_Tiny_Average_Has_Its_Step_At_Once()
+    {
+        var began = Stopwatch.GetTimestamp();
+        Assert.All(new[] { 0.0011, 1e-6, 1e-12, 1e-300, double.Epsilon }, average => Assert.InRange(BadLuckProtection.StepFor(average), 0.0, average));
+        Assert.True(Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(1));
     }
 }

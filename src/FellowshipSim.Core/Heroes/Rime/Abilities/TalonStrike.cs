@@ -33,7 +33,7 @@ public partial class TalonStrike : GlacialBlast
     {
         var hero = Rime;
         var assault = GlacialAssaultReady;
-        var spikes = assault ? Rime.MaxWinterOrbs : Math.Max(1, hero.WinterOrbs);
+        var spikes = assault ? hero.Tuned.MaxWinterOrbs : Math.Max(1, hero.WinterOrbs);
         var multiplier = 1.0;
         if (assault)
         {

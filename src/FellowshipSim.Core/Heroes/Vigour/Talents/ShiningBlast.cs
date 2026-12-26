@@ -8,5 +8,5 @@ public partial class ShiningBlast : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Vigour)hero).RuneOfRenewal.EchoMultipliers.Add(ability => ability is RadiantBlast ? Constants.IncreasedEchoHealMultiplier : 1.0);
+        ((Vigour)hero).RuneOfRenewal.EchoMultipliers.Add(ability => ability is RadiantBlast ? Tuned.IncreasedEchoHealMultiplier : 1.0);
 }

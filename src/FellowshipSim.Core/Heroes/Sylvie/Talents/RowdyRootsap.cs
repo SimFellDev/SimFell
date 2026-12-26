@@ -6,8 +6,8 @@ public partial class RowdyRootsap : Talent
 {
     public const int DebuffEffectId = 2309;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(TalentName, DebuffEffectId, EnfeeblingRootsap.Debuff.Duration.TotalSeconds,
-        modifiers: StatModifier.Divided(StatType.AttackSpeed, Constants.AttackSpeedDivider));
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, DebuffEffectId, t.Of<EnfeeblingRootsap.Tuning>().TurretChannelDuration,
+        modifiers: StatModifier.Divided(StatType.AttackSpeed, t.Of<Tuning>().AttackSpeedDivider)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

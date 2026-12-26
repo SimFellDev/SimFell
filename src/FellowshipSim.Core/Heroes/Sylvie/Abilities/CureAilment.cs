@@ -4,7 +4,7 @@ public partial class CureAilment : SylvieAbility
 {
     public CureAilment(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         SetCooldown(AbilityCooldown);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;

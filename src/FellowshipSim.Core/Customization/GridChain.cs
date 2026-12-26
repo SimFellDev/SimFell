@@ -16,7 +16,7 @@ public sealed class GridChain
         hero.FightBegun += _ => _started = null;
     }
 
-    public double Period { get; }
+    public double Period { get; internal set; }
 
     public void Start(SimulationContext ctx)
     {

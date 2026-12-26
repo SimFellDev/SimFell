@@ -194,7 +194,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     {
                         fields.Add(new(prefix + EffectIdSuffix, CSharpTypes.Int, Int(granting.Id)));
                         AddNumber(fields, prefix + "Duration", granting.Duration);
-                        AddNumber(fields, prefix + "Period", granting.Period);
+                        AddNumber(fields, prefix + "Period", granting.Period ?? owned.Period);
                         if (granting.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", CSharpTypes.Int, Int(stacks)));
                     }
                 }

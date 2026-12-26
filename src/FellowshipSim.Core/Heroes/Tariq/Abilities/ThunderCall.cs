@@ -4,7 +4,7 @@ public partial class ThunderCall : TariqAbility
 {
     public const int BuffEffectId = 1772;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Thunder Call", BuffEffectId, AbilityDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Thunder Call", BuffEffectId, t.Of<Tuning>().AbilityDuration));
 
     public ThunderCall(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

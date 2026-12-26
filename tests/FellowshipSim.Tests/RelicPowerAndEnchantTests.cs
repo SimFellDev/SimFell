@@ -208,7 +208,7 @@ public class RelicPowerAndEnchantTests
     public void The_Gryphon_Adds_10_Percent_Magic_Damage_Reduction()
     {
         var (ctx, enemy) = Fight(0, TheGryphon.ProtectiveEnchantId);
-        Assert.Equal(0.1, TheGryphon.Constants.PerkPassiveIncreasedIncomingMagicDamageAdditionalReduction);
+        Assert.Equal(0.1, TheGryphon.Constants.AdditionalReduction);
 
         Assert.Equal(900, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Magic)).Amount, 6);
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, school: DamageSchool.Physical)).Amount, 6);

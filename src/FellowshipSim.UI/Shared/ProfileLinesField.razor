@@ -1,4 +1,5 @@
 @using Microsoft.JSInterop
+@using FellowshipSim.Core.Import
 @using FellowshipSim.Engine.Simc
 @using FellowshipSim.UI.Apl
 @implements IAsyncDisposable
@@ -16,6 +17,10 @@
 
     [Parameter, EditorRequired] public IReadOnlyCollection<string> Keys { get; set; } = [];
 
+    [Parameter] public CharacterBuild? Build { get; set; }
+
+    [Parameter] public Func<IReadOnlyList<CharacterBuild>>? CheckBuilds { get; set; }
+
     [Parameter] public string Placeholder { get; set; } = "";
 
     [Parameter] public EventCallback<ProfileLinesEdit> OnChange { get; set; }
@@ -26,7 +31,8 @@
     private string _editorText = "";
     private bool _push;
     private SimcCheck? _check;
-    private string? _checkedText, _shownText;
+    private string? _checkedText;
+    private SimcCheck? _shownCheck;
 
     private static string Lines(string? text) => (text ?? "").ReplaceLineEndings("\n");
 
@@ -45,9 +51,11 @@
 
     private void Check(string text)
     {
-        if (text == _checkedText) return;
+        if (text == _checkedText && CheckBuilds == null) return;
+        var check = SimcLanguage.CheckLines(text, Keys, CheckBuilds?.Invoke());
+        if (text == _checkedText && check != null && check.Problems.SequenceEqual(Problems)) return;
         _checkedText = text;
-        _check = SimcLanguage.CheckLines(text, Keys);
+        _check = check;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -64,9 +72,9 @@
             _push = false;
             await _handle.InvokeVoidAsync("setValue", _editorText);
         }
-        if (_checkedText != _shownText)
+        if (_check != _shownCheck)
         {
-            _shownText = _checkedText;
+            _shownCheck = _check;
             var marks = _check == null ? null : HighlightMarks.Of(_checkedText!, new(_check.Tokens.OrderBy(t => t.Start).ToList(), null, null));
             await _handle.InvokeVoidAsync("highlight", marks);
         }
@@ -82,7 +90,7 @@
 
     [JSInvokable]
     public CompletionReply? Complete(string text, int at, bool always) =>
-        SimcLanguage.CompleteLines(text, at, always, Keys) is { } list ? CompletionReply.Of(list) : null;
+        SimcLanguage.CompleteLines(text, at, always, Keys, Build) is { } list ? CompletionReply.Of(list) : null;
 
     [JSInvokable]
     public Task Blur() => Task.CompletedTask;

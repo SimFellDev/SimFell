@@ -9,6 +9,7 @@ public partial class SynchronizedFluttering : Talent
     {
         var heal = ((Sylvie)hero).FluttercallHeal;
         heal.Overcharged = true;
-        heal.SynchronizedFlutteringManaMultiplier = Constants.CastedMultiManaMultiplier;
+        heal.OverchargedTargets = Tuned.CastedMultiMaxTargets;
+        heal.SynchronizedFlutteringManaMultiplier = Tuned.CastedMultiManaMultiplier;
     }
 }

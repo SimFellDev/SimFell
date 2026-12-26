@@ -4,11 +4,11 @@ public partial class HiddenTrail : SylvieAbility
 {
     public const int BuffEffectId = 1470;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.BuffDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffDuration));
 
     public HiddenTrail(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         SetCooldown(AbilityCooldown);
         UsableDuringGcd = true;
         IgnoresGcd = true;

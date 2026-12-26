@@ -9,17 +9,20 @@ public partial class CelestialShot : ElarionAbility
     public const int ImpetusMarkStacks = 3;
     public static readonly ProcKey ImpetusProcKey = ProcKey.Of("celestial_impetus");
 
-    public static readonly AuraDef Impetus = AuraDef.Effect("Celestial Impetus", ImpetusEffectId, ImpetusSeconds, ImpetusMaxStacks);
+    public static readonly AuraDef Impetus = AuraDef.Tuned(t => AuraDef.Effect("Celestial Impetus", ImpetusEffectId,
+        t.Of<Tuning>().ImpetusSeconds, t.Of<Tuning>().ImpetusMaxStacks));
 
     public event Action<SimulationContext, EnemyTarget>? ImpetusConsumed;
 
-    private readonly RealPpm _impetus = new(ImpetusProcKey, ImpetusProcsPerMinute);
+    private readonly RealPpm _impetus;
 
     public CelestialShot(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
-        FocusCost = Constants.Cost;
+        BaseCoefficient = tuned.AgilityCoefficient;
+        FocusCost = tuned.Cost;
+        _impetus = new RealPpm(ImpetusProcKey, tuned.ImpetusProcsPerMinute);
     }
 
     public override void Connect()
@@ -41,7 +44,7 @@ public partial class CelestialShot : ElarionAbility
         if (impetus)
         {
             Owner.Auras.ConsumeStack(Impetus, now);
-            LunarlightMark.Mark(ctx, target, ImpetusMarkStacks);
+            LunarlightMark.Mark(ctx, target, Tuned.ImpetusMarkStacks);
             ImpetusConsumed?.Invoke(ctx, target);
         }
         else

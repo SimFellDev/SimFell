@@ -18,18 +18,22 @@ public partial class EchoesOfRuin : AeonaAbility
 
     public Func<SimulationContext, double> PeriodScaler { get; set; } = _ => 1.0;
 
+    private readonly Talents.ContinuumShift.Tuning _continuumShift;
+
     private bool _chronaGained;
 
     public EchoesOfRuin(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
+        _continuumShift = Tunings.Of<Talents.ContinuumShift.Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageIntellectCoefficient;
+        BaseCoefficient = tuned.DamageIntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
-        Splinters = new AeonaDot(owner, SplintersEffectId, AbilityName, Constants.DotIntellectCoefficient, Constants.DotTickInterval,
-            Constants.DotDuration)
+        ManaCost = tuned.AbilityCost;
+        Splinters = new AeonaDot(owner, SplintersEffectId, AbilityName, tuned.DotIntellectCoefficient, tuned.DotTickInterval,
+            tuned.DotDuration)
         {
-            CarryOverShare = SplintersCarryOverShare,
+            CarryOverShare = tuned.SplintersCarryOverShare,
             RestartsPeriodOnApplication = SplintersResetsPeriodOnApplication,
         };
         Dealt += (ctx, target, dealt, crit) =>
@@ -37,7 +41,7 @@ public partial class EchoesOfRuin : AeonaAbility
             Aeona.Relay(ctx, this, dealt);
             if (_chronaGained) return;
             _chronaGained = true;
-            GainChrona(ctx, crit, Constants.DotResourceGainPerCast, Constants.DotResourceGainPerCastCrit, target);
+            GainChrona(ctx, crit, Tuned.DotResourceGainPerCast, Tuned.DotResourceGainPerCastCrit, target);
         };
         Splinters.Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
     }
@@ -49,7 +53,7 @@ public partial class EchoesOfRuin : AeonaAbility
         var now = ctx.CurrentTime;
         var enhanced = Enhanced(now);
         if (enhanced) EnhancedCast?.Invoke(ctx);
-        var most = enhanced ? Talents.ContinuumShift.Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets : Targets;
+        var most = enhanced ? _continuumShift.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets : Tuned.Targets;
         var struck = new List<EnemyTarget> { target };
         foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx))
         {

@@ -17,11 +17,11 @@ public partial class CircleOfLight : VigourAbility
     public CircleOfLight(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
     }
 
     public override double ManaCostNow(SimulationContext ctx) =>
-        Empowered(ctx.CurrentTime) ? 0.0 : Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) ? ManaCost * AvatarOfLight.Constants.HealCostMultiplier : ManaCost;
+        Empowered(ctx.CurrentTime) ? 0.0 : Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) ? ManaCost * Vigour.AvatarOfLight.Tuned.HealCostMultiplier : ManaCost;
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
@@ -43,7 +43,7 @@ public partial class CircleOfLight : VigourAbility
             Vigour.Auras.ConsumeStack(Empowerment!, ctx.CurrentTime);
             multiplier = EmpoweredHealMultiplier;
         }
-        var members = Pulse(ctx, Constants.HealIntellectCoefficient * multiplier, MembersHealed);
+        var members = Pulse(ctx, Tuned.HealIntellectCoefficient * multiplier, Tuned.MembersHealed);
         Placed?.Invoke(ctx, members);
     }
 

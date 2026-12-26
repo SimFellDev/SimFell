@@ -3,6 +3,7 @@ using FellowshipSim.Core.Heroes.Helena;
 using FellowshipSim.Core.Heroes.Meiko;
 using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Heroes.Vigour;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
@@ -24,15 +25,23 @@ public partial class TheDragon : ProtectiveEnchant
 
     public const double AeonaDuration = 8.0;
 
-    public static double MaxHealthShareOf(GameHeroRecord record) => record.Id switch
+    public static double MaxHealthShareOf(GameHeroRecord record, Tunings? tunings = null)
     {
-        Aeona.HeroId => AeonaMaxHealthShare,
-        Helena.HeroId or Meiko.HeroId => TankMaxHealthShare,
-        Vigour.HeroId or Sylvie.HeroId => HealerMaxHealthShare,
-        _ => DpsMaxHealthShare,
-    };
+        var tuned = (tunings ?? Tunings.Default).Of<Tuning>();
+        return record.Id switch
+        {
+            Aeona.HeroId => tuned.AeonaMaxHealthShare,
+            Helena.HeroId or Meiko.HeroId => tuned.TankMaxHealthShare,
+            Vigour.HeroId or Sylvie.HeroId => tuned.HealerMaxHealthShare,
+            _ => tuned.DpsMaxHealthShare,
+        };
+    }
 
-    public static double DurationOf(GameHeroRecord record) => record.Id == Aeona.HeroId ? AeonaDuration : ProtectiveEnchantDuration;
+    public static double DurationOf(GameHeroRecord record, Tunings? tunings = null)
+    {
+        var tuned = (tunings ?? Tunings.Default).Of<Tuning>();
+        return record.Id == Aeona.HeroId ? tuned.AeonaDuration : tuned.ProtectiveEnchantDuration;
+    }
 
     public override int Id => ProtectiveEnchantId;
     public override string Name => ProtectiveEnchantName;
@@ -40,14 +49,14 @@ public partial class TheDragon : ProtectiveEnchant
     public override void Bind(Hero hero)
     {
         if (TriggerAbilityIdOf(hero.Record.Id) is not { } triggerId) return;
-        var share = MaxHealthShareOf(hero.Record);
-        var duration = DurationOf(hero.Record);
+        var share = MaxHealthShareOf(hero.Record, Tunings);
+        var duration = DurationOf(hero.Record, Tunings);
         var source = new Embrace(hero);
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (ability.Id != triggerId || hero.SimContext is not { } ctx) return;
             var member = ctx.HeroMember;
-            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, share * member.Health.Max, duration, ConsumptionScaler, source);
+            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, share * member.Health.Max, duration, Tuned.ConsumptionScaler, source);
         };
     }
 

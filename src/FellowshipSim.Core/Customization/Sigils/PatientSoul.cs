@@ -19,8 +19,8 @@ public partial class PatientSoul : Sigil
     {
         var modifiers = new[]
         {
-            StatModifier.Add(StatType.ExpertiseRating, ForRank(Constants.BuffAdditionalExpertiseRatingByRank)),
-            StatModifier.More(StatType.MaxHealth, MaxHealthMultiplier),
+            StatModifier.Add(StatType.ExpertiseRating, ForRank(Tuned.BuffAdditionalExpertiseRatingByRank)),
+            StatModifier.More(StatType.MaxHealth, Tuned.MaxHealthMultiplier),
         };
         hero.SituationalAuras.Add(Buff.WithModifiers(modifiers));
         hero.LoggedSituationalAuras.Add(PersistingBuff.WithModifiers(modifiers));

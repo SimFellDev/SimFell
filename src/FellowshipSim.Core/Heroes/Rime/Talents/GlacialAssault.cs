@@ -6,7 +6,7 @@ public partial class GlacialAssault : Talent
 {
     public const int BuffEffectId = 1377;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Glacial Assault", BuffEffectId, maxStacks: Constants.InstantAndBonusDamageMaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Glacial Assault", BuffEffectId, maxStacks: t.Of<Tuning>().InstantAndBonusDamageMaxStacks));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

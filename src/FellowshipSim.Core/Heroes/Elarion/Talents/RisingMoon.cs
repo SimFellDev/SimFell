@@ -10,6 +10,6 @@ public partial class RisingMoon : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<HighwindArrow>() is not { } highwind) return;
-        highwind.Cast += ctx => hero.ReduceCooldown<LunarlightMark>(SimTime.FromSeconds(Constants.CooldownReductionInSeconds), ctx.CurrentTime);
+        highwind.Cast += ctx => hero.ReduceCooldown<LunarlightMark>(SimTime.FromSeconds(Tuned.CooldownReductionInSeconds), ctx.CurrentTime);
     }
 }

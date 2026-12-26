@@ -319,6 +319,8 @@ public class ExternalHealingTests
             .Run(Duration, iterations: 2, degreeOfParallelism: 1, fight: incoming);
         Assert.Equal(Role.Healer, GameHeroData.ByName("Vigour")!.Role);
         Assert.NotNull(dps.MeanDtps);
+        Assert.Null(dps.HealingDeficit);
+        Assert.Equal(0, healer.HealingDeficit!.PerSecond);
         foreach (var result in new[] { healer, dps })
         {
             Assert.Null(result.MeanExternalHealingRequired);

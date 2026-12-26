@@ -4,8 +4,8 @@ namespace FellowshipSim.Core.Heroes.Rime.Talents;
 
 public partial class Avalanche : Talent
 {
-    public const double AnyExtraChance = Constants.MultiStrikeChanceToStrikeTwice + Constants.MultiStrikeChanceToStrikeTrice;
-    public const double SecondExtraChance = Constants.MultiStrikeChanceToStrikeTrice / AnyExtraChance;
+    public double AnyExtraChance => Tuned.MultiStrikeChanceToStrikeTwice + Tuned.MultiStrikeChanceToStrikeTrice;
+    public double SecondExtraChance => Tuned.MultiStrikeChanceToStrikeTrice / AnyExtraChance;
     public const double CometSpacingSeconds = 5.0 / 30.0;
     public const int CometsFromStrikingTwice = 1;
     public const int CometsFromStrikingTrice = 2;
@@ -22,10 +22,10 @@ public partial class Avalanche : Talent
         foreach (var source in hero.Abilities.OfType<IceComet>()) source.Struck += (ctx, target) =>
         {
             if (!ctx.Outcomes.RollProc(ProcKey, AnyExtraChance, ctx)) return;
-            var extra = ctx.Outcomes.RollProc(SecondProcKey, SecondExtraChance, ctx) ? CometsFromStrikingTrice : CometsFromStrikingTwice;
+            var extra = ctx.Outcomes.RollProc(SecondProcKey, SecondExtraChance, ctx) ? Tuned.CometsFromStrikingTrice : Tuned.CometsFromStrikingTwice;
             for (var i = 1; i <= extra; i++)
             {
-                comet.FreeCast(ctx, target, source: this, countsAsCast: false, impactDelaySeconds: CometSpacingSeconds * i);
+                comet.FreeCast(ctx, target, source: this, countsAsCast: false, impactDelaySeconds: Tuned.CometSpacingSeconds * i);
             }
         };
     }

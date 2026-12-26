@@ -4,10 +4,11 @@ public partial class RupturedDawn : XavianAbility
 {
     public RupturedDawn(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamageStrengthCoefficient;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
-        AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageScalingTargetCountThreshold;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

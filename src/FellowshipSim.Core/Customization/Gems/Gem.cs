@@ -1,3 +1,6 @@
+using FellowshipSim.Core.Dungeons.Affixes;
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.Gems;
 
 public enum GemColor
@@ -10,11 +13,18 @@ public enum GemColor
     Diamond
 }
 
-public sealed record GemNode(int Id, int Node, string Name, double RequiredPower, IReadOnlyDictionary<GemValue, double> Values, AuraDef? Grants = null)
+public sealed record GemNode(int Id, int Node, string Name, double RequiredPower, IReadOnlyDictionary<GemValue, double> Values,
+    Func<IReadOnlyDictionary<GemValue, double>, AuraDef>? GrantOf = null)
 {
+    public AuraDef? Grants { get; } = GrantOf?.Invoke(Values) is { } aura
+        ? Values.TryGetValue(GemValue.Duration, out var seconds) ? aura.Lasting(seconds) : aura
+        : null;
+
     public int Slot => (Node - 1) % Gem.SlotsPerRank + 1;
     public bool IsRankTwo => Node > Gem.SlotsPerRank;
     public double Value(GemValue key) => Values.TryGetValue(key, out var value) ? value : throw new KeyNotFoundException($"Gem node {Name} has no value {key}");
+
+    internal GemNode WithValues(IReadOnlyDictionary<GemValue, double> values) => new(Id, Node, Name, RequiredPower, values, GrantOf);
 }
 
 public abstract class Gem
@@ -43,7 +53,9 @@ public abstract class Gem
 
     public double BasePower { get; private set; }
 
-    protected abstract IReadOnlyList<GemNode> NodeTable { get; }
+    protected abstract IReadOnlyList<GemNode> CompiledNodes { get; }
+
+    private IReadOnlyList<GemNode> NodeTable { get => field ?? CompiledNodes; set; }
 
     public IReadOnlyList<GemNode> Tree => NodeTable;
 
@@ -65,14 +77,23 @@ public abstract class Gem
     public void Bind(Hero hero)
     {
         _hero = hero;
+        NodeTable = hero.Tunings.Of<GemTuning>().NodesOf(CompiledNodes);
         BasePower = Power;
         Nodes = _baseNodes = ActiveNodesAt(Power);
+        if (!ReferenceEquals(hero.Tunings, Tunings.Default)) NoteNodes(hero);
         foreach (var node in Nodes)
         {
             _boundSlots.Add(node.Slot);
             if (!BindNode(hero, node)) UnmodeledNodes.Add(node);
             else if (node.Grants != null) hero.Register(node.Grants);
         }
+    }
+
+    private void NoteNodes(Hero hero)
+    {
+        if (Power <= 0) return;
+        var most = Math.Floor(Power + AnomalousOrbs.MostResiduePower(hero));
+        foreach (var node in Nodes.Concat(NodeTable.Where(node => node.RequiredPower > Power && node.RequiredPower <= most))) hero.Tunings.NoteGemNode(node);
     }
 
     public IReadOnlyList<GemNode> ActiveNodesAt(double power)
@@ -160,7 +181,15 @@ public abstract class Gem
 
     protected virtual void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now) { }
 
-    public GemNode? NodeInSlot(int slot) => Nodes.FirstOrDefault(n => n.Slot == slot);
+    public GemNode? NodeInSlot(int slot)
+    {
+        var nodes = Nodes;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Slot == slot) return nodes[i];
+        }
+        return null;
+    }
 
     protected static Dictionary<GemValue, double> NodeValues(params GemNodeValue[] values) => values.ToDictionary(nodeValue => nodeValue.Value, nodeValue => nodeValue.Amount);
 }

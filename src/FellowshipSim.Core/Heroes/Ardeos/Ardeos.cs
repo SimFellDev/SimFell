@@ -23,7 +23,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public override MainStat MainStat => HeroMainStat;
 
-    public DotTracker Dots { get; }
+    public DotTracker Dots { get; private set; } = null!;
 
     public List<DamageOverTime> AllDots { get; } = new();
 
@@ -40,8 +40,6 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         AllDots.Add(dot);
         foreach (var action in _everyDot) action(dot);
     }
-
-    public Ardeos() => Dots = new DotTracker(this);
 
     public IEnumerable<AuraDef> TargetEffectAuras => AllDots.Select(d => d.Debuff);
 
@@ -74,15 +72,16 @@ public sealed partial class Ardeos : Hero, ITargetEffects
             : new TargetEffect(picked.ExpiresAt, picked.Stacks, maxStacks, SimTime.FromSeconds(effect.Duration));
     }
 
-    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + Tolerance.CountRounding);
+    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / Tuned.CindersPerBurningEmber + Tolerance.CountRounding);
 
     public override void Initialize()
     {
-        AddResource(Cinders);
+        Dots = new DotTracker(this);
+        AddResource(Cinders, Tuned.HeroMaxResources, Tuned.HeroResources);
         SpiritRefundResource = Cinders;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
 
         Abilities.Add(new FireBall(this));
         Abilities.Add(new FireFrogs(this));

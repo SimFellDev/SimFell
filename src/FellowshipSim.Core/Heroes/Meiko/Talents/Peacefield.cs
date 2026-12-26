@@ -16,8 +16,8 @@ public partial class Peacefield : Talent
         serenity.Healed += (ctx, done) =>
         {
             if (done.Raw <= 0) return;
-            var perTick = Constants.PercentageOfTotalHeal * done.Raw * Constants.TickInterval / TalentDuration;
-            PeriodicEffect.BeginHasted(ctx, hero, TalentName, TalentDuration, Constants.TickInterval, tickOnStart: false, partialFinalTick: true,
+            var perTick = Tuned.PercentageOfTotalHeal * done.Raw * Tuned.TickInterval / Tuned.TalentDuration;
+            PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.TalentDuration, Tuned.TickInterval, tickOnStart: false, partialFinalTick: true,
                 onTick: (c, fraction) => hot.HealAmount(c, c.HeroMember, perTick * fraction, periodic: true));
         };
     }

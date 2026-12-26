@@ -12,6 +12,8 @@ import DistributionChart from './DistributionChart.vue'
 import { clock, perSecond, whole } from './format'
 import GameIcon from './GameIcon.vue'
 import LineChart from './LineChart.vue'
+import OverrideNotice from './OverrideNotice.vue'
+import PartyDeathTable from './PartyDeathTable.vue'
 import PartyTable from './PartyTable.vue'
 import ReportOutline from './ReportOutline.vue'
 import ReportSection from './ReportSection.vue'
@@ -56,6 +58,7 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
   <div class="sim-report">
     <div class="report">
       <div class="report-body">
+        <OverrideNotice v-if="result.overrides?.length" :overrides="result.overrides" />
         <SummaryTiles :data="data" />
 
         <ReportSection v-if="result.timeline && result.timeline.dps.length > 1" name="dps" title="DPS">
@@ -214,9 +217,23 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
               <span data-tooltip="Mean seconds into a fight of the hero's first death, over the fights with one">First death at {{ clock(result.deaths.firstDeathTime) }}</span>
               <span>·</span>
             </template>
-            <span data-tooltip="Seconds from each death to the revive or the fight's end, a fight">{{ perSecond(result.deaths.secondsDead) }} s dead a fight</span>
+            <span v-if="result.deaths.secondsDead > 0" data-tooltip="Seconds from each death to the revive or the fight's end, a fight">{{ perSecond(result.deaths.secondsDead) }} s dead a fight</span>
+            <span v-else :data-tooltip="perFight">A fight</span>
           </template>
-          <DeathTable :deaths="result.deaths" :members="otherMembers" />
+          <PartyDeathTable v-if="result.healingDeficit" :hero="data.hero" :deaths="result.deaths" :members="result.partyDeaths?.members ?? []" :deficit="result.healingDeficit" />
+          <DeathTable v-else :deaths="result.deaths" :members="otherMembers" />
+        </ReportSection>
+
+        <ReportSection v-if="result.healingDeficit && result.healingDeficit.timeline.length > 1" name="deficit" title="Healing deficit">
+          <template #legend>
+            <i class="mean"></i>Mean of every fight <i class="average"></i>Mean healing deficit
+            <span data-tooltip="The heals that leave each dying member at 30% to 70% of its health, at their second. HPS excludes them.">· lower is better</span>
+          </template>
+          <LineChart
+            label="Healing deficit: the mean of every fight"
+            :average="result.healingDeficit.perSecond"
+            :lines="[{ values: result.healingDeficit.timeline, kind: 'mean' }]"
+          />
         </ReportSection>
 
         <ReportSection v-if="casts.length > 0 || hasFightEvents(result)" name="casts" title="Cast sequence">

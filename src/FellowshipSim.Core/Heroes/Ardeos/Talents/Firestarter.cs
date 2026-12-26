@@ -7,6 +7,6 @@ public partial class Firestarter : Talent
 
     public override void Bind(Hero hero)
     {
-        ((Ardeos)hero).ForEveryDot(dot => dot.CritChanceBonus += Constants.IncreasedDotCritChanceCritChanceIncrease);
+        ((Ardeos)hero).ForEveryDot(dot => dot.CritChanceBonus += Tuned.IncreasedDotCritChanceCritChanceIncrease);
     }
 }

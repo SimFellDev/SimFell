@@ -16,6 +16,6 @@ public partial class SpontaneousCombustion : Talent
         Empower(hero.GetAbility<EngulfingFlames>()?.Dot, EngulfingFlamesProcKey);
     }
 
-    private static void Empower(DamageOverTime? dot, ProcKey procKey) =>
-        dot?.TickCritChanceBonuses.Add((ctx, instance) => ctx.Outcomes.RollProc(procKey, Constants.Chance, ctx, instance.Target) ? Constants.CritChanceAdded : 0.0);
+    private void Empower(DamageOverTime? dot, ProcKey procKey) =>
+        dot?.TickCritChanceBonuses.Add((ctx, instance) => ctx.Outcomes.RollProc(procKey, Tuned.Chance, ctx, instance.Target) ? Tuned.CritChanceAdded : 0.0);
 }

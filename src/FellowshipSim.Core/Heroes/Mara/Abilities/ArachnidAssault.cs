@@ -6,17 +6,18 @@ public partial class ArachnidAssault : Finisher
 
     public ArachnidAssault(Mara owner) : base(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.AgilityCoefficient;
-        EnergyCost = AbilityCost;
-        AoeTargetThreshold = Constants.NumTargetsDamageFalloffThreshold;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AgilityCoefficient;
+        EnergyCost = tuned.AbilityCost;
+        AoeTargetThreshold = tuned.NumTargetsDamageFalloffThreshold;
     }
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {
-        var multiplier = ComboPointMultiplier(points);
+        var multiplier = ComboPointMultiplier(Tuned.DamageMultiplierPerComboPoint, points);
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, EnemiesAround(ctx, target), ctx).ToArray();
-        var falloff = struck.Length > Constants.NumTargetsDamageFalloffThreshold
-            ? Math.Sqrt((double)Constants.NumTargetsDamageFalloffThreshold / struck.Length)
+        var falloff = struck.Length > Tuned.NumTargetsDamageFalloffThreshold
+            ? Math.Sqrt((double)Tuned.NumTargetsDamageFalloffThreshold / struck.Length)
             : 1.0;
         var clones = Mara.Matriarch.KeepCast(this, ctx, multiplier * falloff * CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
         foreach (var enemy in struck) DealDamage(ctx, enemy, damageMultiplier: multiplier * falloff);

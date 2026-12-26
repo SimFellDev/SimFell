@@ -7,20 +7,24 @@ public partial class SeizedOpportunity : Sigil
     public const int BuffEffectId = 2110;
     public const double DurationSeconds = 12.0;
 
-    public static readonly AuraDef Counter = AuraDef.Effect("Seized Opportunity", CounterEffectId, maxStacks: CritsNeeded) with { KeepsOnDeath = true };
+    public static readonly AuraDef Counter = AuraDef.Tuned(t => AuraDef.Effect("Seized Opportunity", CounterEffectId,
+        maxStacks: t.Of<Tuning>().CritsNeeded) with { KeepsOnDeath = true });
+
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Seized Opportunity", BuffEffectId,
+        t.Of<Tuning>().DurationSeconds) with { KeepsOnDeath = true });
 
     public override int Id => SigilId;
     public override string Name => SigilName;
 
     public override void Bind(Hero hero)
     {
-        var buff = hero.Register(AuraDef.Effect("Seized Opportunity", BuffEffectId, DurationSeconds,
-            modifiers: StatModifier.Add(StatType.CritRating, ForRank(Constants.BuffAdditionalCritRatingByRank))) with { KeepsOnDeath = true });
+        var buff = hero.Register(hero.Tunings.Aura(Buff).WithModifiers(
+            StatModifier.Add(StatType.CritRating, ForRank(Tuned.BuffAdditionalCritRatingByRank))));
         void Crit(SimTime now)
         {
             if (hero.Auras.HasAura(buff, now)) return;
             var stacks = hero.Auras.Apply(Counter, now).Stacks;
-            if (stacks >= Counter.MaxStacks)
+            if (stacks >= Tuned.CritsNeeded)
             {
                 hero.Auras.Remove(Counter, now);
                 hero.Auras.Apply(buff, now);

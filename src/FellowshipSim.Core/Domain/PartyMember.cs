@@ -90,11 +90,11 @@ public sealed class PartyMember
 
     public event Action<PartyMember, double, double, SimulationContext>? SelfDamageTaken;
 
-    internal void TakeSelfDamage(double amount, SimulationContext ctx)
+    internal void TakeSelfDamage(double amount, DeathCause cause, SimulationContext ctx)
     {
         var absorbed = TakeByAbsorbs(amount, ctx);
         var lost = Math.Max(0.0, amount - absorbed);
-        Health.Lose(lost, ctx);
+        Health.Lose(lost, ctx, cause);
         SelfDamageTaken?.Invoke(this, lost, absorbed, ctx);
     }
 
@@ -225,6 +225,7 @@ public sealed class PartyMember
     {
         var now = ctx.CurrentTime;
         ClearAbsorbs();
+        bool Includes(List<AuraDef> auras, AuraDef held) => auras.Exists(aura => (Actor.Auras.Tunings?.Aura(aura) ?? aura) == held);
         if (Actor is Hero hero)
         {
             if (hero.CurrentCast != null) ctx.CancelCast(hero);
@@ -232,7 +233,7 @@ public sealed class PartyMember
             hero.TriggerDied(ctx);
             foreach (var aura in hero.Auras.Active(now).ToList())
             {
-                if (aura.LogId <= 0 || aura.Def.KeepsOnDeath || hero.PassiveAuras.Contains(aura.Def) || hero.SituationalAuras.Contains(aura.Def)) continue;
+                if (aura.LogId <= 0 || aura.Def.KeepsOnDeath || Includes(hero.PassiveAuras, aura.Def) || Includes(hero.SituationalAuras, aura.Def)) continue;
                 hero.Auras.Remove(aura.Def, now);
             }
         }

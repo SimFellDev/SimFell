@@ -12,7 +12,7 @@ public partial class StarstrikersAscent : Legendary
         if (hero is not Elarion) return;
         hero.OnSpiritRefund += (_, _, ctx) =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.SpiritProcResetAndBuff, ctx)) ImpendingHeartseeker.Grant(hero, ctx);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.SpiritProcResetAndBuff, ctx)) ImpendingHeartseeker.Grant(hero, ctx);
         };
     }
 }

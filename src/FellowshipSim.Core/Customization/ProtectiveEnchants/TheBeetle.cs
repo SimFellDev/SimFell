@@ -16,9 +16,9 @@ public partial class TheBeetle : ProtectiveEnchant
         var readyAt = SimTime.Zero;
         ctx.HeroMember.HitReductions += (member, amount, c) =>
         {
-            if (amount <= MaxHealthShare * member.Health.Max || c.CurrentTime < readyAt) return 0.0;
-            readyAt = c.CurrentTime + SimTime.FromSeconds(CooldownSeconds);
-            return amount * DamageReduction;
+            if (amount <= Tuned.MaxHealthShare * member.Health.Max || c.CurrentTime < readyAt) return 0.0;
+            readyAt = c.CurrentTime + SimTime.FromSeconds(Tuned.CooldownSeconds);
+            return amount * Tuned.DamageReduction;
         };
     };
 }

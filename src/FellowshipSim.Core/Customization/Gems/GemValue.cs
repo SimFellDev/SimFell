@@ -3,6 +3,7 @@ namespace FellowshipSim.Core.Customization.Gems;
 public enum GemValue
 {
     ArmorBonus,
+    ConsumptionScaler,
     Cooldown,
     CooldownReduction,
     CostReduction,
@@ -26,7 +27,6 @@ public enum GemValue
     ShieldPercent,
     SpiritBonus,
     SpiritPointsBonus,
-    StackLoss,
     StaminaBonus,
     StaminaIncrease,
     StatBonus,

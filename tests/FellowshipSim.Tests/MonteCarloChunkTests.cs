@@ -4,6 +4,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -169,5 +170,25 @@ public class MonteCarloChunkTests
         var second = simulator.RunChunk(1, duration, 3);
         Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([second, first, simulator.RunChunk(2, duration, 3)], duration, 3));
         Assert.Throws<ArgumentException>(() => MonteCarloSimulator.Combine([first, second], duration, 3));
+    }
+
+    [Fact]
+    public async Task Chunks_Of_A_Sim_With_An_Override_Combine_To_The_Whole_Sims_Result()
+    {
+        var build = JsonSerializer.Deserialize<CharacterBuild>(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
+        var profile = new SimcProfile(build, Apl);
+        var settings = new Engine.SimSettings(120, 60, DegreeOfParallelism: 4,
+            Overrides: [new EngineOverride(OverrideKind.Ability, "frost_bolt", "coefficient", 4)]);
+        var whole = await new Engine.LocalSimEngine().SimulateAsync(profile, settings);
+
+        var workers = new[] { new Engine.SimChunks(profile, settings), new Engine.SimChunks(profile, settings) };
+        var chunks = Enumerable.Range(0, Engine.SimChunks.Count(settings))
+            .Select(i => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(workers[i % 2].Run(i), Json), Json)!)
+            .ToList();
+        var combined = workers[1].Combine(chunks);
+
+        Assert.Equal(2.017, Assert.Single(combined.Overrides!).Default);
+        Assert.Equal(JsonSerializer.Serialize(whole, Json), JsonSerializer.Serialize(combined, Json));
     }
 }

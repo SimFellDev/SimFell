@@ -11,7 +11,7 @@ public partial class InfernalWave : ArdeosAbility
     public InfernalWave(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DirectDamageIntellectCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().DirectDamageIntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
     }
 
@@ -20,7 +20,7 @@ public partial class InfernalWave : ArdeosAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        var cinders = CindersGained;
+        var cinders = Tuned.CindersGained;
         if (CurrentCast != null)
         {
             foreach (var multiplier in CinderMultipliers) cinders *= multiplier(CurrentCast);

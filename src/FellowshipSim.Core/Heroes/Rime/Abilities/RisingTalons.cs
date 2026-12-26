@@ -14,7 +14,7 @@ public partial class RisingTalons : IceComet
     public RisingTalons(Rime owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Coefficient;
-        AoeTargetThreshold = TargetThreshold;
+        AoeTargetThreshold = Tunings.Of<Tuning>().TargetThreshold;
     }
 
     protected override bool MeetsRequirements(bool explain, out CastRefusal refusal)
@@ -40,14 +40,14 @@ public partial class RisingTalons : IceComet
 
         var now = ctx.CurrentTime;
         var enemiesAtCast = Math.Max(1, ctx.ActiveEnemies.Count);
-        var falloff = enemiesAtCast > TargetThreshold ? Math.Sqrt(TargetThreshold / enemiesAtCast) : 1.0;
+        var falloff = enemiesAtCast > Tuned.TargetThreshold ? Math.Sqrt(Tuned.TargetThreshold / enemiesAtCast) : 1.0;
         var damage = BaseDamage(ctx, null) * CastDamageMultiplier * falloff;
         var critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
         var critMultiplier = CritMultiplierAt(now);
         for (var i = 0; i < spikes; i++)
         {
             var first = i == 0;
-            ctx.Schedule(SimTime.FromSeconds(FirstWaveDelaySeconds + i * WaveIntervalSeconds), c =>
+            ctx.Schedule(SimTime.FromSeconds(Tuned.FirstWaveDelaySeconds + i * Tuned.WaveIntervalSeconds), c =>
             {
                 var impactCrit = 0.0;
                 if (first) foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);

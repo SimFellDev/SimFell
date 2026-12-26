@@ -10,7 +10,7 @@ public partial class SwiftReload : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<HighwindArrow>() is not { } highwind) return;
-        var reduction = SimTime.FromSeconds(Constants.HitReducesCooldownCooldownReductionInSeconds);
+        var reduction = SimTime.FromSeconds(Tuned.HitReducesCooldownCooldownReductionInSeconds);
         highwind.Hit += (in DamageContext hit) => hero.ReduceCooldown(highwind, reduction, hit.Timestamp);
     }
 }

@@ -4,7 +4,7 @@ public partial class FluttercallJubilee : SylvieAbility
 {
     public const int BuffEffectId = 1439;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration));
 
     public FluttercallJubilee(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -27,11 +27,10 @@ public partial class FluttercallJubilee : SylvieAbility
         var hero = Sylvie;
         hero.Resources.Consume(Hero.SpiritPoints, Math.Min(hero.SpiritAbilityCost, hero.ResourceAmount(Hero.SpiritPoints)));
         hero.ActivateSpiritOfHeroism(ctx);
-        for (var i = 0; i < Constants.NumOfTurrets; i++) hero.PricklyVine.Spawn(ctx, target);
+        for (var i = 0; i < Tuned.NumOfTurrets; i++) hero.PricklyVine.Spawn(ctx, target);
         var party = ctx.Party;
         for (var i = 0; i < party.Count; i++) if (!party[i].Health.IsDead) party[i].Actor.Auras.Apply(Buff, ctx.CurrentTime);
-        var syncs = (int)(AbilityDuration / Constants.SyncInterval);
-        for (var n = 1; n <= syncs; n++) ctx.Schedule(SimTime.FromSeconds(n * Constants.SyncInterval), Even, AbilityName);
+        PeriodicEffect.Begin(ctx, AbilityName, Tuned.AbilityDuration, Tuned.SyncInterval, tickOnStart: false, partialFinalTick: false, onTick: (c, _) => Even(c));
     }
 
     public static void Even(SimulationContext ctx)

@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public partial class Detonate : ArdeosAbility
 {
-    public const double CinderCost = Ardeos.CindersPerBurningEmber;
+    public double CinderCost => Ardeos.Tuned.CindersPerBurningEmber;
     public const double FirstHitSeconds = 0.1;
 
     public List<AuraDef> FreeCastBuffs { get; } = new();
@@ -13,7 +13,7 @@ public partial class Detonate : ArdeosAbility
 
     public Detonate(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        GlobalCooldownSeconds = GlobalCooldown;
+        GlobalCooldownSeconds = Tunings.Of<Tuning>().GlobalCooldown;
         GlobalCooldownScalesWithHaste = AbilityGlobalCooldownScalesWithHaste;
     }
 
@@ -28,7 +28,7 @@ public partial class Detonate : ArdeosAbility
         return null;
     }
 
-    public void ModifyGlobalCooldownFromStrandOfEternity() => GlobalCooldownSeconds = GlobalCooldownWithLegendary;
+    public void ModifyGlobalCooldownFromStrandOfEternity() => GlobalCooldownSeconds = Tuned.GlobalCooldownWithLegendary;
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
@@ -53,13 +53,13 @@ public partial class Detonate : ArdeosAbility
             var perSecond = 0.0;
             var on = dots.On(enemy);
             for (var i = 0; i < on.Count; i++) perSecond += on[i].Effect.DamagePerSecond(ctx, on[i]);
-            var damage = perSecond * Constants.DotDamageSampleDuration / Constants.NumHitsPerTarget * CastDamageMultiplier;
+            var damage = perSecond * Tuned.DotDamageSampleDuration / Tuned.NumHitsPerTarget * CastDamageMultiplier;
             if (damage <= 0) continue;
             var critChance = Owner.CritChanceAgainst(enemy, now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
             var critMultiplier = CritMultiplierAt(now);
-            for (var i = 0; i < Constants.NumHitsPerTarget; i++)
+            for (var i = 0; i < Tuned.NumHitsPerTarget; i++)
             {
-                ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.BetweenHitDelay), c =>
+                ctx.Schedule(SimTime.FromSeconds(Tuned.FirstHitSeconds + i * Tuned.BetweenHitDelay), c =>
                 {
                     if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, TallyName, canCrit: true, critChance, critMultiplier);
                 }, Name);

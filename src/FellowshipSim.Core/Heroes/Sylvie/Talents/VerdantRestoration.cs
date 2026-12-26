@@ -6,5 +6,5 @@ public partial class VerdantRestoration : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Sylvie)hero).RestoreLife.DirectCritChance += Constants.PinkButterflyDoubleTalentIncreasedCriticalStrikeChance;
+        ((Sylvie)hero).RestoreLife.DirectCritChance += Tuned.PinkButterflyDoubleTalentIncreasedCriticalStrikeChance;
 }

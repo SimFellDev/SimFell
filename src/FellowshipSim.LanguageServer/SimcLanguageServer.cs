@@ -126,8 +126,9 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var diagnostics = new JsonArray();
         if (check == null) return diagnostics;
         var lines = new LineMap(text);
-        if (check.ActionList is { Error: not null } list)
+        foreach (var list in check.ActionLists)
         {
+            if (list.Error == null) continue;
             var at = list.ErrorStart ?? text.Length;
             diagnostics.Add(Diagnostic(lines, at, Math.Min(at + 1, text.Length), ErrorSeverity, list.Error));
         }
@@ -151,6 +152,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         {
             (from, to) = (name, name + quoted.Groups[1].Length);
         }
+        if (problem.At is { } place) (from, to) = (place.Start, place.Start + place.Length);
         if (from >= to) (from, to) = (line.Length - line.TrimStart().Length, line.TrimEnd().Length);
         var message = problem.Line is { } lineNumber ? $"Line {lineNumber}: {problem.Problem}." : problem.Problem;
         return Diagnostic(lines, start + from, start + to, ErrorSeverity, message);

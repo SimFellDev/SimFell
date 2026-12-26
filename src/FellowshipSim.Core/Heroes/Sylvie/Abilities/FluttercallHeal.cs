@@ -4,7 +4,7 @@ public partial class FluttercallHeal : SylvieAbility
 {
     public const int HealEffectId = 1445;
 
-    public const double AssignedSeconds = 1_000_000;
+    public static readonly double AssignedSeconds = 1_000_000;
 
     private readonly record struct AssignedFlutterfly(PartyMember Member, PeriodicEffect Ticks, SimTime Since);
 
@@ -14,6 +14,8 @@ public partial class FluttercallHeal : SylvieAbility
 
     public bool Overcharged { get; set; }
 
+    public int OverchargedTargets { get; set; }
+
     public FastStart? FastStart { get; set; }
 
     public List<Func<PartyMember, SimTime, double>> HealMultipliers { get; } = new();
@@ -21,7 +23,7 @@ public partial class FluttercallHeal : SylvieAbility
     public FluttercallHeal(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         TargetKind = AbilityTargetKind.LivingMember;
         HealLogId = LogIds.Effect(HealEffectId);
     }
@@ -46,7 +48,8 @@ public partial class FluttercallHeal : SylvieAbility
         {
             var party = ctx.Party;
             var sent = 0;
-            for (var i = 0; i < party.Count && sent < Sylvie.PinkFlutterflies; i++)
+            var most = Math.Min(OverchargedTargets, Sylvie.PinkFlutterflies);
+            for (var i = 0; i < party.Count && sent < most; i++)
             {
                 if (party[i].Health.IsDead) continue;
                 Assign(ctx, party[i]);
@@ -58,6 +61,7 @@ public partial class FluttercallHeal : SylvieAbility
 
     public void Assign(SimulationContext ctx, PartyMember member)
     {
+        if (Sylvie.PinkFlutterflies <= 0) return;
         var index = _assigned.FindIndex(a => ReferenceEquals(a.Member, member));
         if (index < 0 && _assigned.Count >= Sylvie.PinkFlutterflies) index = HighestHealthShare();
         if (index >= 0) CallAway(ctx, index);
@@ -98,13 +102,13 @@ public partial class FluttercallHeal : SylvieAbility
         member.Actor.Auras.Remove(Assigned, ctx.CurrentTime);
     }
 
-    private const double BasePeriod = Constants.HotTickPeriod;
+    private double BasePeriod => Tuned.HotTickPeriod;
 
     private void Tick(SimulationContext ctx, PartyMember member)
     {
         var factor = 1.0;
         for (var i = 0; i < HealMultipliers.Count; i++) factor *= HealMultipliers[i](member, ctx.CurrentTime);
-        FlutterflyHeal(ctx, member, Constants.HotIntellectCoefficientPerTick * factor, periodic: true, HealLogId);
+        FlutterflyHeal(ctx, member, Tuned.HotIntellectCoefficientPerTick * factor, periodic: true, HealLogId);
     }
 
     internal void ResetState()

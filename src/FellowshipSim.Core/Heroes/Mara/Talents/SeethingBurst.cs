@@ -17,7 +17,7 @@ public partial class SeethingBurst : Talent
         mara.PoisonDamageIds.Add(burst.DamageLogId);
         mara.SeethingPoison.Ticked += (ctx, target) =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.AoeDamageProcChance, ctx, target)) burst.DealAoeDamage(ctx, ctx.ActiveEnemies);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.AoeDamageProcChance, ctx, target)) burst.DealAoeDamage(ctx, ctx.ActiveEnemies);
         };
     }
 
@@ -25,8 +25,9 @@ public partial class SeethingBurst : Talent
     {
         public Burst(Mara owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
-            BaseCoefficient = Constants.AoeDamageAgilityCoefficient;
-            AoeTargetThreshold = Constants.AoeDamageNumTargetsDamageFalloffThreshold;
+            var tuned = Tunings.Of<Tuning>();
+            BaseCoefficient = tuned.AoeDamageAgilityCoefficient;
+            AoeTargetThreshold = tuned.AoeDamageNumTargetsDamageFalloffThreshold;
             HasCreepingDeath = true;
         }
 

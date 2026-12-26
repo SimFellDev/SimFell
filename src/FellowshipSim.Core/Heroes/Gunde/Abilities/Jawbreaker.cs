@@ -6,7 +6,7 @@ public partial class Jawbreaker : GundeAbility
 
     public Jawbreaker(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        SetCooldown(CooldownSeconds);
+        SetCooldown(Tunings.Of<Tuning>().CooldownSeconds);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
         IgnoresGcd = true;

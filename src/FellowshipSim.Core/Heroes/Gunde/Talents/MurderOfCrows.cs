@@ -8,7 +8,7 @@ public partial class MurderOfCrows : Talent
     public const double BuffSeconds = 12.0;
     public const int Stacks = 2;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, EffectId, BuffSeconds, Stacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId, t.Of<Tuning>().BuffSeconds, t.Of<Tuning>().Stacks));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,7 +17,7 @@ public partial class MurderOfCrows : Talent
     {
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (ability is Rupture) hero.Auras.Apply(Buff, now, setStacks: Stacks);
+            if (ability is Rupture && Tuned.Stacks > 0) hero.Auras.Apply(Buff, now, setStacks: Tuned.Stacks);
         };
         hero.GuaranteedSpiritRefunds.Add(now =>
         {

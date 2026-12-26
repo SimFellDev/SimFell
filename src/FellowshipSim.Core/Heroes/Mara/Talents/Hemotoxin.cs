@@ -22,7 +22,7 @@ public partial class Hemotoxin : Talent
 
         void Roll(SimulationContext ctx, EnemyTarget target)
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.ExplosivePoisonChance, ctx, target)) poison.AddStack(ctx, target);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ExplosivePoisonChance, ctx, target)) poison.AddStack(ctx, target);
         }
         foreach (var backstab in mara.Abilities.OfType<Backstab>()) backstab.Struck += Roll;
         if (mara.GetAbility<WidowsBite>() is { } widowsBite) widowsBite.Struck += Roll;
@@ -33,23 +33,30 @@ public partial class Hemotoxin : Talent
         {
             if (!poison.ConsumeStack(ctx, target)) return;
             var hemorrhage = mara.Hemorrhage;
-            var bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(HemorrhagingStrike.BleedSeconds(points), ctx.CurrentTime);
-            burst.Strike(ctx, target, bleed * Constants.BleedToPoisonDamageMultiplier);
+            var bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(strike.BleedSeconds(points), ctx.CurrentTime);
+            burst.Strike(ctx, target, bleed * Tuned.BleedToPoisonDamageMultiplier);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
-            var falloff = nearby.Count > Constants.TargetScalingThreshold ? Math.Sqrt((double)Constants.TargetScalingThreshold / nearby.Count) : 1.0;
-            foreach (var enemy in nearby) burst.Strike(ctx, enemy, bleed * Constants.AreaDamageMultiplier * falloff);
+            var falloff = nearby.Count > Tuned.TargetScalingThreshold ? Math.Sqrt((double)Tuned.TargetScalingThreshold / nearby.Count) : 1.0;
+            foreach (var enemy in nearby) burst.Strike(ctx, enemy, bleed * Tuned.AreaDamageMultiplier * falloff);
         };
     }
 
     private sealed class Poison : MaraDot
     {
-        public Poison(Mara owner) : base(owner, PoisonEffectId, TalentName, Constants.ExplosivePoisonPoisonAgilityCoefficient, Constants.ExplosivePoisonPoisonTickInterval, Constants.ExplosivePoisonPoisonDuration)
+        public Poison(Mara owner) : base(owner, PoisonEffectId, TalentName, owner.Tunings.Of<Tuning>().ExplosivePoisonPoisonAgilityCoefficient,
+            owner.Tunings.Of<Tuning>().ExplosivePoisonPoisonTickInterval, owner.Tunings.Of<Tuning>().ExplosivePoisonPoisonDuration)
         {
             DamageOverTime = true;
+            _maxStacks = Tunings.Of<Tuning>().MaxStacks;
         }
 
-        public void AddStack(SimulationContext ctx, EnemyTarget target) => ApplyStack(ctx, target, MaxStacks);
+        private readonly int _maxStacks;
+
+        public void AddStack(SimulationContext ctx, EnemyTarget target)
+        {
+            if (_maxStacks > 0) ApplyStack(ctx, target, _maxStacks);
+        }
     }
 
     private sealed class Burst : MaraAbility

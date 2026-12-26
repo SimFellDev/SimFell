@@ -14,8 +14,8 @@ public partial class HighRoad : Talent
         if (hero is not Tariq tariq || hero.GetAbility<LeapSmash>() is not { } leapSmash) return;
         leapSmash.Smashed += (ctx, struck) =>
         {
-            if (struck.Count > 0) tariq.GainFury(FuryGain, ctx, struck[0]);
-            else hero.ReduceCooldown(leapSmash, SimTime.FromSeconds(Constants.ReducedCooldownIfNoHitCooldownReductionInSeconds), ctx.CurrentTime);
+            if (struck.Count > 0) tariq.GainFury(Tuned.FuryGain, ctx, struck[0]);
+            else hero.ReduceCooldown(leapSmash, SimTime.FromSeconds(Tuned.ReducedCooldownIfNoHitCooldownReductionInSeconds), ctx.CurrentTime);
         };
     }
 }

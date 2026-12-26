@@ -17,6 +17,17 @@ public class SimReportTests
             .Run(SimTime.FromSeconds(Seconds), Fights, targets, degreeOfParallelism: 2, rollTypicalFight: rollTypicalFight);
 
     [Fact]
+    public void The_Reports_Data_Has_The_Overrides_And_None_Without_Them()
+    {
+        var result = new Engine.SimResult(100, 90, 110, 1, new Dictionary<string, double>(), 10, 300);
+        var overridden = result with { Overrides = [new Engine.AppliedOverride("override.ability.frost_bolt.coefficient", "Frost Bolt", "coefficient", 2.017, 2.2)] };
+
+        Assert.Contains("\"overrides\":[{\"line\":\"override.ability.frost_bolt.coefficient\",\"record\":\"Frost Bolt\",\"value\":\"coefficient\",\"default\":2.017,\"amount\":2.2}]",
+            Reports.SimReportData.Of("Sim", "Rime", "", overridden).ToJson());
+        Assert.DoesNotContain("overrides", Reports.SimReportData.Of("Sim", "Rime", "", result).ToJson());
+    }
+
+    [Fact]
     public void The_Timeline_Ends_At_The_Mean_Damage_Inside_Its_Band()
     {
         var result = Run();

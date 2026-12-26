@@ -177,6 +177,10 @@ public static partial class Catalog
     public static IEnumerable<Legendary> Legendaries(string hero) =>
         LegendaryClasses.Where(l => l.Hero == hero.ToLowerInvariant()).Select(l => l.New());
 
+    public static IEnumerable<Talent> AllTalents => TalentsById.Values.Select(create => create()).ToArray();
+
+    public static IEnumerable<Legendary> AllLegendaries => LegendaryClasses.Select(l => l.New()).ToArray();
+
     public static IEnumerable<Augmentation> AllAugmentations => AugmentationClasses.Select(a => a.New(1)).ToArray();
 
     public static IEnumerable<Glyph> AllGlyphs => GlyphClasses.Select(g => g.New(1)).ToArray();

@@ -1,0 +1,133 @@
+@using FellowshipSim.Core.Import
+<Card Title="@Title" Count="@Entries.Count.ToString()" CountTitle="Items in the bag" Collapsible="true" Collapsed="Collapsed" CollapsedChanged="CollapsedChanged">
+    <div class="row bag-actions">
+        <button @ref="_addButton" type="button" class="secondary-button small" aria-haspopup="dialog" @onclick="() => _pickerOpen = true">Add items</button>
+        <button type="button" class="secondary-button small" disabled="@(Editor.GearWorn == 0)" data-tooltip="Add each item worn, with its item level, rarity and tempers" @onclick="AddWorn">Add worn gear</button>
+        <button type="button" class="secondary-button small" disabled="@(Entries.Count == 0)" data-tooltip="Remove every item from the bag" @onclick="Clear">Clear</button>
+    </div>
+    @if (Entries.Count == 0)
+    {
+        <p class="hint bag-empty">The bag is empty. Add the items you own.</p>
+    }
+    <div class="bag-items">
+        @foreach (var entry in Entries)
+        {
+            var (item, held) = entry;
+            var tempers = held.Tempers;
+            var worn = Editor.IsWorn(item.Id);
+            <div @key="item.Id" class="bag-item @(worn ? "worn" : "")" role="group" aria-label="@item.Name">
+                <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="40" height="40" loading="lazy"
+                     @attributes="CodexTooltips.Item(Editor.Build.Hero, item, held).Attributes" />
+                <span class="item-kind">
+                    @item.Kind
+                    @if (worn)
+                    {
+                        <span class="equipped">Equipped</span>
+                    }
+                </span>
+                <span class="item-name @(item.Legendary ? "legendary-name" : "")">@item.Name</span>
+                @if (item.MaxTempers > 0)
+                {
+                    <span class="stepper" data-tooltip="Tempers">
+                        <button type="button" class="icon-button" aria-label="@($"One fewer temper on {item.Name}")" disabled="@(tempers <= 0)"
+                                @onclick="() => SetTempers(item.Id, tempers - 1)">−</button>
+                        <input type="number" min="0" max="@entry.MaxTempers" step="1" aria-label="@($"Tempers on {item.Name}, of {entry.MaxTempers}")"
+                               @bind:get="tempers" @bind:set="v => SetTempers(item.Id, v)" />
+                        <span class="tempers-max">/ @entry.MaxTempers</span>
+                        <button type="button" class="icon-button" aria-label="@($"One more temper on {item.Name}")" disabled="@(tempers >= entry.MaxTempers)"
+                                @onclick="() => SetTempers(item.Id, tempers + 1)">+</button>
+                    </span>
+                }
+                <button @ref="_removeButtons[item.Id]" type="button" class="icon-button remove" aria-label="@($"Remove {item.Name} from the bag")" data-tooltip="Remove"
+                        @onclick="() => Remove(item.Id)"><Icon Shape="IconShape.Bin" /></button>
+                <div class="drop">
+                    <DropFields Kind="item.Kind" Rarities="item.Rarities" ItemLevel="held.ItemLevel" Rarity="held.Rarity" ItemName="@item.Name"
+                                Changed="d => SetDrop(item.Id, d)" />
+                </div>
+                <GearStatsRow Stats="item.StatsAt(held)" MainStat="@Editor.Catalog.MainStatShort" />
+            </div>
+        }
+    </div>
+</Card>
+@if (_pickerOpen)
+{
+    <GearPicker Editor="Editor" ForBag="true" @bind-Sort="_sort" OnChanged="OnChanged" OnClose="ClosePicker" />
+}
+
+@code {
+    [Parameter, EditorRequired] public BuildEditor Editor { get; set; } = null!;
+
+    [Parameter] public bool Collapsed { get; set; }
+
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public bool Focus { get; set; }
+
+    [Parameter] public EventCallback<bool> FocusChanged { get; set; }
+
+    public const string Title = "Bag";
+
+    private bool _pickerOpen;
+    private string _sort = GearPicker.ItemColumn;
+    private ElementReference _addButton;
+    private readonly Dictionary<int, ElementReference> _removeButtons = [];
+    private ElementReference? _focusNext;
+
+    private IReadOnlyList<BagEntry> Entries => Editor.BagEntries.ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Focus)
+        {
+            await FocusChanged.InvokeAsync(false);
+            _focusNext = _addButton;
+        }
+        if (_focusNext is not { } next) return;
+        _focusNext = null;
+        await next.FocusAsync();
+    }
+
+    private Task AddWorn()
+    {
+        Editor.AddWornToBag();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Clear()
+    {
+        Editor.ClearBag();
+        _focusNext = _addButton;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetTempers(int itemId, int tempers)
+    {
+        Editor.SetBagTempers(itemId, tempers);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetDrop(int itemId, DropFieldsChange drop)
+    {
+        Editor.SetBagItemLevel(itemId, drop.ItemLevel, drop.Rarity);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Remove(int itemId)
+    {
+        var items = Entries.Select(e => e.Item.Id).ToList();
+        var removedAt = items.IndexOf(itemId);
+        items.RemoveAt(removedAt);
+        Editor.RemoveFromBag(itemId);
+        _removeButtons.Remove(itemId);
+        _focusNext = items.Count == 0 ? _addButton : _removeButtons[items[Math.Min(removedAt, items.Count - 1)]];
+        return OnChanged.InvokeAsync();
+    }
+
+    private void ClosePicker()
+    {
+        _pickerOpen = false;
+        _focusNext = _addButton;
+    }
+}

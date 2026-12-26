@@ -13,6 +13,7 @@
 }
 else
 {
+    <OverrideNotice Overrides="Overridden" RunsOf="RunsWith" />
     <div class="tiles">
         <div class="tile">
             <span>@BaseName</span>
@@ -64,6 +65,10 @@ else
                         {
                             <th data-tooltip="The hero's deaths a fight">Deaths</th>
                         }
+                        @if (Runs.Any(r => r.Result.HealingDeficit != null))
+                        {
+                            <th data-tooltip="The heals a second that leave each dying member at 30% to 70% of its health, from the health the lethal hit would have left. The hero's HPS excludes them. Lower is better.">Healing deficit</th>
+                        }
                         <th data-tooltip="@($"Against the {BaseName.ToLowerInvariant()}")">Change</th>
                         <th class="change-head"></th>
                         <th class="l" data-tooltip="Better or Worse when the change is bigger than chance alone could make it">Verdict</th>
@@ -88,6 +93,10 @@ else
                                 @if (isBase && run.Label != BaseName)
                                 {
                                     <span class="tag">@BaseName.ToLowerInvariant()</span>
+                                }
+                                @if (run.Result.Overrides is { Count: > 0 })
+                                {
+                                    <span class="tag overrides">Overrides</span>
                                 }
                             </td>
                             <td class="two">
@@ -115,7 +124,17 @@ else
                             }
                             @if (Runs.Any(r => r.Result.Deaths != null))
                             {
-                                <td>@(run.Result.Deaths is { } deaths ? deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture) : "–")</td>
+                                <td class="two">
+                                    @(run.Result.Deaths is { } deaths ? deaths.Deaths.ToString("0.##", CultureInfo.CurrentCulture) : "–")
+                                    @if (run.Result.PartyDeathsAFight is { } partyDeaths)
+                                    {
+                                        <span data-tooltip="Deaths a fight of the whole party, the hero included">@partyDeaths.ToString("0.##", CultureInfo.CurrentCulture) party</span>
+                                    }
+                                </td>
+                            }
+                            @if (Runs.Any(r => r.Result.HealingDeficit != null))
+                            {
+                                <td>@(run.Result.HealingDeficit is { } deficit ? FormatNumber(deficit.PerSecond) : "–")</td>
                             }
                             <td class="two @(isBase ? "same" : Class(run))">
                                 @if (isBase)
@@ -188,6 +207,22 @@ else
     private const double MinimumRangePadding = 0.1;
 
 
+    private const int MostNamedRuns = 2;
+
+    private static readonly AppliedOverride[] NoOverrides = [];
+
+    private static IEnumerable<AppliedOverride> OverridesOf(SimRun run) => (run.Result.Overrides ?? NoOverrides).Select(o => o with { Line = "" });
+
+    private IReadOnlyList<AppliedOverride> Overridden => [.. Runs.SelectMany(OverridesOf).Distinct()];
+
+    private string RunsWith(AppliedOverride overridden)
+    {
+        var runs = Runs.Where(r => OverridesOf(r).Contains(overridden)).ToList();
+        return runs.Count == Runs.Count ? "Every run"
+            : runs.Count <= MostNamedRuns ? string.Join(", ", runs.Select(r => r.Label))
+            : $"{runs.Count} of {CompareCard.Runs(Runs.Count)}";
+    }
+
     private SimRun Base => Runs[0];
 
     private string BaseName => Base.Label == SimRun.CurrentBuildLabel ? SimRun.CurrentBuildLabel : BaselineName;
@@ -259,17 +294,8 @@ else
     {
         try
         {
-            var profile = SimProfile.Parse(run.Profile).Profile;
-            Sim.Editor = new BuildEditor(profile.Build);
-            Sim.SavedName = "";
-            Sim.MarkBuildClean();
-            Sim.ActionListText = profile.ActionList;
-            Sim.ActionListName = run.ActionListName;
-            Sim.ActionListValue = run.ActionListValue;
-            Sim.BuildStatus = MessageState.None;
+            Sim.LoadRun(run);
             Toasts.Ok($"Loaded {run.Label} ({run.Detail}) from a sim.");
-            Sim.Tab = SimTab.Hero;
-            Sim.NotifyChanged();
             Views.ShowPage(AppPage.Sim);
         }
         catch (FormatException exception)

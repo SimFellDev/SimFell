@@ -8,8 +8,8 @@ public partial class IceBlitz : RimeAbility
     public const double BuffDamage = 1.2;
     public const double ExtensionPerSwallowSeconds = 0.1;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Ice Blitz", BuffEffectId, Constants.BuffDuration,
-        modifiers: StatModifier.More(StatType.DamageScale, BuffDamage));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Ice Blitz", BuffEffectId, t.Of<Tuning>().BuffDuration,
+        modifiers: StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffDamage)));
 
     public IceBlitz(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -28,7 +28,7 @@ public partial class IceBlitz : RimeAbility
         var swallows = new FrostSwallows?[] { Rime.GetAbility<FrostSwallows>(), Rime.GetAbility<FlightOfTheNavir>()?.Swallows };
         foreach (var frostSwallows in swallows.OfType<FrostSwallows>())
         {
-            frostSwallows.Hit += (in _) => Rime.Auras.Extend(Buff, SimTime.FromSeconds(ExtensionPerSwallowSeconds));
+            frostSwallows.Hit += (in _) => Rime.Auras.Extend(Buff, SimTime.FromSeconds(Tuned.ExtensionPerSwallowSeconds));
         }
     }
 }

@@ -53,6 +53,8 @@ public class MonteCarloResult
     public double? ExternalHealingRequiredShareStandardDeviation { get; init; }
     public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
 
+    public HealingDeficitReport? HealingDeficit { get; init; }
+
     public HeroSeries? HeroSeries { get; init; }
 
     public DpsDistribution? HpsDistribution { get; init; }

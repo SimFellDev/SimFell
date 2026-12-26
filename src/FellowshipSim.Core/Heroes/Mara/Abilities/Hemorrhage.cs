@@ -1,19 +1,25 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-public class Hemorrhage : MaraDot
+public partial class Hemorrhage : MaraDot
 {
     public const int EffectId = 1724;
     public const string EffectName = "Hemorrhage";
     public const double Coefficient = 0.9841;
     public const double TickSeconds = 3.0;
-    public const double BaseDurationSeconds = 12.0;
     public const double EnergyPerTick = 2.0;
     public const double RefreshCarryover = 0.3;
 
-    public Hemorrhage(Mara owner) : base(owner, EffectId, EffectName, Coefficient, TickSeconds, BaseDurationSeconds)
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    public Hemorrhage(Mara owner) : base(owner, EffectId, EffectName, Coefficient,
+        owner.Tunings.Of<Tuning>().TickSeconds, owner.Tunings.Of<HemorrhagingStrike.Tuning>().BaseDuration)
     {
         HasCreepingDeath = true;
-        RefreshCarryoverFraction = RefreshCarryover;
+        RefreshCarryoverFraction = Tunings.Of<Tuning>().RefreshCarryover;
         DamageOverTime = true;
     }
 
@@ -62,7 +68,7 @@ public class Hemorrhage : MaraDot
 
     protected override void DealTick(SimulationContext ctx, Instance dot, double fraction)
     {
-        Mara.GainEnergyWithMaiden(EnergyPerTick, ctx);
+        Mara.GainEnergyWithMaiden(Tuned.EnergyPerTick, ctx);
         base.DealTick(ctx, dot, fraction);
     }
 

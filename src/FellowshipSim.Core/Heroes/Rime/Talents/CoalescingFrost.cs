@@ -44,11 +44,11 @@ public partial class CoalescingFrost : Talent
             _fight = ctx;
         }
 
-        var added = crit && ctx.Outcomes.RollProc(DoubleStackProc, CritDoubleStackChance, ctx, target) ? CritDoubleStackAmount : 1;
+        var added = crit && ctx.Outcomes.RollProc(DoubleStackProc, Tuned.CritDoubleStackChance, ctx, target) ? Tuned.CritDoubleStackAmount : 1;
         var (stacks, version) = _stacks.GetValueOrDefault(target);
         var expected = version + 1;
         _stacks[target] = new(stacks + added, expected);
-        ctx.Schedule(SimTime.FromSeconds(DurationSeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.DurationSeconds), c =>
         {
             if (_stacks.TryGetValue(target, out var current) && current.Version == expected) Erupt(c, target, dying: false);
         }, "Coalescing Frost expires");
@@ -66,7 +66,7 @@ public partial class CoalescingFrost : Talent
         {
             if (struck[i] != target) around++;
         }
-        var falloff = around > Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold ? Math.Sqrt((double)Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold / around) : 1.0;
+        var falloff = around > Tuned.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold ? Math.Sqrt((double)Tuned.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold / around) : 1.0;
         for (var i = 0; i < struck.Count; i++)
         {
             eruption.DealDamage(ctx, struck[i], damageMultiplier: state.Stacks * (struck[i] == target ? 1.0 : falloff));
@@ -77,8 +77,9 @@ public partial class CoalescingFrost : Talent
     {
         public Eruption(Rime owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
-            BaseCoefficient = Constants.ChanneledBeamSingleDamageTalentDelayedAoeDamageDividerToInt;
-            AoeTargetThreshold = Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold;
+            var tuned = Tunings.Of<Tuning>();
+            BaseCoefficient = tuned.ChanneledBeamSingleDamageTalentDelayedAoeDamageDividerToInt;
+            AoeTargetThreshold = tuned.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

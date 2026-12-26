@@ -8,7 +8,7 @@ public partial class Aftershock : Talent
     public const double DebuffSeconds = 5.0;
     public const double DamageTaken = 1.2;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(TalentName, DebuffEffectId, DebuffSeconds);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, DebuffEffectId, t.Of<Tuning>().DebuffSeconds));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,6 +17,6 @@ public partial class Aftershock : Talent
     {
         if (hero.GetAbility<Shockwave>() is not { } shockwave) return;
         shockwave.Struck += (ctx, enemy) => enemy.Auras.Apply(Debuff, ctx.CurrentTime);
-        hero.TargetDamageMultipliers.Add((target, now) => target.Auras.HasAura(Debuff, now) ? DamageTaken : 1.0);
+        hero.TargetDamageMultipliers.Add((target, now) => target.Auras.HasAura(Debuff, now) ? Tuned.DamageTaken : 1.0);
     }
 }

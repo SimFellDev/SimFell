@@ -4,7 +4,7 @@ public partial class IronWall : HelenaAbility
 {
     public const int BuffEffectId = 1254;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration));
 
     public IronWall(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

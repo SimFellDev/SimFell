@@ -19,7 +19,7 @@ public sealed record SimProfileReportHead(IReadOnlyList<string> Fight, int? Iter
 
     private static bool Shared<T>(IEnumerable<T> values) => values.Distinct().Count() == 1;
 
-    private static string[] FightOf(SimSettings settings) => settings.Dungeon is { } dungeon
+    public static string[] FightOf(SimSettings settings) => settings.Dungeon is { } dungeon
         ? [dungeon.Name, dungeon.Level?.Label ?? $"Difficulty {dungeon.Difficulty.ToString("N0", Inv)}"]
         : [settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount.ToString("N0", Inv)} training dummies", $"{settings.DurationSeconds.ToString("0.###", Inv)} s"];
 }

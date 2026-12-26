@@ -1,6 +1,7 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Engine;
 
@@ -25,6 +26,17 @@ public interface ISimEngine
 
     Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default);
+
+    Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default);
+
+    Task<BagEnumeration> EnumerateBagAsync(BagRequest bag, CancellationToken ct = default) =>
+        Task.Run(() => new ScreenedBag(bag, ct).Enumeration(), ct);
+
+    Task<IReadOnlyList<BagCandidate>> SampleBagAsync(SampleRequest request, CancellationToken ct = default) =>
+        Task.Run(() => new ScreenedBag(request.Bag, ct).Sample(request.Count), ct);
+
+    Task<ScreenPicks> PickBagAsync(PickRequest request, CancellationToken ct = default) =>
+        Task.Run(() => new ScreenedBag(request.Bag, ct).Pick(request), ct);
 
     Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default);
 }

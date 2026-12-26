@@ -6,5 +6,5 @@ public partial class TrailingRestoration : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Sylvie)hero).RestoreLife.HotSeconds += Constants.PinkButterflyDoubleTalentIncreasedHotDurationAdditionalSeconds;
+        ((Sylvie)hero).RestoreLife.HotSeconds += Tuned.PinkButterflyDoubleTalentIncreasedHotDurationAdditionalSeconds;
 }

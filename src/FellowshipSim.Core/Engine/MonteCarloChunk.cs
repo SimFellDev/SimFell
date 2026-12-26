@@ -72,7 +72,6 @@ public sealed class MonteCarloChunk
         public List<TakenTotals> PartyByAbility { get; init; } = [];
         public List<TakenTotals> PartyByMember { get; init; } = [];
         public List<MemberDeathTotals> MemberDeaths { get; init; } = [];
-        public long EveryMemberDeadFights { get; init; }
         public long OtherMemberHits { get; init; }
         public long HealthChangedFights { get; init; }
         public long TankFights { get; init; }
@@ -82,12 +81,17 @@ public sealed class MonteCarloChunk
         public double ActiveSeconds { get; init; }
         public double HealingDeduction { get; init; }
         public ExternalHealingTotals? ExternalHealing { get; init; }
+        public HealingDeficitTotals? HealingDeficit { get; init; }
         public HeroSeriesTotals? Series { get; init; }
     }
 
     public sealed record HeroSeriesTotals(double[] Healing, double[] Taken, double[] Mitigated, double[] Self, int[] Fights, double[] FightHps);
 
     public sealed record ExternalHealingTotals(DpsMoments Amount, DpsMoments Share, double[] Sum, int[] Fights);
+
+    public sealed record HealingDeficitTotals(double[] Sum, int[] Fights, double HeroAmount, List<MemberDeficitTotals> Members);
+
+    public sealed record MemberDeficitTotals(string Name, double Amount);
 
     public sealed record TakenTotals(string Name, int Id, string? Creature, long Hits, double Unmitigated, double Mitigated, double Blocked,
         double Absorbed, double Amount, long Misses, long Dodges, long Parries, long Blocks, long Crits, double Avoided = 0, double Debuffed = 0,
@@ -99,7 +103,7 @@ public sealed class MonteCarloChunk
 
     public sealed record DeathCauseTotals(string Name, int Id, long Deaths);
 
-    public sealed record MemberDeathTotals(string Name, long Deaths);
+    public sealed record MemberDeathTotals(string Name, long Deaths, List<DeathCauseTotals>? Causes = null);
 
     public sealed record BandFight(int Fight, float[] Damage);
 

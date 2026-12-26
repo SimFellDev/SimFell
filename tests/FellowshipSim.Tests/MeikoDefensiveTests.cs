@@ -80,9 +80,9 @@ public class MeikoDefensiveTests
     [Fact]
     public void Serenitys_Heal_Is_Its_Coefficient_With_Each_Stack()
     {
-        Assert.Equal(2.2, Serenity.CoefficientAt(0), 9);
-        Assert.Equal(46.2, Serenity.CoefficientAt(50), 9);
         var (ctx, meiko, enemy, _) = Fight();
+        Assert.Equal(2.2, meiko.GetAbility<Serenity>()!.CoefficientAt(0), 9);
+        Assert.Equal(46.2, meiko.GetAbility<Serenity>()!.CoefficientAt(50), 9);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max - 1, ctx);
         for (var i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         HealingDone? done = null;

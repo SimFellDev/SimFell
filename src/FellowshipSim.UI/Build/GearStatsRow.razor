@@ -1,0 +1,19 @@
+@using FellowshipSim.Core.Import
+<span class="slot-stats">
+    @foreach (var (name, value) in Shown)
+    {
+        <span @key="name" class="slot-stat @(name == MainStat ? "primary" : "")">@name <strong>@value</strong></span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public GearStats Stats { get; set; }
+
+    [Parameter, EditorRequired] public string MainStat { get; set; } = "";
+
+    private readonly record struct SlotStat(string Name, int Value);
+
+    private IEnumerable<SlotStat> Shown =>
+        new SlotStat[] { new(MainStat, Stats.Primary), new(GearStatColumn.Crit, Stats.Crit), new(GearStatColumn.Expertise, Stats.Expertise), new(GearStatColumn.Haste, Stats.Haste), new(GearStatColumn.Spirit, Stats.Spirit), new(GearStatColumn.Stamina, Stats.Stamina) }
+            .Where(s => s.Value > 0);
+}

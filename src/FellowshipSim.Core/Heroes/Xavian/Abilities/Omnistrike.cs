@@ -13,7 +13,7 @@ public partial class Omnistrike : XavianAbility
 
     public Omnistrike(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().DamageStrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
     }
 
@@ -22,21 +22,21 @@ public partial class Omnistrike : XavianAbility
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
         var enemies = Area(ctx, target);
-        if (enemies.Count > AbilityMaxTargets) enemies = enemies.Take(AbilityMaxTargets).ToList();
+        if (enemies.Count > Tuned.AbilityMaxTargets) enemies = enemies.Take(Tuned.AbilityMaxTargets).ToList();
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
 
         var consumed = 0;
         for (var i = 0; i < struck.Count; i++) consumed += struck[i].Auras.GetStacks(SunStrike.Sunstruck, now);
         var multiplier = 1.0 + DamagePerSunstruckStack * consumed;
-        DealToEach(ctx, struck, Constants.DamageScalingTargetCountThreshold, multiplier);
+        DealToEach(ctx, struck, Tuned.DamageScalingTargetCountThreshold, multiplier);
 
         if (consumed > 0)
         {
             for (var i = 0; i < struck.Count; i++) struck[i].Auras.Remove(SunStrike.Sunstruck, now);
-            Xavian.GainMana(SunstruckManaBase + SunstruckManaPerAdditionalStack * (consumed - 1), ctx, target);
+            Xavian.GainMana(Tuned.SunstruckManaBase + Tuned.SunstruckManaPerAdditionalStack * (consumed - 1), ctx, target);
         }
-        Owner.GainResource(Hero.SpiritPoints, Constants.SpiritPointGain, ctx);
-        if (ctx.Outcomes.RollProc(ProcKey, Constants.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
+        Owner.GainResource(Hero.SpiritPoints, Tuned.SpiritPointGain, ctx);
+        if (ctx.Outcomes.RollProc(ProcKey, Tuned.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
         Struck?.Invoke(ctx);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
     }

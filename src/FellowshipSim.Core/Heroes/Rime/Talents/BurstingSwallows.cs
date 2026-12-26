@@ -22,7 +22,7 @@ public partial class BurstingSwallows : Talent
             {
                 var ctx = hit.SimContext;
                 if (ctx == null || hit.Target == null) return;
-                if (ctx.Outcomes.RollProc(ProcKey, ProcChance, ctx)) burstingIce.DealPulse(ctx, hit.Target);
+                if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) burstingIce.DealPulse(ctx, hit.Target);
             };
         }
     }

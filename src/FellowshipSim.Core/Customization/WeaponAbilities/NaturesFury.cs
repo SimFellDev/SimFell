@@ -12,17 +12,18 @@ public partial class NaturesFury : Ability
         BaseCoefficient = Coefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
-        CritChanceBonus = Constants.AbilityAddedCritChance;
+        CritChanceBonus = Tunings.Of<Tuning>().AbilityAddedCritChance;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        var hit = new List<EnemyTarget>(Hits) { target };
-        ctx.Schedule(SimTime.Zero, c => DealDamage(c, target, Constants.InitialHitPowerScaler), Name);
-        for (var i = 1; i < Hits; i++)
+        if (Tuned.Hits <= 0) return;
+        var hit = new List<EnemyTarget> { target };
+        ctx.Schedule(SimTime.Zero, c => DealDamage(c, target, Tuned.InitialHitPowerScaler), Name);
+        for (var i = 1; i < Tuned.Hits; i++)
         {
-            ctx.Schedule(SimTime.FromSeconds(i * BounceSeconds), c =>
+            ctx.Schedule(SimTime.FromSeconds(i * Tuned.BounceSeconds), c =>
             {
                 var candidates = c.ActiveEnemies.Where(e => !hit.Contains(e)).ToList();
                 if (candidates.Count == 0 || c.Outcomes.ChooseTarget(DamageLogId, candidates, c) is not { } next) return;

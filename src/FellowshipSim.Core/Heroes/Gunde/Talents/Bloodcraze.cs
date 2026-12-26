@@ -8,7 +8,7 @@ public partial class Bloodcraze : Talent
     public const int DamageEffectId = 3221;
     public const int Pulses = 2;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, TalentDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().TalentDuration));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -22,10 +22,10 @@ public partial class Bloodcraze : Talent
         owedInBlood.Spent += (ctx, _, stacks) =>
         {
             hero.Auras.Apply(Buff, ctx.CurrentTime);
-            var multiplier = 1.0 + Constants.DamageIncreasePerStack * stacks;
-            for (var i = 1; i <= Pulses; i++)
+            var multiplier = 1.0 + Tuned.DamageIncreasePerStack * stacks;
+            for (var i = 1; i <= Tuned.Pulses; i++)
             {
-                ctx.Schedule(SimTime.FromSeconds(Constants.Period * i), c =>
+                ctx.Schedule(SimTime.FromSeconds(Tuned.Period * i), c =>
                 {
                     var targets = c.Outcomes.SelectTargets(pulse.DamageLogId, c.ActiveEnemies, c);
                     if (targets.Count > 0) pulse.DealAoeDamage(c, targets, damageMultiplier: multiplier);
@@ -38,8 +38,9 @@ public partial class Bloodcraze : Talent
     {
         public Pulse(Gunde owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
-            BaseCoefficient = Constants.BaseStrengthCoefficient;
-            AoeTargetThreshold = Constants.TargetThresholdScaling;
+            var tuned = Tunings.Of<Tuning>();
+            BaseCoefficient = tuned.BaseStrengthCoefficient;
+            AoeTargetThreshold = tuned.TargetThresholdScaling;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

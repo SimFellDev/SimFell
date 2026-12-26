@@ -17,25 +17,26 @@ public partial class HammerStorm : TariqAbility
 
     public HammerStorm(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelTicksOnStart = true;
         ChannelQueuesNextCast = true;
-        AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
+        AoeTargetThreshold = tuned.TargetThresholdForDamageScale;
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
-        CanPay(ctx, FocusedWrath.Cost(Tariq, AbilityCost, ctx.CurrentTime), explain, out refusal);
+        CanPay(ctx, Tariq.FocusedWrath.Cost(Tuned.AbilityCost, ctx.CurrentTime), explain, out refusal);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        _castMultiplier = FocusedWrath.Spend(Tariq, AbilityCost, ctx) * CastDamageMultiplier;
+        _castMultiplier = Tariq.FocusedWrath.Spend(Tuned.AbilityCost, ctx) * CastDamageMultiplier;
         _castCritChance = CurrentCast?.CritChance ?? 0.0;
         _spins = 0;
         _channel++;
         _stopped = false;
         _castTime = ctx.CurrentTime;
-        _spinPeriod = AbilityChannelTick / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        _spinPeriod = Tuned.AbilityChannelTick / (1.0 + Owner.GetHaste(ctx.CurrentTime));
     }
 
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
@@ -43,7 +44,7 @@ public partial class HammerStorm : TariqAbility
         if (_spins > 0) return;
         Spin(ctx, target);
         var channel = _channel;
-        for (var k = 1; k < MaxSpins; k++)
+        for (var k = 1; k < Tuned.MaxSpins; k++)
         {
             ctx.ScheduleAt(_castTime + SimTime.FromSeconds(k * _spinPeriod), c =>
             {
@@ -59,14 +60,14 @@ public partial class HammerStorm : TariqAbility
 
     private void Spin(SimulationContext ctx, EnemyTarget target)
     {
-        var ramp = Math.Pow(SpinRamp, _spins++);
+        var ramp = Math.Pow(Tuned.SpinRamp, _spins++);
         var multiplier = _castMultiplier * ramp;
         var area = WildSwing.AreaAround(ctx, target);
-        DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.TargetThresholdForDamageScale, multiplier, extraCritChance: _castCritChance);
+        DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Tuned.TargetThresholdForDamageScale, multiplier, extraCritChance: _castCritChance);
         var hero = Tariq;
         if (!hero.IsCharged(ctx.CurrentTime)) return;
-        DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.LightningTargetThresholdForDamageScale,
-            multiplier * Constants.LightningStrengthCoefficient / Constants.StrengthCoefficient,
+        DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Tuned.LightningTargetThresholdForDamageScale,
+            multiplier * Tuned.LightningStrengthCoefficient / Tuned.StrengthCoefficient,
             overrideName: LightningTallyName, extraCritChance: _castCritChance + hero.LightningCritChance);
     }
 }

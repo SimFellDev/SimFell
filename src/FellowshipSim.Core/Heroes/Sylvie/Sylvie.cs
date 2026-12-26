@@ -7,14 +7,14 @@ public sealed partial class Sylvie : Hero
 {
     public static readonly ResourceDef Mana = new("Mana", Max: HeroMaxMana, Initial: HeroMana);
 
-    public const int SpiritOfHeroismEffectIdHealer = 2277;
+    public const int HealerSpiritOfHeroismEffectId = 2277;
 
-    public static readonly AuraDef SpiritOfHeroismBuff = AuraDef.Effect("Spirit of Heroism", SpiritOfHeroismEffectIdHealer, SpiritOfHeroismSeconds,
+    public static readonly AuraDef SpiritOfHeroismBuff = AuraDef.Effect("Spirit of Heroism", HealerSpiritOfHeroismEffectId, SpiritOfHeroismSeconds,
         modifiers: StatModifier.Add(StatType.Haste, SpiritOfHeroismHaste)) with { KeepsOnDeath = true };
 
     public override AuraDef SpiritOfHeroismAura => SpiritOfHeroismBuff;
 
-    public const int PinkFlutterflies = HeroMaxResourcesTertiary;
+    public int PinkFlutterflies => Tuned.HeroMaxResourcesTertiary;
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    NettleToThePetal.TalentId,      SynchronizedFluttering.TalentId, VerdantRestoration.TalentId),
@@ -26,13 +26,15 @@ public sealed partial class Sylvie : Hero
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
-    public const double DragonMaxHealthShare = 0.10;
+    public static readonly double DragonMaxHealthShare = 0.10;
 
     public override PerkHeroRow PerkRow { get; } = new(HiddenTrail.AbilityId, DragonMaxHealthShare);
 
     public override MainStat MainStat => HeroMainStat;
 
     public override IReadOnlyList<AuraDef> MemberAuras { get; } = [SafeHaven.Buff, Customization.Legendaries.DryadsHaven.Reduction];
+
+    public double ManaMax => Resources.Get(Mana).Max;
 
     public double ManaHeld => ResourceAmount(Mana);
 
@@ -61,7 +63,7 @@ public sealed partial class Sylvie : Hero
 
     public double FlutterflyHealing(PartyMember member, SimTime now)
     {
-        var factor = Protect.FlutterflyHealing(member, now) * (1.0 + PricklyVine.FlutterflyHealingPerVine * Garden.Vines(now));
+        var factor = Protect.FlutterflyHealing(member, now) * (1.0 + PricklyVine.Tuned.FlutterflyHealingPerVine * Garden.Vines(now));
         for (var i = 0; i < FlutterflyHealMultipliers.Count; i++) factor *= FlutterflyHealMultipliers[i](member, now);
         return factor;
     }
@@ -89,12 +91,15 @@ public sealed partial class Sylvie : Hero
 
     public override void Initialize()
     {
-        AddResource(Mana);
+        Tunings.NoteRecord(typeof(TrailingRestoration));
+        AddResource(Mana, Tuned.HeroMaxMana, Tuned.HeroMana);
         SpiritRefundResource = Mana;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        ClassHealTuning = HeroBalancingHealAura;
-        ManaRegeneration = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime, HeroOutOfCombatManaRegenRate,
-            HeroOutOfCombatManaRegenTickTime);
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        ClassHealTuning = Tuned.HeroBalancingHealAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
+            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
 
         Abilities.Add(FluttercallHeal = new FluttercallHeal(this));
         Abilities.Add(RestoreLife = new FluttercallRestoreLife(this));

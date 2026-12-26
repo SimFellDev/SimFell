@@ -4,7 +4,7 @@ public partial class TwinSoulsBulwark : MeikoAbility, IDefensiveEffect
 {
     public const int BuffEffectId = 1491;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.GMMCMeikoTauntTotemDurationC);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().GMMCMeikoTauntTotemDurationC));
 
     private double _siblingHealth;
     private SimTime _siblingEnd;
@@ -20,8 +20,10 @@ public partial class TwinSoulsBulwark : MeikoAbility, IDefensiveEffect
 
     public double SiblingScale { get; set; } = 1.0;
 
+    public double SiblingDurationScale { get; set; } = 1.0;
+
     public double SiblingHealthFor(double maxHealth, SimTime now) => maxHealth
-        * (1.0 + Constants.TotemHealthTotalSecondaryStatModifier * (Owner.CritChance(now) + Owner.GetHaste(now) + Owner.Expertise(now) + Owner.SpiritPercent(now)));
+        * (1.0 + Tuned.TotemHealthTotalSecondaryStatModifier * (Owner.CritChance(now) + Owner.GetHaste(now) + Owner.Expertise(now) + Owner.SpiritPercent(now)));
 
     public TwinSoulsBulwark(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -48,8 +50,8 @@ public partial class TwinSoulsBulwark : MeikoAbility, IDefensiveEffect
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        var seconds = Constants.GMMCMeikoTauntTotemDurationC * SiblingScale;
-        Owner.Auras.Apply(SiblingScale == 1.0 ? Buff : Buff with { Duration = SimTime.FromSeconds(seconds) }, ctx.CurrentTime);
+        var seconds = Tuned.GMMCMeikoTauntTotemDurationC * SiblingDurationScale;
+        Owner.Auras.Apply(SiblingDurationScale == 1.0 ? Buff : Tunings.Aura(Buff) with { Duration = SimTime.FromSeconds(seconds) }, ctx.CurrentTime);
         if (Owner.FollowsLog) return;
         if (!ReferenceEquals(_bound, ctx))
         {
@@ -69,7 +71,7 @@ public partial class TwinSoulsBulwark : MeikoAbility, IDefensiveEffect
         _tookHit = false;
         if (!ReferenceEquals(ctx, _bound) || !SiblingActive(now)) return;
         _tookHit = true;
-        var taken = Math.Min(_siblingHealth, hit.Amount * Constants.IncomingDamageMultiplier);
+        var taken = Math.Min(_siblingHealth, hit.Amount * Tuned.IncomingDamageMultiplier);
         _siblingHealth -= taken;
         SiblingHit?.Invoke(ctx, taken);
         if (_siblingHealth > 0) return;

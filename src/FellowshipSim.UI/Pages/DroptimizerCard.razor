@@ -1,0 +1,202 @@
+@using System.Globalization
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
+@inject CandidateLimits Limits
+<Card>
+    <div class="head">
+        <label class="switch">
+            <input type="checkbox" checked="@On" @onchange="Toggle" />
+            <span class="switch-title">@RankingKinds.Title(RankingKind.Droptimizer)</span>
+        </label>
+        @if (!On)
+        {
+            <span class="meta">Off. Enable Droptimizer to rank the items a dungeon run can drop. One mode is on at a time.</span>
+        }
+    </div>
+    <div class="body @(On ? "" : "off")" inert="@(!On)">
+        <p class="hint">Each candidate is your current build with one drop of the run. The best candidates get more fights in each of three stages.</p>
+        <div class="fields run">
+            <label class="field">
+                League
+                <select @bind:get="Run.League" @bind:set="SetLeague">
+                    @foreach (var league in Enum.GetValues<League>())
+                    {
+                        <option @key="league" value="@league">@league</option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                Difficulty
+                <select @bind:get="Run.Difficulty" @bind:set="v => SetRun(Run with { Difficulty = v })">
+                    @foreach (var difficulty in RunRewards.Tables[Run.League].Difficulties)
+                    {
+                        <option @key="difficulty" value="@difficulty">@DungeonRun.DifficultyName(Run.League, difficulty)</option>
+                    }
+                </select>
+            </label>
+            @if (Run.RaisesTheLowestSlot)
+            {
+                <label class="field" data-tooltip="The game data has no rarity for the drops of a Casual run">
+                    Rarity of a drop
+                    <select @bind:get="Run.CasualRarity" @bind:set="v => SetRun(Run with { CasualRarity = v })">
+                        @foreach (var rarity in TopDrops.OtherRarities.Reverse())
+                        {
+                            <option @key="rarity" value="@rarity">@rarity</option>
+                        }
+                    </select>
+                </label>
+            }
+            <div class="count">
+                <span class="meta">@DropsText</span>
+            </div>
+        </div>
+        @if (Run.DropsItsDungeonsItems)
+        {
+            <div class="dungeons-head">
+                <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
+                <button type="button" class="secondary-button small" @onclick="All">All</button>
+                <button type="button" class="secondary-button small" @onclick="None">None</button>
+                <button type="button" class="secondary-button small" data-tooltip="@($"The dungeons the game offers at {Run.Title}")" @onclick="Offered">Offered</button>
+            </div>
+            <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
+                @foreach (var dungeon in State.DropDungeons)
+                {
+                    var picked = !State.LeftOutDungeons.Contains(dungeon);
+                    var offered = Run.Offers(dungeon);
+                    <label @key="dungeon" class="dungeon @(picked ? "on" : "")" data-tooltip="@(offered ? null : OfferedText(dungeon))">
+                        <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
+                        <span>@dungeon</span>
+                        @if (!offered)
+                        {
+                            <span class="not-offered">not at @Run.Difficulty</span>
+                        }
+                    </label>
+                }
+            </div>
+        }
+        <div class="fields">
+            <label class="field" data-tooltip="The tempers each drop has. A count above an item's most is that item's most">
+                Tempers on a drop
+                <select @bind:get="TempersValue" @bind:set="SetTempers">
+                    <option value="@SimProfile.MostDropTempers">Most (@MostTempers)</option>
+                    @for (var tempers = MostTempers - 1; tempers >= 0; tempers--)
+                    {
+                        <option @key="tempers" value="@TextOf(tempers)">@tempers</option>
+                    }
+                </select>
+            </label>
+            <div class="count">
+                @if (State.Build.Gear.Count == 0)
+                {
+                    <span class="field-error">The build has no gear. Wear its items on the Hero tab.</span>
+                }
+                else
+                {
+                    var candidates = State.DropCandidates;
+                    <strong>@Candidates(candidates.Rows.Count)</strong>
+                    @if (candidates.Rows.Count > 0)
+                    {
+                        <span class="@(candidates.Rows.Count > Limits.For(State.RankMeasure) ? "field-warning" : "meta")"
+                              data-tooltip="The modifier values and the three stages, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool On => State.Extra == SimExtra.Droptimizer;
+
+    private const int MostSlotsNamed = 3;
+
+    private DungeonRun Run => State.DropRun;
+
+    private string DropsText
+    {
+        get
+        {
+            var drops = new RunDrops(State.Build.WearingWholeGear(), Run);
+            var levels = Run.RarityWeights.Keys.Select(r => LevelsText(drops, r)).Distinct().ToList();
+            var weights = Run.RarityWeights.Values.Sum();
+            var rarities = string.Join(", ", Run.RarityWeights.Select(w => $"{w.Key} {(w.Value / weights).ToString("0.#%", CultureInfo.CurrentCulture)}"));
+            if (Run.RaisesTheLowestSlot)
+            {
+                var slots = drops.LowestSlots.Select(GearSlots.Label).Distinct().ToList();
+                var kinds = slots.Count > MostSlotsNamed ? $"{slots.Count} kinds of item" : string.Join(", ", slots);
+                return $"Item level {levels[0]} · For {kinds} at your lowest item level, {drops.LowestItemLevel} · The game data has no rarity for a Casual run, so you pick it.";
+            }
+            return $"Item level {string.Join(", Legendary ", levels)} · {rarities}{(Run.DropsItsDungeonsItems ? "" : " · items of every dungeon")}";
+        }
+    }
+
+    private static string LevelsText(RunDrops drops, GearRarity rarity)
+    {
+        var (low, high) = (drops.ItemLevelOf(GearRoll.Low, rarity), drops.ItemLevelOf(GearRoll.High, rarity));
+        return low == high ? $"{low}" : $"{low} or {high}";
+    }
+
+    private Task SetLeague(League league) =>
+        SetRun(DungeonRun.DefaultOf(league) with { CasualRarity = Run.CasualRarity });
+
+    private Task SetRun(DungeonRun run)
+    {
+        State.DropRun = run;
+        return OnChanged.InvokeAsync();
+    }
+
+    private int MostTempers => GearItem.Of(State.Build.Hero).Select(i => i.MaxTempers).DefaultIfEmpty().Max();
+
+    private string TempersValue => State.DropTempers is { } tempers && tempers < MostTempers ? TextOf(tempers) : SimProfile.MostDropTempers;
+
+    public static string Candidates(int count) =>
+        RankingCount.Candidates(count, CultureInfo.CurrentCulture);
+
+    private string ExpectedTime(DropCandidates candidates) =>
+        Limits.DroptimizerTimeText(State.Build, State.FightSettings(State.Iterations, State.Threads), candidates, State.Threads, CultureInfo.CurrentCulture);
+
+    private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
+
+    private Task Toggle(ChangeEventArgs change)
+    {
+        State.Extra = change.Value is true ? SimExtra.Droptimizer : SimExtra.None;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Pick(string dungeon, bool picked)
+    {
+        if (picked) State.LeftOutDungeons.Remove(dungeon);
+        else State.LeftOutDungeons.Add(dungeon);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task All()
+    {
+        State.LeftOutDungeons.Clear();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task None()
+    {
+        State.LeftOutDungeons.UnionWith(State.DropDungeons);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Offered()
+    {
+        State.PickOfferedDungeons();
+        return OnChanged.InvokeAsync();
+    }
+
+    private static string OfferedText(string dungeon) => $"{dungeon} is at Eternal {string.Join(", ", RunRewards.EternalDifficulties[dungeon])}";
+
+    private Task SetTempers(string? value)
+    {
+        State.DropTempers = int.TryParse(value, CultureInfo.InvariantCulture, out var tempers) ? tempers : null;
+        return OnChanged.InvokeAsync();
+    }
+}

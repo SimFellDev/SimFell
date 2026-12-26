@@ -45,7 +45,7 @@ timings, proc keys, other records' effect IDs.
 | Dungeon affix | `Dungeons/Affixes` | `AffixId`, `AffixName`, its abilities' timings and effects |
 
 Other generators write whole classes: each `<Name>GameCreature` (attributes, `Abilities`, `Passives`, `FoundIn`), the
-tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`...), `GameDefensives`, `GameGearData` (gear
+tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`, `RunRewards`...), `GameDefensives`, `GameGearData` (gear
 items), `GameHeroData` and `GameIcons`.
 
 **Tuning values** are in the class's nested `Constants`:
@@ -54,7 +54,10 @@ items), `GameHeroData` and `GameIcons`.
   another hero's internal name is that hero's name (`Firemage` is `Ardeos`).
 - A value by rank is a `double[]` named `<Key>ByRank`, read with `ForRank(...)`.
 - A key with the value of a record's field is that field's constant alone (`AbilityCastTime`).
+- An ability record with no duration and no period has those of the one effect of its name that grants it (`Rend`).
 - A whole number is an `int`, any other a `double`.
+- The value's property in the class's `Tuning`, the number an override sets, is an `int` for a count and a `double` for any
+  other. The words of `CountNames` (`Core/Overrides`) decide by the value's name. A new kind of count adds its word there.
 
 A hand-written member with a generated member's name is a `CODEX...` error: rename it, or read the generated value.
 
@@ -114,7 +117,9 @@ spirit.
 
 `SimulationContext.Party` has the hero's `PartyMember` first, then the others. Health changes through `Health.Lose` and
 `Health.Restore` alone. A member at 0 dies and loses its auras but those with `KeepsOnDeath`.
-`PartyMember.BeforeDeath` can keep it alive.
+`PartyMember.BeforeDeath` can keep it alive. In a tank's or a healer's sim with incoming damage, `DeathPrevention` heals
+the member and it keeps its auras. `PartyMember.Died` is then for a tank's missed defensives alone. Damage an ability of the hero's deals to a
+member passes its `DeathCause` to `Health.Lose`, for the report.
 
 ## 2. Abilities
 
@@ -224,12 +229,26 @@ Patterns, with their Rime examples:
 Add the `partial` class to its folder in the table above, deriving from `Aspect`, `Sigil`, `ProtectiveEnchant`, `Glyph`,
 `RelicPassive`, `Legendary` or `Weapon`, with its `Bind` (a weapon's `Equip`) and its ID and name overrides.
 
+- **Gear rankings:** a new glyph, aspect, sigil, protective enchant, relic or weapon needs no step of its own. The
+  rankings read `Catalog` and the generated most ranks and items.
 - **Gems:** a gem colour is its `AllNodes` table in `Customization/Gems`.
 - **Buffs from another player:** `FellowshipSim.Engine/Replay/PartyBuffs.cs`, by effect ID.
 - **Percentage bonuses** to crit, haste, expertise or spirit go in `hero.Stats.Bonus*`, so they apply in replays too: logs
   only give ratings.
 - **Damage the hero takes:** a passive aura (The Gryphon), or a handler bound in `hero.FightBegun`, so its cooldown starts
   ready in each fight: `PartyMember.HitReductions` (The Beetle), `PartyMember.BeforeDeath` (The Mountain).
+
+### A new hero in the gear rankings
+
+Add a row to `MeasuredFights.All` in `FellowshipSim.Engine/Ranking` for each measure the hero ranks by: DPS for a DPS
+hero, HPS for a healer, EHRPS and DPS for a tank. The cards' expected time reads it, and `ExpectedFightsTests` fails
+without it.
+
+- The deviations are the standard deviation of one fight, in percent of the mean, in fights of 30, 60, 120, 180, 300 and
+  600 seconds. Measure each in 2,000 fights of the hero's patch profile on one training dummy with
+  `length_variance=0.2`.
+- The fights a second are for 300-second fights. The expected time reads their ratio to the row of Rime (DPS), Helena
+  (EHRPS) or Sylvie (HPS), so measure that hero beside the new one and scale to its row.
 
 ## 5. Checking against combat logs
 

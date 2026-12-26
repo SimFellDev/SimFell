@@ -5,8 +5,8 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 public partial class CeremonyOfLight : Talent
 {
     public const int BuffEffectId = 2278;
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.DamageReductionAoeDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.DamageReductionReductionMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().DamageReductionAoeDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageReductionReductionMultiplier)));
 
     public const double SecondPulseMembers = 2.996;
 
@@ -19,8 +19,8 @@ public partial class CeremonyOfLight : Talent
         circle.Placed += (ctx, members) =>
         {
             foreach (var member in members) hero.ApplyMemberAura(member, Buff, ctx.CurrentTime);
-            ctx.Schedule(SimTime.FromSeconds(Constants.DamageReductionAoeDuration), c =>
-                circle.Pulse(c, CircleOfLight.Constants.HealIntellectCoefficient * Constants.DamageReductionSecondPulseHealingMultiplier, SecondPulseMembers),
+            ctx.Schedule(SimTime.FromSeconds(Tuned.DamageReductionAoeDuration), c =>
+                circle.Pulse(c, circle.Tuned.HealIntellectCoefficient * Tuned.DamageReductionSecondPulseHealingMultiplier, Tuned.SecondPulseMembers),
                 "Ceremony of Light");
         };
     }

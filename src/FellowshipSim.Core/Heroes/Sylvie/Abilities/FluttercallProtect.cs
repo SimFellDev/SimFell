@@ -23,7 +23,7 @@ public partial class FluttercallProtect : SylvieAbility
 
     public FluttercallProtect(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
@@ -61,9 +61,9 @@ public partial class FluttercallProtect : SylvieAbility
 
     public double FlutterflyHealing(PartyMember member, SimTime now)
     {
-        if (Owner.Auras.HasAura(Embrace, now)) return EmbracedFlutterflyHealing;
-        return ReferenceEquals(member, ProtectedMember) ? ProtectedFlutterflyHealing : 1.0;
+        if (Owner.Auras.HasAura(Embrace, now)) return Tuned.EmbracedFlutterflyHealing;
+        return ReferenceEquals(member, ProtectedMember) ? Tuned.ProtectedFlutterflyHealing : 1.0;
     }
 
-    public double ManaCostFactor(SimTime now) => Owner.Auras.HasAura(Embrace, now) ? EmbracedManaCost : 1.0;
+    public double ManaCostFactor(SimTime now) => Owner.Auras.HasAura(Embrace, now) ? Tuned.EmbracedManaCost : 1.0;
 }

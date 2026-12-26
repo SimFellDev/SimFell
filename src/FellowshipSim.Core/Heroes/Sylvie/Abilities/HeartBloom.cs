@@ -2,11 +2,9 @@ namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 public partial class HeartBloom : SylvieAbility
 {
-    public const int Pulses = (int)(AbilityDuration / AbilityPeriod);
-
     public const double MembersPerPulse = 3.74;
 
-    public double StoreScalar { get; set; } = Constants.AccumulatedHealScalar;
+    public double StoreScalar { get; set; }
 
     public Func<int, double> PulseFactor { get; set; } = _ => 1.0;
 
@@ -18,7 +16,9 @@ public partial class HeartBloom : SylvieAbility
 
     public HeartBloom(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        var tuned = Tunings.Of<Tuning>();
+        ManaCost = tuned.AbilityCost;
+        StoreScalar = tuned.AccumulatedHealScalar;
         SetCooldown(AbilityCooldown);
         owner.FlutterflyHealed += (_, _, done) =>
         {
@@ -28,7 +28,7 @@ public partial class HeartBloom : SylvieAbility
 
     public void WithCharges(int charges)
     {
-        SetCooldown(AbilityCooldown, charges);
+        ChangeCooldown(addedCharges: charges - DefaultCharges);
         ChargesRechargeWithHaste = true;
     }
 
@@ -48,23 +48,16 @@ public partial class HeartBloom : SylvieAbility
         TriggerCooldown(ctx);
         var bloom = new Bloom();
         _blooms.Add(bloom);
-        for (var n = 1; n <= Pulses; n++)
-        {
-            var pulse = n - 1;
-            var last = n == Pulses;
-            ctx.Schedule(SimTime.FromSeconds(n * AbilityPeriod), c =>
-            {
-                Pulse(c, bloom, pulse);
-                if (last) Wither(c, bloom);
-            }, AbilityName);
-        }
+        var pulse = 0;
+        PeriodicEffect.Begin(ctx, AbilityName, Tuned.AbilityDuration, Tuned.AbilityPeriod, tickOnStart: false, partialFinalTick: false,
+            onTick: (c, _) => Pulse(c, bloom, pulse++), onEnd: (c, _) => Wither(c, bloom));
     }
 
     private void Pulse(SimulationContext ctx, Bloom bloom, int pulse)
     {
         var amount = bloom.Stored * PulseFactor(pulse);
         if (amount <= 0) return;
-        var members = AreaMembers(ctx, MembersPerPulse);
+        var members = AreaMembers(ctx, Tuned.MembersPerPulse);
         for (var i = 0; i < members.Count; i++)
         {
             var done = HealAmount(ctx, members[i], amount);
@@ -75,7 +68,7 @@ public partial class HeartBloom : SylvieAbility
     private void Wither(SimulationContext ctx, Bloom bloom)
     {
         _blooms.Remove(bloom);
-        Sylvie.Shroomsplosion.Bud(ctx, Constants.AmountOfBoomshrooms);
+        Sylvie.Shroomsplosion.Bud(ctx, Tuned.AmountOfBoomshrooms);
         Withered?.Invoke(ctx);
     }
 

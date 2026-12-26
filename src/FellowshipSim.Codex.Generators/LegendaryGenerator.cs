@@ -29,6 +29,10 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         "CODEX005", "A legendary power's items name several heroes",
         "The items granting legendary power {0} name the heroes {1}", "Codex", DiagnosticSeverity.Error, true);
 
+    private static readonly DiagnosticDescriptor DeclaredName = new(
+        "CODEX062", "A legendary's tuning member is a member of the class",
+        "The class {0} or a base class has a member {1}, and {1} is a tuning member of legendary power {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
+
     private sealed record Item(int Id, string Slot, string Hero, string Icon);
 
     private sealed record Power(int Id, string Name, string Icon, string ClassName, EquatableArray<Item> Items, EquatableArray<TuningEntry> Tunings);
@@ -36,9 +40,9 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private sealed record Export(EquatableArray<Power> Powers, EquatableArray<TableEntry> PowerIcons, EquatableArray<GameTable> ItemTables,
         EquatableArray<GameTable> HeroTables, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    private sealed record Declared(string Name, EquatableArray<string> Fields, Location? Location)
+    private sealed record Declared(string Name, EquatableArray<string> Fields, DeclaredTuning Tuning, Location? Location)
     {
-        public bool Equals(Declared? other) => other != null && Name == other.Name && Fields.Equals(other.Fields);
+        public bool Equals(Declared? other) => other != null && Name == other.Name && Fields.Equals(other.Fields) && Tuning.Equals(other.Tuning);
 
         public override int GetHashCode() => Name.GetHashCode();
     }
@@ -50,12 +54,18 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && NamespaceOf(declaration) == Namespace,
-                static (ctx, ct) => new Declared(((ClassDeclarationSyntax)ctx.Node).Identifier.ValueText,
-                    new([.. ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, ct) is INamedTypeSymbol type ? TuningNames.FieldsOf(type) : []]),
-                    ctx.Node.GetLocation()))
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
+                    && declaration.Parent is BaseNamespaceDeclarationSyntax && NamespaceOf(declaration) == Namespace,
+                static (ctx, ct) => DeclaredOf(ctx, ct))
+            .Where(static d => d != null)
             .Collect();
-        context.RegisterSourceOutput(export.Combine(declared), (spc, pair) => Write(spc, pair.Left, pair.Right));
+        context.RegisterSourceOutput(export.Combine(declared), (spc, pair) => Write(spc, pair.Left, pair.Right!));
+    }
+
+    private static Declared? DeclaredOf(GeneratorSyntaxContext ctx, CancellationToken ct)
+    {
+        if (ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, ct) is not INamedTypeSymbol type) return null;
+        return new Declared(type.Name, new([.. TuningNames.FieldsOf(type)]), DeclaredTuning.Of(type), ctx.Node.GetLocation());
     }
 
     private static string? NamespaceOf(SyntaxNode node)
@@ -171,8 +181,9 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        var classes = declared.GroupBy(d => d.Name).ToDictionary(g => g.Key, g => g.First());
+        var classes = declared.Where(d => !d.Tuning.IsHandWritten).GroupBy(d => d.Name).ToDictionary(g => g.Key, g => g.First());
         var powers = export.Powers.ToDictionary(p => p.ClassName);
+        var classNames = new HashSet<string>(classes.Keys.Select(name => Namespace + "." + name), StringComparer.Ordinal);
         foreach (var declaredClass in classes.Values.Where(d => !powers.ContainsKey(d.Name)).OrderBy(d => d.Name, StringComparer.Ordinal))
         {
             context.ReportDiagnostic(Diagnostic.Create(NoPower, declaredClass.Location, declaredClass.Name));
@@ -212,6 +223,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             {
                 TuningNames.Write(source, tunings, false, true);
             }
+            TuningNames.WriteTuned(context, source, DeclaredName, part.Location, power.ClassName, power.Id, part.Tuning, part.Tuning.Hides(classNames), [], tunings);
             source.Append("\n    public override int LegendaryPowerId => PowerId;\n")
                 .Append("    public override string Name => ").Append(Literal(power.Name)).Append(";\n")
                 .Append("    public override string HeroName => ").Append(Literal(heroes[0])).Append(";\n")

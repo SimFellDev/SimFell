@@ -9,6 +9,6 @@ public partial class KillingInTheName : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<CullingStrike>() is { } cullingStrike) cullingStrike.CritChanceBonus += Constants.LowHealthSingleTargetResourceDamageTalentAddedCritChance;
+        if (hero.GetAbility<CullingStrike>() is { } cullingStrike) cullingStrike.CritChanceBonus += Tuned.LowHealthSingleTargetResourceDamageTalentAddedCritChance;
     }
 }

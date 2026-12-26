@@ -6,8 +6,12 @@ public partial class BlueysGambit : Talent
 
     public const int OnSylvieEffectId = 2291;
 
-    public static readonly AuraDef OnSylvie = AuraDef.Internal(TalentName, 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, DamageTaken));
-    public static readonly AuraDef OnAlly = AuraDef.Effect(TalentName, 1422, modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, DamageTaken));
+    public const int OnAllyEffectId = 1422;
+
+    public static readonly AuraDef OnSylvie = AuraDef.Tuned(t => AuraDef.Internal(TalentName, 0, 1,
+        StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageTaken)));
+    public static readonly AuraDef OnAlly = AuraDef.Tuned(t => AuraDef.Effect(TalentName, OnAllyEffectId,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageTaken)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

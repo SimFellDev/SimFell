@@ -11,7 +11,7 @@ public partial class DawnStrider : Talent
         vigour.RunesSpent += (ctx, runes) =>
         {
             if (!vigour.DawnbreakerOrb.IsActive(ctx.CurrentTime)) return;
-            for (var i = 0; i < (int)Math.Round(runes); i++) vigour.GreaterHeal.FreeHeal(ctx, Constants.HealMultiplier);
+            for (var i = 0; i < (int)Math.Round(runes); i++) vigour.GreaterHeal.FreeHeal(ctx, Tuned.HealMultiplier);
         };
     }
 }

@@ -148,6 +148,31 @@ public class GearTests
     }
 
     [Theory]
+    [InlineData("Meiko", 5843, 109)]
+    [InlineData("Sylvie", 5874, 55)]
+    [InlineData("Sylvie", 5974, 100)]
+    [InlineData("Meiko", 6004, 51)]
+    [InlineData("Meiko", 5987, 0)]
+    [InlineData("Xavian", 5987, 0)]
+    [InlineData("Helena", 5987, 303)]
+    public void An_Items_Armor_Equals_The_Armor_Attribute_Of_Its_Logged_Copies(string hero, int itemId, int armor) =>
+        Assert.Equal(armor, GearItem.Find(hero, itemId)!.Armor);
+
+    [Fact]
+    public void Helenas_Weapon_Has_Armor_And_No_Other_Heros_Does() =>
+        Assert.Equal(["Helena"], BuildHeroes.Names.Where(h => GearItem.Of(h).Any(i => i.Kind == GearKind.Weapon && i.Armor > 0)));
+
+    [Theory]
+    [InlineData("helena", 1364)]
+    [InlineData("xavian", 1064)]
+    public void A_Tanks_Worn_Armor_Before_The_Oak_Equals_The_Logged_Pieces_Sum(string hero, double armor)
+    {
+        var build = SimcProfile.Load(Path.Combine(TestPaths.RepositoryRoot, "profiles", "winter-reset", $"winter-reset_{hero}.simc")).Build;
+
+        Assert.Equal(armor, build.Gear.Sum(p => GearItem.Find(build.Hero, p.ItemId)!.Armor));
+    }
+
+    [Theory]
     [InlineData("", 83, 83)]
     [InlineData("gems=diamond:1000\n", 203, 203)]
     [InlineData("protective_enchant=the_oak:1\n", 103.75, 83)]

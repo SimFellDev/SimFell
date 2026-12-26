@@ -13,7 +13,7 @@ public partial class MasterOfWar : Talent
         hero.OnDamageTaken += (taken, _, ctx) =>
         {
             if (taken.Outcome != IncomingHitOutcome.Block) return;
-            hero.CooldownOf(grandMelee).Reduce(SimTime.FromSeconds(Constants.CooldownReductionInSeconds), ctx.CurrentTime);
+            hero.CooldownOf(grandMelee).Reduce(SimTime.FromSeconds(Tuned.CooldownReductionInSeconds), ctx.CurrentTime);
         };
     }
 }

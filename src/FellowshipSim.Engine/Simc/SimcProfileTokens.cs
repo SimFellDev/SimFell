@@ -9,7 +9,7 @@ public static class SimcProfileTokens
 {
     private const string Punctuation = "=/,:%";
 
-    public static List<AplTokenSpan> Of(SimcFile file, string text, bool comments)
+    public static List<AplTokenSpan> Of(SimcFile file, string text, IReadOnlyList<SimProfileProblem> problems, bool comments)
     {
         var tokens = new List<AplTokenSpan>();
         var lines = text.Split('\n');
@@ -19,9 +19,57 @@ public static class SimcProfileTokens
             var line = lines[n].TrimEnd('\r');
             var start = line.Length - line.TrimStart().Length;
             if (comments && start < line.Length && line[start] == '#') tokens.Add(new AplTokenSpan(lineStart + start, line.Length - start, AplTokenKind.Comment));
-            if (file.ProfileLines.Contains(n)) AddLine(tokens, line, lineStart, start);
+            if (!file.ProfileLines.Contains(n)) continue;
+            var first = tokens.Count;
+            if (EngineOverrideLine.IsKey(line[start..])) AddOverride(tokens, line, lineStart, start);
+            else if (!SimProfile.IsCopyLine(line) || CopyLine.PlacesOf(line) is not { } places) AddLine(tokens, line, lineStart, start);
+            else AddCopy(tokens, line, lineStart, start, places);
+            foreach (var place in problems.Where(p => p.Line == n + 1).Select(p => p.At).OfType<LinePlace>().Select(at => at.After(lineStart)))
+            {
+                for (var i = first; i < tokens.Count; i++)
+                {
+                    if (tokens[i].Kind != AplTokenKind.Operator && place.Contains(tokens[i].Start)) tokens[i] = tokens[i] with { Kind = AplTokenKind.Unknown };
+                }
+            }
         }
         return tokens;
+    }
+
+    private static void AddOverride(List<AplTokenSpan> tokens, string line, int lineStart, int start)
+    {
+        void Add(int from, int to, AplTokenKind kind)
+        {
+            if (to > from) tokens.Add(new AplTokenSpan(lineStart + from, to - from, kind));
+        }
+
+        var written = line[start..];
+        var key = EngineOverrideLine.PlaceOf(written, OverridePart.Key);
+        var position = start;
+        foreach (var (index, part) in written[..key.Length].Split(EngineOverrideLine.Separator).Index())
+        {
+            if (index > 0) Add(position - 1, position, AplTokenKind.Operator);
+            Add(position, position + part.Length, index == (int)OverridePart.Record ? AplTokenKind.Named : AplTokenKind.Keyword);
+            position += part.Length + 1;
+        }
+        if (!written.Contains('=')) return;
+        Add(start + key.Length, line.IndexOf('=') + 1, AplTokenKind.Operator);
+        var number = EngineOverrideLine.PlaceOf(written, OverridePart.Number).After(start);
+        Add(number.Start, number.Start + number.Length, AplTokenKind.Number);
+    }
+
+    private static void AddCopy(List<AplTokenSpan> tokens, string line, int lineStart, int start, CopyLinePlaces places)
+    {
+        void Add(int from, int to, AplTokenKind kind) => tokens.Add(new AplTokenSpan(lineStart + from, to - from, kind));
+
+        var keyEnd = start + SimProfile.Copy.Length;
+        Add(start, keyEnd, AplTokenKind.Keyword);
+        Add(keyEnd, line.IndexOf('=') + 1, AplTokenKind.Operator);
+        var nameEnd = places.Name.Start + places.Name.Length;
+        Add(places.Name.Start, nameEnd, AplTokenKind.Named);
+        if (places.Source is not { } source) return;
+        var commaAt = line.IndexOf(',', nameEnd);
+        Add(commaAt, commaAt + 1, AplTokenKind.Operator);
+        Add(source.Start, source.Start + source.Length, AplTokenKind.Named);
     }
 
     private static void AddLine(List<AplTokenSpan> tokens, string line, int lineStart, int start)

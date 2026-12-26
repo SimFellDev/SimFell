@@ -10,7 +10,8 @@ public partial class RazorCrash : Legendary
     public const int ShrapnelEffectId = 2357;
     public const int AgonizingWoundEffectId = 2361;
 
-    public static readonly AuraDef AgonizingWound = AuraDef.Effect("Agonizing Wound", AgonizingWoundEffectId, Constants.FirstHitAoeDamageDebuffDuration);
+    public static readonly AuraDef AgonizingWound = AuraDef.Tuned(t => AuraDef.Effect("Agonizing Wound", AgonizingWoundEffectId,
+        t.Of<Tuning>().FirstHitAoeDamageDebuffDuration));
 
     public override void Bind(Hero hero)
     {
@@ -19,12 +20,12 @@ public partial class RazorCrash : Legendary
         shieldThrow.FirstHitLanded += (ctx, target, dealt) =>
         {
             if (dealt <= 0) return;
-            shrapnel.Amount = dealt * ShareOfHit;
+            shrapnel.Amount = dealt * Tuned.ShareOfHit;
             var targets = new List<EnemyTarget>();
             if (!target.IsSleeping) targets.Add(target);
             foreach (var other in ctx.ActiveEnemiesExcept(target))
             {
-                if (targets.Count > ExtraTargets) break;
+                if (targets.Count > Tuned.ExtraTargets) break;
                 targets.Add(other);
             }
             foreach (var enemy in ctx.Outcomes.SelectTargets(shrapnel.DamageLogId, targets, ctx))

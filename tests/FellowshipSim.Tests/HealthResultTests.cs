@@ -216,7 +216,7 @@ public class HealthResultTests
         Assert.Equal(1_000_100 / 10.0, result.MeanDtps!.Value, 6);
         var deaths = result.PartyDeaths!;
         Assert.Equal([new MemberDeaths("Tanky", 1.0), new MemberDeaths("Healy", 1.0)], deaths.Members.Select(m => new MemberDeaths(m.Name, m.Deaths)));
-        Assert.Equal(1, deaths.FightsWithEveryMemberDead);
+        Assert.All(deaths.Members, m => Assert.Equal([new DeathCauseReport("Wipe", 13, 1)], m.ByAbility!));
         Assert.Equal("Wipe", result.Deaths!.ByAbility.Single().Name);
         Assert.Equal(13, result.Deaths.ByAbility.Single().Id);
     }

@@ -5,7 +5,7 @@ public partial class VoidbringersTouch : Ability
     public const int DebuffEffectId = 68;
     public const double CritChance = 1.0;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(AbilityName, DebuffEffectId, AbilityDuration);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, DebuffEffectId, t.Of<Tuning>().AbilityDuration));
 
     private EnemyTarget? _target;
     private double _stored;
@@ -15,19 +15,19 @@ public partial class VoidbringersTouch : Ability
     public VoidbringersTouch(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.MaxDamageCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().MaxDamageCoefficient;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
         owner.OnDamageDealt += (in dmg) =>
         {
             if (_target == null || dmg.AbilityId == DamageLogId || dmg.SimContext is not { } ctx || ctx != _fight) return;
-            _stored += Constants.AccumulativeDamageFactor * dmg.Amount;
+            _stored += Tuned.AccumulativeDamageFactor * dmg.Amount;
             if (_stored >= Cap(ctx) || (_target.MaxHealth > 0 && _stored >= _target.CurrentHealth)) Erupt(ctx);
         };
     }
 
     private double Cap(SimulationContext ctx) =>
-        Constants.MaxDamageCoefficient * Owner.PrimaryAttribute(ctx.CurrentTime);
+        Tuned.MaxDamageCoefficient * Owner.PrimaryAttribute(ctx.CurrentTime);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -43,18 +43,19 @@ public partial class VoidbringersTouch : Ability
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         _stored = 0.0;
         var touch = ++_touch;
-        ctx.Schedule(SimTime.FromSeconds(AbilityDuration), c => { if (touch == _touch) Erupt(c); }, Name);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.AbilityDuration), c => { if (touch == _touch) Erupt(c); }, Name);
     }
 
     private void Erupt(SimulationContext ctx)
     {
         if (_target is not { } target) return;
         target.Auras.Remove(Debuff, ctx.CurrentTime);
-        var share = Math.Min(1.0, _stored / Cap(ctx));
+        var cap = Cap(ctx);
+        var share = cap > 0 ? Math.Min(1.0, _stored / cap) : 0.0;
         _target = null;
         _stored = 0.0;
         _touch++;
         if (share <= 0.0) return;
-        DealDamage(ctx, target, damageMultiplier: share, extraCritChance: CritChance);
+        DealDamage(ctx, target, damageMultiplier: share, extraCritChance: Tuned.CritChance);
     }
 }

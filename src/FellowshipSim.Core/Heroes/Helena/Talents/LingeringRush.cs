@@ -11,8 +11,8 @@ public partial class LingeringRush : Talent
     {
         if (hero.GetAbility<SweepingStrike>() is { } sweepingStrike)
         {
-            sweepingStrike.BloodRallyBuff = SweepingStrike.BloodRally.WithDuration(Constants.ImprovedHealDuration);
-            sweepingStrike.BloodRallyHealShare = Constants.ImprovedHealPercentOfMaxHealth;
+            sweepingStrike.BloodRallyBuff = hero.Tunings.Aura(SweepingStrike.BloodRally).WithDuration(Tuned.ImprovedHealDuration);
+            sweepingStrike.BloodRallyHealShare = Tuned.ImprovedHealPercentOfMaxHealth;
         }
     }
 }

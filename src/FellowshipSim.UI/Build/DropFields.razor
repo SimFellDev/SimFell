@@ -1,0 +1,49 @@
+@using System.Globalization
+@using FellowshipSim.Core.Import
+<span class="drop-fields">
+    <label class="drop-field">
+        <span class="drop-label">Item level</span>
+        <select aria-label="@($"Item level{Of}")" disabled="@(ItemLevels.Count <= 1)" @bind:get="ItemLevel" @bind:set="v => Changed.InvokeAsync(new DropFieldsChange(v, Rarity))">
+            @foreach (var level in ItemLevels.Reverse())
+            {
+                <option @key="level" value="@level">@level.ToString(CultureInfo.CurrentCulture)</option>
+            }
+        </select>
+    </label>
+    <label class="drop-field">
+        <span class="drop-label">Rarity</span>
+        <select aria-label="@($"Rarity{Of}")" disabled="@(Rarities.Count <= 1)" @bind:get="Rarity" @bind:set="SetRarity">
+            @foreach (var rarity in Rarities.Reverse())
+            {
+                <option @key="rarity" value="@rarity">@rarity</option>
+            }
+        </select>
+    </label>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public GearKind Kind { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<GearRarity> Rarities { get; set; } = [];
+
+    [Parameter, EditorRequired] public int ItemLevel { get; set; }
+
+    [Parameter, EditorRequired] public GearRarity Rarity { get; set; }
+
+    [Parameter] public string ItemName { get; set; } = "";
+
+    [Parameter] public EventCallback<DropFieldsChange> Changed { get; set; }
+
+    private string Of => ItemName.Length > 0 ? $" of {ItemName}" : "";
+
+    private IReadOnlyList<int> ItemLevels => LevelsOf(Rarity);
+
+    private IReadOnlyList<int> LevelsOf(GearRarity rarity) => GearLevels.Of(Kind, rarity == GearRarity.Legendary);
+
+    private Task SetRarity(GearRarity rarity)
+    {
+        var levels = LevelsOf(rarity);
+        var sameLevels = (rarity == GearRarity.Legendary) == (Rarity == GearRarity.Legendary);
+        return Changed.InvokeAsync(new DropFieldsChange(sameLevels ? ItemLevel : levels[^1], rarity));
+    }
+}

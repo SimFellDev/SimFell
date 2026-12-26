@@ -14,7 +14,7 @@ public partial class BeaconInTheDark : Talent
         var vigour = (Vigour)hero;
         void Roll(SimulationContext ctx)
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Constants.ProcChance, ctx)) return;
+            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             hero.CooldownOf(vigour.RadiantBlast).ResetAll();
         }
@@ -24,7 +24,7 @@ public partial class BeaconInTheDark : Talent
         {
             if (cast.Ability != vigour.RadiantBlast || !hero.Auras.HasAura(Buff, cast.Time)) return;
             hero.Auras.Remove(Buff, cast.Time);
-            vigour.RadiantBlast.NextCastCritBonus = Constants.CritChanceOverride;
+            vigour.RadiantBlast.NextCastCritBonus = Tuned.CritChanceOverride;
         };
     }
 }

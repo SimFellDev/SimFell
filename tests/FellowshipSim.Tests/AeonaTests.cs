@@ -702,7 +702,7 @@ public class AeonaTests
     [InlineData(751, 14760, 4.995, 0.070, 1118)]
     public void Erasure_Recalculates_Its_Tick_As_The_Log_Shows(double tick, double hit, double secondsLeft, double periodLeft, double logged)
     {
-        var refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
+        var refreshed = new Erasure().RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);
         Assert.InRange(refreshed / logged, 0.998, 1.002);
     }
 

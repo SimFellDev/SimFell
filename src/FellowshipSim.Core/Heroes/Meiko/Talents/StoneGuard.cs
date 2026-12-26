@@ -13,7 +13,7 @@ public partial class StoneGuard : Talent
         hero.OnHealingDone += (done, ability, member, ctx) =>
         {
             if (ability is not MeikoAbility and not Peacefield.Hot || !ReferenceEquals(member, ctx.HeroMember) || done.Amount <= 0) return;
-            stoneShield.Replenish(Constants.HealMultiplier * done.Amount, ctx.CurrentTime);
+            stoneShield.Replenish(Tuned.HealMultiplier * done.Amount, ctx.CurrentTime);
         };
     }
 }

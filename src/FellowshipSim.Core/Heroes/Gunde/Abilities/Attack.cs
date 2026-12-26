@@ -6,8 +6,9 @@ public partial class Attack : GundeAbility
 
     public Attack(Gunde owner) : base(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
-        SetCooldown(SwingSeconds, scalesWithHaste: true);
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        SetCooldown(tuned.SwingSeconds, scalesWithHaste: true);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
         IsAutoAttack = true;

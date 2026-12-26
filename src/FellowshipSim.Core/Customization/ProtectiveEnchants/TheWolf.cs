@@ -10,6 +10,7 @@ using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Heroes.Xavian;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
@@ -37,28 +38,25 @@ public partial class TheWolf : ProtectiveEnchant
 
     public readonly record struct Guile(double IncomingDamageMultiplier, double MaxHealthHealShare);
 
-    public static readonly Guile Big = new(BigIncomingDamageMultiplier, BigMaxHealthHealShare);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("The Wolf's Guile", BuffEffectId,
+        t.Of<Tuning>().ProtectiveEnchantDuration));
 
-    public static readonly Guile Medium = new(MediumIncomingDamageMultiplier, MediumMaxHealthHealShare);
-
-    public static readonly Guile Small = new(SmallIncomingDamageMultiplier, SmallMaxHealthHealShare);
-
-    public static readonly Guile XSmall = new(XSmallIncomingDamageMultiplier, XSmallMaxHealthHealShare);
-
-    public static Guile? GuileOf(int heroId) => heroId switch
+    public static Guile? GuileOf(int heroId, Tunings? tunings = null)
     {
-        Meiko.HeroId or Rime.HeroId => Big,
-        Mara.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => Medium,
-        Helena.HeroId or Xavian.HeroId or Elarion.HeroId or Vigour.HeroId or Sylvie.HeroId => Small,
-        Aeona.HeroId => XSmall,
-        _ => null,
-    };
+        var tuned = (tunings ?? Tunings.Default).Of<Tuning>();
+        return heroId switch
+        {
+            Meiko.HeroId or Rime.HeroId => new(tuned.BigIncomingDamageMultiplier, tuned.BigMaxHealthHealShare),
+            Mara.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => new(tuned.MediumIncomingDamageMultiplier, tuned.MediumMaxHealthHealShare),
+            Helena.HeroId or Xavian.HeroId or Elarion.HeroId or Vigour.HeroId or Sylvie.HeroId =>
+                new(tuned.SmallIncomingDamageMultiplier, tuned.SmallMaxHealthHealShare),
+            Aeona.HeroId => new(tuned.XSmallIncomingDamageMultiplier, tuned.XSmallMaxHealthHealShare),
+            _ => null,
+        };
+    }
 
-    public static double? MultiplierOf(int heroId) => GuileOf(heroId)?.IncomingDamageMultiplier;
-
-    public static AuraDef? BuffOf(int heroId) => MultiplierOf(heroId) is { } multiplier
-        ? AuraDef.Effect("The Wolf's Guile", BuffEffectId, ProtectiveEnchantDuration,
-            modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, multiplier))
+    public static AuraDef? BuffOf(int heroId, Tunings? tunings = null) => GuileOf(heroId, tunings) is { } guile
+        ? (tunings ?? Tunings.Default).Aura(Buff).WithModifiers(StatModifier.More(StatType.IncomingDamageMultiplier, guile.IncomingDamageMultiplier))
         : null;
 
     public override int Id => ProtectiveEnchantId;
@@ -66,7 +64,7 @@ public partial class TheWolf : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (GuileOf(hero.Record.Id) is not { } guile || BuffOf(hero.Record.Id) is not { } buff) return;
+        if (GuileOf(hero.Record.Id, Tunings) is not { } guile || BuffOf(hero.Record.Id, Tunings) is not { } buff) return;
         hero.Register(buff);
         if (TriggerAbilityIdOf(hero.Record.Id) is not { } triggerId)
         {

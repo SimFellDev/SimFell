@@ -13,9 +13,9 @@ public partial class FireFrogs : ArdeosAbility
 
     public FireFrogAttack Attack { get; }
 
-    public int Frogs { get; set; } = Constants.FireFrogAbilityNumFrogs;
+    public int Frogs { get; set; }
 
-    public int AttacksPerFrog { get; set; } = BaseAttacksPerFrog;
+    public int AttacksPerFrog { get; set; }
 
     public double ToadChance { get; set; }
 
@@ -29,6 +29,9 @@ public partial class FireFrogs : ArdeosAbility
     {
         TargetedOffensive = true;
         SetCooldown(AbilityCooldown);
+        var tuned = Tunings.Of<Tuning>();
+        Frogs = tuned.FireFrogAbilityNumFrogs;
+        AttacksPerFrog = tuned.BaseAttacksPerFrog;
         Attack = new FireFrogAttack(owner);
     }
 
@@ -36,8 +39,8 @@ public partial class FireFrogs : ArdeosAbility
     {
         TriggerCooldown(ctx);
         for (var frog = 0; frog < Frogs; frog++) ctx.Outcomes.RollProc(ConjuredProcKey, 1.0, ctx);
-        Spawn(ctx, Frogs, FirstAttackSeconds);
-        for (var toad = 0; toad < ToadsPerCast; toad++) ScheduleToad(ctx, FirstAttackSeconds + (Frogs + toad) * FrogStaggerSeconds);
+        Spawn(ctx, Frogs, Tuned.FirstAttackSeconds);
+        for (var toad = 0; toad < ToadsPerCast; toad++) ScheduleToad(ctx, Tuned.FirstAttackSeconds + (Frogs + toad) * Tuned.FrogStaggerSeconds);
     }
 
     public void Spawn(SimulationContext ctx, int frogs, double firstAttackSeconds)
@@ -47,12 +50,12 @@ public partial class FireFrogs : ArdeosAbility
         {
             if (ToadChance > 0 && ctx.Outcomes.RollProc(ToadProcKey, ToadChance, ctx))
             {
-                ScheduleToad(ctx, firstAttackSeconds + frog * FrogStaggerSeconds);
+                ScheduleToad(ctx, firstAttackSeconds + frog * Tuned.FrogStaggerSeconds);
                 continue;
             }
             for (var attack = 0; attack < AttacksPerFrog; attack++)
             {
-                var delay = firstAttackSeconds + frog * FrogStaggerSeconds + attack * AttackIntervalSeconds;
+                var delay = firstAttackSeconds + frog * Tuned.FrogStaggerSeconds + attack * Tuned.AttackIntervalSeconds;
                 ctx.Schedule(SimTime.FromSeconds(delay), Leap, AbilityName);
             }
         }

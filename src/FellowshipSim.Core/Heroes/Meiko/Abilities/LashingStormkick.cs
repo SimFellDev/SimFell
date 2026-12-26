@@ -6,7 +6,7 @@ public partial class LashingStormkick : MeikoFinisher
 
     public const double HealDamageShare = 0.5;
 
-    public const double ReplayHealGatherSeconds = 0.004;
+    public static readonly SimTime ReplayHealGather = SimTime.FromSeconds(0.004);
 
     public event Action<SimulationContext, EnemyTarget, double>? Kicked;
 
@@ -14,9 +14,10 @@ public partial class LashingStormkick : MeikoFinisher
 
     public LashingStormkick(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory, Technique.Kick, Technique.Fist)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
-        AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
+        BaseCoefficient = tuned.AgilityCoefficient;
+        AoeTargetThreshold = tuned.TargetThresholdForDamageScale;
         owner.OnDamageDealtBy(DamageLogId, Landed);
         owner.OnDamageDealtBy(Talents.PerfectStorm.DamageId, Landed);
     }
@@ -38,7 +39,7 @@ public partial class LashingStormkick : MeikoFinisher
 
     private void HealDealt(SimulationContext ctx)
     {
-        var amount = HealDamageShare * _toHeal;
+        var amount = Tuned.HealDamageShare * _toHeal;
         var landed = _landed;
         _toHeal = 0;
         _landed = 0;
@@ -50,7 +51,7 @@ public partial class LashingStormkick : MeikoFinisher
     {
         var stormfall = Meiko.ConsumeCharge(RisingStorm.Stormfall, ctx);
         _stormfall = stormfall;
-        var multiplier = stormfall ? StormfallMultiplier : 1.0;
+        var multiplier = stormfall ? Tuned.StormfallMultiplier : 1.0;
         Kick(ctx, target, multiplier);
         Kicked?.Invoke(ctx, target, multiplier);
     }
@@ -68,7 +69,7 @@ public partial class LashingStormkick : MeikoFinisher
     private void GatherHeal(SimulationContext ctx)
     {
         _healDue = true;
-        ctx.Schedule(SimTime.FromSeconds(ReplayHealGatherSeconds), c =>
+        ctx.Schedule(ReplayHealGather, c =>
         {
             _healDue = false;
             HealDealt(c);

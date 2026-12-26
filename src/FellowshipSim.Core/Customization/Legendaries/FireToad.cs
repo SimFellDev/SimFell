@@ -8,16 +8,16 @@ public partial class FireToad : Legendary
     {
         var frogs = hero.GetAbility<FireFrogs>();
         if (frogs == null) return;
-        frogs.ToadChance = Constants.FireToadSpawnChance;
-        frogs.ToadsPerCast = Constants.BonusFireToadNumToads;
+        frogs.ToadChance = Tuned.FireToadSpawnChance;
+        frogs.ToadsPerCast = Tuned.BonusFireToadNumToads;
         frogs.ToadExplosion = (ctx, target) =>
         {
-            frogs.Attack.DealDamage(ctx, target, damageMultiplier: Constants.FireToadDamageScaler);
+            frogs.Attack.DealDamage(ctx, target, damageMultiplier: Tuned.FireToadDamageScaler);
             var nearby = ctx.Outcomes.SelectTargets(frogs.Attack.DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
             var struck = nearby.Count + 1;
-            double threshold = Constants.FireToadTargetCountDamageScalingThreshold;
+            double threshold = Tuned.FireToadTargetCountDamageScalingThreshold;
             var falloff = struck > threshold ? Math.Sqrt(threshold / struck) : 1.0;
-            foreach (var enemy in nearby) frogs.Attack.DealDamage(ctx, enemy, damageMultiplier: Constants.FireToadAoeDamageMultiplier * falloff);
+            foreach (var enemy in nearby) frogs.Attack.DealDamage(ctx, enemy, damageMultiplier: Tuned.FireToadAoeDamageMultiplier * falloff);
         };
     }
 }

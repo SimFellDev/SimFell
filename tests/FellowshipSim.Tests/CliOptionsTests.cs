@@ -67,6 +67,44 @@ public class CliOptionsTests
     }
 
     [Fact]
+    public void Each_Override_Option_Is_A_Line_At_The_Top_Of_The_File()
+    {
+        var options = Options("--profile", "rime.simc", "--override", "ability.frost_bolt.coefficient=2.2", "--override", "ability.ice_blitz.cooldown=90");
+
+        var file = options.WithOverrides("override.ability.ice_blitz.cooldown=60\n" + Character() + "copy=One\n");
+
+        Assert.StartsWith("override.ability.frost_bolt.coefficient=2.2\noverride.ability.ice_blitz.cooldown=90\noverride", file);
+        Assert.Empty(options.Lines);
+        var profiles = SimProfileFile.Parse(file).Profiles.Select(p => SimProfile.Parse(p.Text)).ToList();
+        Assert.Equal(2, profiles.Count);
+        Assert.All(profiles, p => Assert.Equal([2.2, 90, 60], p.Settings.Overrides!.Select(o => o.Amount)));
+        Assert.Equal(Character(), Options("--profile", "rime.simc").WithOverrides(Character()));
+    }
+
+    [Theory]
+    [InlineData("ability.frost_bolt=2.2")]
+    [InlineData("ability.frost_bolt.coefficient")]
+    [InlineData("ability.frost_bolt.coefficient=much")]
+    [InlineData("abilty.frost_bolt.coefficient=2")]
+    public void An_Override_Option_That_Does_Not_Read_Is_A_Usage_Error(string value)
+    {
+        var parse = new SimfellCommand().Parse(["--profile", "rime.simc", "--override", value], SimfellCommand.ParserConfiguration);
+
+        Assert.Contains($"not '{value}'", Assert.Single(parse.Errors).Message);
+    }
+
+    [Fact]
+    public void A_Problem_Has_Its_Line_Of_The_File_Or_Its_Override_Option()
+    {
+        var options = Options("--profile", "rime.simc", "--override", "ability.nothing.cooldown=1");
+        string Problem(CliOptions given, string file) =>
+            given.ProblemText(Assert.Throws<SimcLineException>(() => given.Read(SimProfileFile.Parse(given.WithOverrides(file)).Profiles[0].Text)));
+
+        Assert.Equal("--override ability.nothing.cooldown=1: Rime has no ability 'nothing'.", Problem(options, Character()));
+        Assert.Equal(Problem(Options("--profile", "rime.simc"), "rime=\"x\"\nseed=many"), Problem(options, "rime=\"x\"\nseed=many"));
+    }
+
+    [Fact]
     public void Options_Replace_The_Profiles_Settings()
     {
         var profileSettings = new SimSettings(750, 200, TargetCount: 2, FirstSeed: 4, LengthVariance: 0.2, Boss: false);

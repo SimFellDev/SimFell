@@ -4,11 +4,12 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 
 public partial class GuardedVeteran : Talent
 {
-    public static readonly AuraDef Passive = AuraDef.Internal(TalentName, 0,
-        modifiers: StatModifier.Add(StatType.BlockChance, Constants.IncreasedBlockChanceAdditionalBlockChance));
+    public static readonly AuraDef Passive = AuraDef.Tuned(t => AuraDef.Internal(TalentName, 0,
+        modifiers: StatModifier.Add(StatType.BlockChance, t.Of<Tuning>().IncreasedBlockChanceAdditionalBlockChance)));
 
-    public static readonly AuraDef ShieldsUpBonus = AuraDef.Internal($"{TalentName}: {ShieldsUp.AbilityName}", ShieldsUp.AbilityDuration,
-        modifiers: StatModifier.Add(StatType.BlockChance, Constants.IncreasedBlockChanceAdditionalBlockChance));
+    public static readonly AuraDef ShieldsUpBonus = AuraDef.Tuned(t => AuraDef.Internal($"{TalentName}: {ShieldsUp.AbilityName}",
+        t.Of<ShieldsUp.Tuning>().AbilityDuration,
+        modifiers: StatModifier.Add(StatType.BlockChance, t.Of<Tuning>().IncreasedBlockChanceAdditionalBlockChance)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

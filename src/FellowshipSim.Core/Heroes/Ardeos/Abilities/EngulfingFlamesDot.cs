@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
-public sealed class EngulfingFlamesDot : DamageOverTime
+public sealed partial class EngulfingFlamesDot : DamageOverTime
 {
     public const int EffectId = 2325;
     public const string EffectName = "Engulfing Flames";
@@ -9,9 +11,15 @@ public sealed class EngulfingFlamesDot : DamageOverTime
     public const double DurationSeconds = 9.0;
     public const double CindersOverDuration = 30.0;
 
-    public EngulfingFlamesDot(Ardeos owner) : base(owner, EffectId, EffectName, PeriodSeconds, DurationSeconds, DotStacking.Concurrent)
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    public EngulfingFlamesDot(Ardeos owner) : base(owner, EffectId, EffectName,
+        owner.Tunings.Of<Tuning>().PeriodSeconds, owner.Tunings.Of<Tuning>().DurationSeconds, DotStacking.Concurrent)
     {
+        var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = Coefficient;
-        CindersPerTick = CindersOverDuration * PeriodSeconds / DurationSeconds;
+        CindersPerTick = tuned.CindersOverDuration * tuned.PeriodSeconds / tuned.DurationSeconds;
     }
 }

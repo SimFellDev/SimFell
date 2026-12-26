@@ -13,7 +13,7 @@ public partial class DarkeningHearts : Talent
     {
         var heartSplitter = hero.GetAbility<HeartSplitter>();
         if (heartSplitter == null) return;
-        heartSplitter.AddDamageMultiplier(Constants.IncreasedDirectDamageDamageScale);
-        heartSplitter.TargetCritChanceBonuses.Add(target => target.HealthFraction <= LowHealthThreshold ? Constants.LowHealthTargetAddedCriticalStrikeChance : 0.0);
+        heartSplitter.AddDamageMultiplier(Tuned.IncreasedDirectDamageDamageScale);
+        heartSplitter.TargetCritChanceBonuses.Add(target => target.HealthFraction <= Tuned.LowHealthThreshold ? Tuned.LowHealthTargetAddedCriticalStrikeChance : 0.0);
     }
 }

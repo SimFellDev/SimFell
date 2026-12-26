@@ -6,7 +6,8 @@ public partial class WardenOfTheTemple : Talent
 {
     public const int BuffEffectId = 2447;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, maxStacks: Constants.ConsumedBuffsToDefensiveBuffMaxStacksForActivation);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId,
+        maxStacks: t.Of<Tuning>().ConsumedBuffsToDefensiveBuffMaxStacksForActivation));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,17 +18,17 @@ public partial class WardenOfTheTemple : Talent
         meiko.ChargeConsumed += (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime);
         hero.OnCastResolving += cast =>
         {
-            if (cast.Ability is not (DoublePalmStrike or SpiritedVortex) || hero.Auras.GetStacks(Buff, cast.Time) < Constants.ConsumedBuffsToDefensiveBuffMaxStacksForActivation) return;
+            if (cast.Ability is not (DoublePalmStrike or SpiritedVortex) || hero.Auras.GetStacks(Buff, cast.Time) < Tuned.ConsumedBuffsToDefensiveBuffMaxStacksForActivation) return;
             hero.Auras.Remove(Buff, cast.Time);
             if (cast.Ability is DoublePalmStrike)
             {
-                cast.DamageMultiplier *= Constants.TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier;
-                hero.Auras.Apply(Serenity.Stacks, cast.Time, Constants.NumOfStacks);
+                cast.DamageMultiplier *= Tuned.TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier;
+                hero.Auras.Apply(Serenity.Stacks, cast.Time, Tuned.NumOfStacks);
             }
             else
             {
-                cast.DamageMultiplier *= Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
-                ((SpiritedVortex)cast.Ability).NextDodgeScale = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
+                cast.DamageMultiplier *= Tuned.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
+                ((SpiritedVortex)cast.Ability).NextDodgeScale = Tuned.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
             }
         };
     }

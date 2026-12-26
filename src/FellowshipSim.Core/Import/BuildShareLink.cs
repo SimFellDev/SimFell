@@ -4,9 +4,9 @@ namespace FellowshipSim.Core.Import;
 
 public static class BuildShareLink
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
-    private const int GearVersion = 2;
+    private const int GearVersion = 2, ItemLevelVersion = 3;
 
     public const string Marker = "build#";
 
@@ -17,7 +17,7 @@ public static class BuildShareLink
     public const int GearBase = 5900;
 
     private const int StatOrder = 7, HealthOrder = 14, GemPowerOrder = 9, ThousandthsExtraOrder = 10;
-    private const int GearItemOrder = 6, TempersOrder = 2;
+    private const int GearItemOrder = 6, TempersOrder = 2, ItemLevelOrder = 4;
     private const int TalentFirstOrder = 7, TalentGapOrder = 2;
     private const int AugmentationFirstOrder = 3, AugmentationGapOrder = 1;
     private const int GlyphFirstOrder = 8, GlyphGapOrder = 1;
@@ -63,7 +63,7 @@ public static class BuildShareLink
     public static string Code(CharacterBuild build)
     {
         var writer = new BitWriter();
-        var version = build.Gear.Count > 0 ? GearVersion : 1;
+        var version = build.Gear.Count == 0 ? 1 : build.Gear.All(IsTopDrop) ? GearVersion : ItemLevelVersion;
         writer.ExpGolomb(version, 0);
         var stats = Stats(build);
         var thousandths = stats.Append(build.MaxHealth).Concat(build.GemPower.Values).Any(v => v != Math.Floor(v));
@@ -101,6 +101,11 @@ public static class BuildShareLink
                 writer.ExpGolomb((int)piece.Slot, 0);
                 writer.ExpGolomb(Zigzag(Whole(piece.ItemId) - GearBase), GearItemOrder);
                 writer.ExpGolomb(Whole(piece.Tempers), TempersOrder);
+                if (version < ItemLevelVersion) continue;
+                writer.Bit(IsTopDrop(piece));
+                if (IsTopDrop(piece)) continue;
+                writer.ExpGolomb(piece.ItemLevel / GameGearData.ItemLevelStep, ItemLevelOrder);
+                writer.ExpGolomb((int)piece.Rarity, 0);
             }
         }
         return writer.Text();
@@ -152,11 +157,22 @@ public static class BuildShareLink
             {
                 var slot = reader.ExpGolomb(0);
                 if (slot >= GearSlots.All.Count) throw reader.Broken();
-                build.Gear.Add(new GearPiece((GearSlot)slot, Id(GearBase + Unzigzag(reader.ExpGolomb(GearItemOrder)), reader), reader.Int(TempersOrder)));
+                var piece = new GearPiece((GearSlot)slot, Id(GearBase + Unzigzag(reader.ExpGolomb(GearItemOrder)), reader), reader.Int(TempersOrder));
+                build.Gear.Add(version < ItemLevelVersion || reader.Bit() ? piece : AtItemLevel(piece, reader));
             }
         }
         reader.End();
         return build;
+    }
+
+    private static bool IsTopDrop(GearPiece piece) => piece.ItemLevel == TopDrops.ItemLevelOf(piece.ItemId) && piece.Rarity == TopDrops.RarityOf(piece.ItemId);
+
+    private static GearPiece AtItemLevel(GearPiece piece, BitReader reader)
+    {
+        var steps = reader.ExpGolomb(ItemLevelOrder);
+        var rarity = reader.ExpGolomb(0);
+        if (steps < 1 || steps * GameGearData.ItemLevelStep > GameGearData.TopLegendaryItemLevel || rarity > int.MaxValue || !Enum.IsDefined((GearRarity)rarity)) throw reader.Broken();
+        return piece with { ItemLevel = (int)steps * GameGearData.ItemLevelStep, Rarity = (GearRarity)rarity };
     }
 
     private static double[] Stats(CharacterBuild build) =>

@@ -14,7 +14,10 @@ public sealed partial class Xavian : Hero
 
     public static readonly ResourceDef Mana = new("Mana", Max: HeroMaxMana, Initial: HeroMana);
 
-    public static readonly AuraDef SwiftReprieval = AuraDef.Effect("Swift Reprieval", 2663, maxStacks: HeroMaxResources);
+    public const int SwiftReprievalEffectId = 2663;
+
+    public static readonly AuraDef SwiftReprieval = AuraDef.Tuned(t => AuraDef.Effect("Swift Reprieval", SwiftReprievalEffectId,
+        maxStacks: t.Of<Tuning>().HeroMaxResources));
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    SunsTouch.TalentId,             GrandHalo.TalentId,        SolarBurn.TalentId),
@@ -26,7 +29,7 @@ public sealed partial class Xavian : Hero
 
     public override IReadOnlyList<TalentSlot> TalentTreeSlots => TalentTree;
 
-    public const double DragonMaxHealthShare = 0.10;
+    public static readonly double DragonMaxHealthShare = 0.10;
 
     public override PerkHeroRow PerkRow { get; } = new(ShiningHalo.AbilityId, DragonMaxHealthShare);
 
@@ -44,12 +47,12 @@ public sealed partial class Xavian : Hero
 
     public override void Initialize()
     {
-        AddResource(Mana);
+        AddResource(Mana, Tuned.HeroMaxMana, Tuned.HeroMana);
         SpiritRefundResource = Mana;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        ClassHealTuning = HeroBalancingHealAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        ClassHealTuning = Tuned.HeroBalancingHealAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new SunStrike(this));
@@ -81,13 +84,13 @@ public sealed partial class Xavian : Hero
             if (!FollowsLog && member.IsHero && done is { Overheal: > 0, NotReflectable: false }) Solaris.Strike(ctx, done.Overheal);
         };
         Solaris = new SolarisDamage(this);
-        EnemyAuraDependencies.Add(new EnemyAuraDependency(BlindingSlash.Blinded, BlindedParry));
+        EnemyAuraDependencies.Add(new EnemyAuraDependency(BlindingSlash.Blinded, Tunings.Aura(BlindedParry)));
     }
 
     public const double BlindedParryChance = 0.20;
 
-    public static readonly AuraDef BlindedParry = AuraDef.Internal("Blinded: Parry", 0, BlindingSlash.BlindedMaxStacks,
-        StatModifier.Add(StatType.ParryChance, BlindedParryChance));
+    public static readonly AuraDef BlindedParry = AuraDef.Tuned(t => AuraDef.Internal("Blinded: Parry", 0,
+        t.Of<BlindingSlash.Tuning>().BlindedMaxStacks, StatModifier.Add(StatType.ParryChance, t.Of<Tuning>().BlindedParryChance)));
 
     public List<EnemyAuraDependency> EnemyAuraDependencies { get; } = new();
 
@@ -107,16 +110,18 @@ public sealed partial class Xavian : Hero
 
     public sealed class SolarisDamage(Xavian owner) : Ability(owner, SolarisLogId, "Solaris")
     {
+        private Tuning Tuned => field ??= Owner.Tunings.Of<Tuning>();
+
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
         public void Strike(SimulationContext ctx, double overheal)
         {
-            var amount = overheal * SolarisOverhealShare;
-            ctx.Schedule(SimTime.FromSeconds(SolarisDelaySeconds), c =>
+            var amount = overheal * Tuned.SolarisOverhealShare;
+            ctx.Schedule(SimTime.FromSeconds(Tuned.SolarisDelaySeconds), c =>
             {
                 if (c.ActiveEnemies.Count == 0) return;
                 var struck = c.Outcomes.SelectTargets(SolarisLogId, c.ActiveEnemies, c);
-                var falloff = struck.Count > SolarisTargetThreshold ? Math.Sqrt(SolarisTargetThreshold / (double)struck.Count) : 1.0;
+                var falloff = struck.Count > Tuned.SolarisTargetThreshold ? Math.Sqrt(Tuned.SolarisTargetThreshold / (double)struck.Count) : 1.0;
                 for (var i = 0; i < struck.Count; i++)
                     c.ApplyDamage(Owner, struck[i], amount * falloff * Owner.DamageMultiplierAgainst(struck[i], c.CurrentTime), SolarisLogId, TallyName,
                         canCrit: false, 0.0, 1.0, forcedCrit: false);
@@ -168,10 +173,10 @@ public sealed partial class Xavian : Hero
     {
         var now = ctx.CurrentTime;
         var inCombat = ctx.ActiveEnemies.Count > 0;
-        var rate = inCombat ? HeroManaRegenRate : HeroOutOfCombatManaRegenRate;
-        var tick = inCombat ? HeroManaRegenTickTime : HeroOutOfCombatManaRegenTickTime;
-        var perSecond = HeroMaxMana * rate / tick * (1.0 + SpiritPercent(now));
-        if (Auras.HasAura(SpiritOfHeroismBuff, now)) perSecond *= SpiritOfHeroismManaRegen;
+        var rate = inCombat ? Tuned.HeroManaRegenRate : Tuned.HeroOutOfCombatManaRegenRate;
+        var tick = inCombat ? Tuned.HeroManaRegenTickTime : Tuned.HeroOutOfCombatManaRegenTickTime;
+        var perSecond = Tuned.HeroMaxMana * rate / tick * (1.0 + SpiritPercent(now));
+        if (Auras.HasAura(SpiritOfHeroismBuff, now)) perSecond *= Tuned.SpiritOfHeroismManaRegen;
         return perSecond;
     }
 
@@ -179,10 +184,10 @@ public sealed partial class Xavian : Hero
     {
         void Tick(SimulationContext tickContext)
         {
-            GainMana(ManaPerSecond(tickContext) * HeroManaRegenTickTime, tickContext);
-            tickContext.Schedule(SimTime.FromSeconds(HeroManaRegenTickTime), Tick, "Mana regeneration");
+            GainMana(ManaPerSecond(tickContext) * Tuned.HeroManaRegenTickTime, tickContext);
+            tickContext.Schedule(SimTime.FromSeconds(Tuned.HeroManaRegenTickTime), Tick, "Mana regeneration");
         }
-        ctx.Schedule(SimTime.FromSeconds(HeroManaRegenTickTime), Tick, "Mana regeneration");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.HeroManaRegenTickTime), Tick, "Mana regeneration");
     }
 
     public override void ResetForIteration()

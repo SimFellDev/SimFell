@@ -4,8 +4,8 @@ public partial class MagicWard : Talent
 {
     public const int BuffEffectId = 2650;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.MagicDamageReductionBuffDuration,
-        modifiers: StatModifier.More(StatType.MagicalIncomingDamageMultiplier, Constants.MagicDamageReductionBuffIncomingMagicDamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().MagicDamageReductionBuffDuration,
+        modifiers: StatModifier.More(StatType.MagicalIncomingDamageMultiplier, t.Of<Tuning>().MagicDamageReductionBuffIncomingMagicDamageMultiplier)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;

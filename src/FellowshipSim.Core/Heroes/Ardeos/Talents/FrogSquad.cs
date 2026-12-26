@@ -13,9 +13,9 @@ public partial class FrogSquad : Talent
     {
         var frogs = hero.GetAbility<FireFrogs>();
         if (frogs == null) return;
-        frogs.Frogs += Constants.FireFrogAbilityTalentExtraFrogsNumExtraFrogs;
-        frogs.AttacksPerFrog += ExtraAttacks;
-        frogs.Attack.AddDamageMultiplier(Constants.DirectDamageIncreaseDamageScale);
-        frogs.Attack.DotFraction *= Constants.DirectDamageIncreaseDamageScale;
+        frogs.Frogs += Tuned.FireFrogAbilityTalentExtraFrogsNumExtraFrogs;
+        frogs.AttacksPerFrog += Tuned.ExtraAttacks;
+        frogs.Attack.AddDamageMultiplier(Tuned.DirectDamageIncreaseDamageScale);
+        frogs.Attack.DotFraction *= Tuned.DirectDamageIncreaseDamageScale;
     }
 }

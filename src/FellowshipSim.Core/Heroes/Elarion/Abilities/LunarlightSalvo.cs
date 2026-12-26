@@ -20,7 +20,7 @@ public sealed partial class LunarlightSalvo : Ability
 
     public LunarlightSalvo(Elarion owner) : base(owner, AbilityId, AbilityName)
     {
-        BaseCoefficient = Constants.AgilityCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().AgilityCoefficient;
         DamageLogId = LogIds.Effect(DamageEffectId);
         _erupt = new Erupt(owner);
         _noSalvo = [Shoot.AbilityId, DamageLogId, _erupt.DamageLogId];
@@ -36,13 +36,13 @@ public sealed partial class LunarlightSalvo : Ability
         if (hit.Target is not { } enemy || hit.SimContext is not { } ctx || hit.Amount <= 0 || _noSalvo.Contains(hit.AbilityId)) return;
         var now = hit.Timestamp;
         if (!enemy.Auras.HasAura(LunarlightMark.Debuff, now)) return;
-        var chance = hit.IsCrit ? Constants.ChanceToProcIfCrit : Constants.ChanceToProc;
+        var chance = hit.IsCrit ? Tuned.ChanceToProcIfCrit : Tuned.ChanceToProc;
         foreach (var chanceMultiplier in ChanceMultipliers) chance *= chanceMultiplier(hit.AbilityId);
         var keepsMark = KeepsMarkFor.Contains(hit.AbilityId);
         if (!ctx.Outcomes.RollProc(keepsMark ? KeptMarkProcKey : ProcKey, Math.Min(1.0, chance), ctx, enemy)) return;
         if (!keepsMark) enemy.Auras.ConsumeStack(LunarlightMark.Debuff, now);
         DealDamage(ctx, enemy);
-        if (hit.AbilityId == HeartseekerBarrage.AbilityId && ctx.Outcomes.RollProc(EruptProcKey, Constants.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc, ctx))
+        if (hit.AbilityId == HeartseekerBarrage.AbilityId && ctx.Outcomes.RollProc(EruptProcKey, Tuned.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc, ctx))
         {
             _erupt.Strike(ctx, enemy);
         }
@@ -52,9 +52,10 @@ public sealed partial class LunarlightSalvo : Ability
     {
         public Erupt(Elarion owner) : base(owner, AbilityId, EruptName)
         {
-            BaseCoefficient = Constants.AgilityCoefficient;
+            var tuned = Tunings.Of<Tuning>();
+            BaseCoefficient = tuned.AgilityCoefficient;
             DamageLogId = LogIds.Effect(EruptEffectId);
-            AoeTargetThreshold = Constants.AoeTargetCountThreshold;
+            AoeTargetThreshold = tuned.AoeTargetCountThreshold;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

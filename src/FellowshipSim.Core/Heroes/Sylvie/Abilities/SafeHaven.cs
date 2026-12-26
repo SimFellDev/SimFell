@@ -4,8 +4,8 @@ public partial class SafeHaven : SylvieAbility
 {
     public const int BuffEffectId = 2269;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.More(StatType.IncomingHealMultiplier, Constants.BuffIncomingHealMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.More(StatType.IncomingHealMultiplier, t.Of<Tuning>().BuffIncomingHealMultiplier)));
 
     public event Action<SimulationContext, PartyMember>? Covered;
 
@@ -15,7 +15,7 @@ public partial class SafeHaven : SylvieAbility
 
     public SafeHaven(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         SetCooldown(AbilityCooldown);
     }
 
@@ -31,6 +31,6 @@ public partial class SafeHaven : SylvieAbility
             Covered?.Invoke(ctx, party[i]);
         }
         Placed?.Invoke(ctx);
-        ctx.Schedule(SimTime.FromSeconds(AbilityDuration), c => Ended?.Invoke(c), AbilityName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.AbilityDuration), c => Ended?.Invoke(c), AbilityName);
     }
 }

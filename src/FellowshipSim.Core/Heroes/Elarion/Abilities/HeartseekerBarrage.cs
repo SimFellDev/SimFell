@@ -12,11 +12,12 @@ public partial class HeartseekerBarrage : ElarionAbility
 
     public HeartseekerBarrage(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.AgilityCoefficient;
-        FocusCost = Constants.Cost;
+        BaseCoefficient = tuned.AgilityCoefficient;
+        FocusCost = tuned.Cost;
         SetCooldown(AbilityCooldown);
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelPartialFinalTick = false;
     }
 
@@ -41,7 +42,7 @@ public partial class HeartseekerBarrage : ElarionAbility
     {
         if (target is not { IsSleeping: false }) return;
         _arrow++;
-        var multiplier = _cast.Damage * (_impending ? 1.0 + Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
+        var multiplier = _cast.Damage * (_impending ? 1.0 + Tuned.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
         var crit = _cast.Crit + ArrowCritChance;
         DealDamage(ctx, target, damageMultiplier: multiplier, extraCritChance: crit, onLanded: (c, dealt) =>
         {

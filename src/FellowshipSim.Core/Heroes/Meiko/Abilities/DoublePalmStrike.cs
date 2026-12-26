@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Meiko.Abilities;
 
-public class DoublePalmStrike : MeikoFinisher
+public partial class DoublePalmStrike : MeikoFinisher
 {
     public const int AbilityId = 1105;
     public const string AbilityName = "Double Palm Strike";
@@ -11,8 +13,13 @@ public class DoublePalmStrike : MeikoFinisher
     public const double ParryChanceIncrease = 0.05;
     public const double BuffSeconds = 30;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Spirited Strikes", BuffEffectId, BuffSeconds,
-        modifiers: [StatModifier.More(StatType.MagicalIncomingDamageMultiplier, MagicDamageTaken), StatModifier.Add(StatType.ParryChance, ParryChanceIncrease)]);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Spirited Strikes", BuffEffectId, t.Of<Tuning>().BuffSeconds,
+        modifiers: [StatModifier.More(StatType.MagicalIncomingDamageMultiplier, t.Of<Tuning>().MagicDamageTaken),
+            StatModifier.Add(StatType.ParryChance, t.Of<Tuning>().ParryChanceIncrease)]));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public event Action<SimulationContext, EnemyTarget>? Striking;
 

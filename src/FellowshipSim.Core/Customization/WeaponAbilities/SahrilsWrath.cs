@@ -4,14 +4,16 @@ public partial class SahrilsWrath : Ability
 {
     public const int SunderingWrathEffectId = 75;
 
-    public static readonly AuraDef SunderingWrath = AuraDef.Effect("Sundering Wrath", SunderingWrathEffectId, Constants.BuffDuration,
-        Constants.BuffMaxStacks, StatModifier.Add(StatType.CritChance, Constants.BuffCriticalStrikeBonusPerStack));
+    public static readonly AuraDef SunderingWrath = AuraDef.Tuned(t => AuraDef.Effect("Sundering Wrath", SunderingWrathEffectId,
+        t.Of<Tuning>().BuffDuration, t.Of<Tuning>().BuffMaxStacks,
+        StatModifier.Add(StatType.CritChance, t.Of<Tuning>().BuffCriticalStrikeBonusPerStack)));
 
     public SahrilsWrath(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamagePrimaryAttributeCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamagePrimaryAttributeCoefficient;
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = Constants.DamageDamageFalloffTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageDamageFalloffTargetCountThreshold;
         IgnoresGcd = true;
     }
 
@@ -21,8 +23,9 @@ public partial class SahrilsWrath : Ability
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
         if (struck.Count == 0) return;
-        var falloff = struck.Count > Constants.DamageDamageFalloffTargetCountThreshold ? Math.Sqrt((double)Constants.DamageDamageFalloffTargetCountThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > Tuned.DamageDamageFalloffTargetCountThreshold ? Math.Sqrt((double)Tuned.DamageDamageFalloffTargetCountThreshold / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++) DealDamage(ctx, struck[i], damageMultiplier: falloff);
-        Owner.Auras.Apply(SunderingWrath, ctx.CurrentTime, stacks: Math.Min(struck.Count, Constants.BuffMaxStacks));
+        var stacks = Math.Min(struck.Count, Tuned.BuffMaxStacks);
+        if (stacks > 0) Owner.Auras.Apply(SunderingWrath, ctx.CurrentTime, stacks: stacks);
     }
 }

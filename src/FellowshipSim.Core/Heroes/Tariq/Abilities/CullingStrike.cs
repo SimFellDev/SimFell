@@ -14,7 +14,7 @@ public partial class CullingStrike : TariqAbility
     public CullingStrike(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.StrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         IgnoresGcd = true;
     }
@@ -24,9 +24,9 @@ public partial class CullingStrike : TariqAbility
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var target = Owner.CurrentTarget;
-        if (target != null && target.HealthFraction > ExecuteHealthFraction && !HasFreeStrike(ctx.CurrentTime))
+        if (target != null && target.HealthFraction > Tuned.ExecuteHealthFraction && !HasFreeStrike(ctx.CurrentTime))
         {
-            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a target at 30% health or less (target at {target.HealthPercent:0}%)" : null);
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a target at {Tuned.ExecuteHealthFraction:0%} health or less (target at {target.HealthPercent:0}%)" : null);
             return false;
         }
         return base.CanCast(ctx, explain, out refusal);
@@ -44,10 +44,10 @@ public partial class CullingStrike : TariqAbility
         }
         else
         {
-            spent = Math.Min(MaxFurySpent, hero.ResourceAmount(Tariq.Fury));
+            spent = Math.Min(Tuned.MaxFurySpent, hero.ResourceAmount(Tariq.Fury));
             if (spent > 0) hero.SpendFury(spent, ctx);
         }
-        DealDamage(ctx, target, damageMultiplier: 1.0 + DamagePerFury * spent);
+        DealDamage(ctx, target, damageMultiplier: 1.0 + Tuned.DamagePerFury * spent);
         Struck?.Invoke(ctx);
     }
 }

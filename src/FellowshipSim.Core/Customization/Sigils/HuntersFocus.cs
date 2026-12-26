@@ -8,14 +8,15 @@ public partial class HuntersFocus : Sigil
 
     public const int MaxStacks = 5;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Trait : Focused Haste", BuffEffectId, DurationSeconds, MaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Trait : Focused Haste", BuffEffectId,
+        t.Of<Tuning>().DurationSeconds, t.Of<Tuning>().MaxStacks));
 
     public override int Id => SigilId;
     public override string Name => SigilName;
 
     public override void Bind(Hero hero)
     {
-        var aura = hero.Register(Buff.WithModifiers(StatModifier.Add(StatType.HasteRating, ForRank(Constants.AdditionalHasteRatingByRank))));
+        var aura = hero.Register(hero.Tunings.Aura(Buff).WithModifiers(StatModifier.Add(StatType.HasteRating, ForRank(Tuned.AdditionalHasteRatingByRank))));
         EnemyTarget? focus = null;
         hero.OnCastCompleted += (ability, target, now) =>
         {

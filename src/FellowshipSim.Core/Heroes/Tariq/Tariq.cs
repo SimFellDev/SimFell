@@ -21,6 +21,8 @@ public sealed partial class Tariq : Hero
 
     public override MainStat MainStat => HeroMainStat;
 
+    public FocusedWrath FocusedWrath { get; private set; } = null!;
+
     public double LightningCritChance { get; internal set; }
 
     public double FuryPerSecond { get; internal set; }
@@ -29,12 +31,12 @@ public sealed partial class Tariq : Hero
 
     public override void Initialize()
     {
-        AddResource(Fury);
+        AddResource(Fury, Tuned.HeroMaxResources);
         SpiritRefundResource = Fury;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        SpiritPointsPerSpiritRefund = SpiritPointsPerRefund;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        SpiritPointsPerSpiritRefund = Tuned.SpiritPointsPerRefund;
 
         Abilities.Add(new WildSwing(this));
         Abilities.Add(new FaceBreaker(this));
@@ -45,7 +47,7 @@ public sealed partial class Tariq : Hero
         Abilities.Add(new ChainLightning(this));
         Abilities.Add(new LeapSmash(this));
         Abilities.Add(new ThunderCall(this));
-        Abilities.Add(new FocusedWrath(this));
+        Abilities.Add(FocusedWrath = new FocusedWrath(this));
         Abilities.Add(new RagingTempest(this));
     }
 
@@ -56,7 +58,7 @@ public sealed partial class Tariq : Hero
     protected override void OnFightBegins(SimulationContext ctx)
     {
         if (FuryPerSecond <= 0) return;
-        var period = SimTime.FromSeconds(Bloodline.Constants.PassiveResourceGenerationPeriod);
+        var period = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod);
         void Regen(SimulationContext tickContext)
         {
             if (tickContext.ActiveEnemies.Count > 0) GainFury(FuryPerSecond, tickContext);

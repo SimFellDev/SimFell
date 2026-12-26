@@ -6,5 +6,5 @@ public partial class Bloodrush : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Mara)hero).Hemorrhage.AbilityPeriodMultipliers.Add(1.0 / Constants.IncreasedTickRateWhileSingleTickRateIncrease);
+        ((Mara)hero).Hemorrhage.AbilityPeriodMultipliers.Add(1.0 / Tuned.IncreasedTickRateWhileSingleTickRateIncrease);
 }

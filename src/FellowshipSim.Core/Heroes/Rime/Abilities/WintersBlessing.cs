@@ -6,8 +6,8 @@ public partial class WintersBlessing : RimeAbility
 {
     public const int BuffEffectId = 1389;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Winter's Blessing", BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.Add(StatType.Spirit, Constants.SpiritIncrease));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Winter's Blessing", BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.Add(StatType.Spirit, t.Of<Tuning>().SpiritIncrease)));
 
     public WintersBlessing(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

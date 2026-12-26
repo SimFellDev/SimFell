@@ -6,5 +6,5 @@ public partial class InBloom : Talent
     public override int Id => TalentId;
 
     public override void Bind(Hero hero) =>
-        ((Sylvie)hero).HeartBloom.PulseFactor = pulse => pulse < Constants.IncreasedEarlyPulsesNumberOfPulses ? Constants.IncreasedEarlyPulsesHealScale : 1.0;
+        ((Sylvie)hero).HeartBloom.PulseFactor = pulse => pulse < Tuned.IncreasedEarlyPulsesNumberOfPulses ? Tuned.IncreasedEarlyPulsesHealScale : 1.0;
 }

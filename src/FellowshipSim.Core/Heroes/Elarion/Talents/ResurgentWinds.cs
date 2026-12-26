@@ -8,7 +8,8 @@ public partial class ResurgentWinds : Talent
     public const int MaxStacks = 2;
     public static readonly ProcKey ProcKey = ProcKey.Of("resurgent_winds");
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Resurgent Winds", BuffEffectId, Constants.InstantNoCooldownProcDuration, MaxStacks) with { IsProc = true };
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Resurgent Winds", BuffEffectId,
+        t.Of<Tuning>().InstantNoCooldownProcDuration, t.Of<Tuning>().MaxStacks) with { IsProc = true });
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -29,7 +30,7 @@ public partial class ResurgentWinds : Talent
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (hero.SimContext is not { } ctx || !IsOffensive(ability)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.ProcChance, ctx)) Grant(ctx);
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) Grant(ctx);
         };
     }
 

@@ -24,8 +24,9 @@ public partial class RavensPrecision : Talent
     {
         public Explosion(Gunde owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
-            BaseCoefficient = Constants.DotTransferTalentExplosionOnPickupStrengthCoefficient;
-            AoeTargetThreshold = Constants.DotTransferTalentExplosionOnPickupTargetThresholdScaling;
+            var tuned = Tunings.Of<Tuning>();
+            BaseCoefficient = tuned.DotTransferTalentExplosionOnPickupStrengthCoefficient;
+            AoeTargetThreshold = tuned.DotTransferTalentExplosionOnPickupTargetThresholdScaling;
         }
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

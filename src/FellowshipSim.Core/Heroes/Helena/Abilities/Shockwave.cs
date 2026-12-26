@@ -5,10 +5,13 @@ public partial class Shockwave : HelenaAbility
     public const int DamageEffectId = 1272;
     public const int SlowEffectId = 1270;
     public const double SlowSeconds = 5.0;
-    public const double ToughnessShare = ShieldSlam.Constants.ToughnessMeleeAoeSlowStrengthScalerPerHit / ShieldSlam.Constants.ToughnessMaxToughnessStrengthScaler;
     public const double ShieldsUpReductionSeconds = 6.0;
 
-    public static readonly AuraDef Slow = AuraDef.Effect("Shockwave", SlowEffectId, SlowSeconds);
+    public static readonly AuraDef Slow = AuraDef.Tuned(t => AuraDef.Effect("Shockwave", SlowEffectId, t.Of<Tuning>().SlowSeconds));
+
+    private readonly ShieldSlam.Tuning _shieldSlam;
+
+    public double ToughnessShare => _shieldSlam.ToughnessMeleeAoeSlowStrengthScalerPerHit / _shieldSlam.ToughnessMaxToughnessStrengthScaler;
 
     public double BonusToughnessShare { get; set; }
 
@@ -16,19 +19,21 @@ public partial class Shockwave : HelenaAbility
 
     public Shockwave(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        AoeTargetThreshold = Constants.TargetCountThreshold;
+        AoeTargetThreshold = tuned.TargetCountThreshold;
+        _shieldSlam = Tunings.Of<ShieldSlam.Tuning>();
         DamageLogId = LogIds.Effect(DamageEffectId);
-        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), ShieldsUpReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), tuned.ShieldsUpReductionSeconds));
     }
 
     public void Explode(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
-        if (targets.Count > AbilityMaxTargets) targets = targets.Take(AbilityMaxTargets).ToList();
-        var falloff = targets.Count > Constants.TargetCountThreshold ? Math.Sqrt((double)Constants.TargetCountThreshold / targets.Count) : 1.0;
+        if (targets.Count > Tuned.AbilityMaxTargets) targets = targets.Take(Tuned.AbilityMaxTargets).ToList();
+        var falloff = targets.Count > Tuned.TargetCountThreshold ? Math.Sqrt((double)Tuned.TargetCountThreshold / targets.Count) : 1.0;
         for (var i = 0; i < targets.Count; i++)
         {
             var enemy = targets[i];

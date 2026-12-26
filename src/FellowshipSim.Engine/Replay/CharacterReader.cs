@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Customization.StatEnchants;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core;
@@ -53,6 +54,8 @@ public static class CharacterReader
         {
             if (item == null) continue;
             var itemId = (int)Num(item[FellowshipLogsFields.Id]);
+            var itemLevel = (int)Num(item[CombatantInfoFields.ItemLevel]);
+            var enchantRating = itemLevel > 0 ? GearLevels.StatEnchantRating(itemLevel) : StatEnchant.RatingPerEnchant;
             if (Catalog.RelicItemOf(itemId) != null)
             {
                 if (build.Relic1ItemId == 0) build.Relic1ItemId = itemId;
@@ -65,7 +68,7 @@ public static class CharacterReader
                 if (StatEnchant.Find(id) != null)
                 {
                     AddRank(statEnchants, id, rank, Str(trait?[FellowshipLogsFields.Name]));
-                    statEnchantCounts[id] = statEnchantCounts.GetValueOrDefault(id) + (int)Math.Ceiling(rank / StatEnchantSlotRating);
+                    statEnchantCounts[id] = statEnchantCounts.GetValueOrDefault(id) + BuildModifiers.StatEnchantsFor(rank, enchantRating);
                 }
                 else AddRank(augmentations, id, rank, Str(trait?[FellowshipLogsFields.Name]));
             }
@@ -85,10 +88,11 @@ public static class CharacterReader
             if (GearItem.Find(hero, itemId) is { } worn
                 && GearSlots.Of(worn.Kind).Where(s => build.Gear.All(g => g.Slot != s)).ToList() is [var slot, ..])
             {
-                build.Gear.Add(new GearPiece(slot, itemId, (int)Num(item[CombatantInfoFields.Upgrades])));
+                AddPiece(build, worn, slot, item, itemLevel);
             }
         }
 
+        var weaponRating = build.Gear.FirstOrDefault(p => p.Slot == GearSlot.Weapon) is { } armed ? GearLevels.StatEnchantRating(armed.ItemLevel) : StatEnchant.RatingPerEnchant;
         foreach (var trait in (combatant[CombatantInfoFields.WeaponTraits]?.AsArray() ?? []).Concat(combatant[CombatantInfoFields.NeckTraits]?.AsArray() ?? []))
         {
             var id = (int)Num(trait?[FellowshipLogsFields.Id]);
@@ -96,7 +100,7 @@ public static class CharacterReader
             if (points <= 0) continue;
             if (id >= LogIds.AugmentationOffset && StatEnchant.Find(id - LogIds.AugmentationOffset) != null)
             {
-                AddRank(statEnchants, id - LogIds.AugmentationOffset, points * (int)StatEnchantSlotRating, null);
+                AddRank(statEnchants, id - LogIds.AugmentationOffset, points * weaponRating, null);
                 statEnchantCounts[id - LogIds.AugmentationOffset] = statEnchantCounts.GetValueOrDefault(id - LogIds.AugmentationOffset) + points;
             }
             else if (id >= LogIds.AugmentationOffset) AddRank(augmentations, id - LogIds.AugmentationOffset, points, null, cap: true);
@@ -116,7 +120,18 @@ public static class CharacterReader
         return build;
     }
 
-    private const double StatEnchantSlotRating = 6.0;
+    private static void AddPiece(CharacterBuild build, GearItem worn, GearSlot slot, JsonNode item, int itemLevel)
+    {
+        var tempers = (int)Num(item[CombatantInfoFields.Upgrades]);
+        var quality = item[CombatantInfoFields.Quality] is null ? null : (int?)Num(item[CombatantInfoFields.Quality]);
+        var rarity = quality is { } logged ? GearLevels.RarityOfQuality(logged) : worn.Rarity;
+        if (rarity is { } known && worn.Drops(itemLevel > 0 ? itemLevel : worn.ItemLevel, known))
+        {
+            build.Gear.Add(new GearPiece(slot, worn.Id, Math.Clamp(tempers, 0, GearLevels.HighestMaxTempers(known)), itemLevel, known));
+            return;
+        }
+        build.UnreadItems.Add(new UnreadItem(worn.Id, worn.Name, itemLevel, quality ?? 0, tempers));
+    }
 
     private static void AddRank(List<RankedEntry> list, int id, int rank, string? name, bool cap = false)
     {

@@ -6,14 +6,15 @@ public partial class DoubleStrike : GundeAbility
 
     public DoubleStrike(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageStrengthCoefficientPerHit;
-        RendShare = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        BaseCoefficient = tuned.DamageStrengthCoefficientPerHit;
+        RendShare = tuned.PerTargetAccumulatedBleedDamageToDotScaler;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var rend = BeginRend(ctx);
-        if (target is { IsSleeping: false }) RendingPulse(ctx, rend, Enumerable.Repeat(target, Hits).ToArray());
+        if (target is { IsSleeping: false }) RendingPulse(ctx, rend, Enumerable.Repeat(target, Tuned.Hits).ToArray());
     }
 }

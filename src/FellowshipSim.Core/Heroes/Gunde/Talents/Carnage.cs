@@ -11,9 +11,9 @@ public partial class Carnage : Talent
     {
         var grimCarve = hero.GetAbility<GrimCarve>();
         if (grimCarve == null) return;
-        grimCarve.AddDamageMultiplier(Constants.DamageCooldownReductionDamageMultiplier);
+        grimCarve.AddDamageMultiplier(Tuned.DamageCooldownReductionDamageMultiplier);
         Ability?[] reduced = [hero.GetAbility<ReaversEdge>(), hero.GetAbility<BloodArc>(), hero.GetAbility<HeartSplitter>(), hero.GetAbility<Rupture>()];
-        var amount = SimTime.FromSeconds(Constants.TargetedAoeProjectileTalentDamageCooldownReductionCooldownReductionInSecondsPerHit);
+        var amount = SimTime.FromSeconds(Tuned.TargetedAoeProjectileTalentDamageCooldownReductionCooldownReductionInSecondsPerHit);
         grimCarve.Pulsed += ctx =>
         {
             foreach (var ability in reduced)

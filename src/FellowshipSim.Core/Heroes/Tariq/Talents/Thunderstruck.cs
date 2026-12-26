@@ -11,6 +11,6 @@ public partial class Thunderstruck : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<ChainLightning>() is { } chainLightning) chainLightning.ExtraHits += ExtraBounces;
+        if (hero.GetAbility<ChainLightning>() is { } chainLightning) chainLightning.ExtraHits += Tuned.ExtraBounces;
     }
 }

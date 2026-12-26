@@ -12,8 +12,8 @@ public partial class AceOfSpades : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<ChainLightning>() is not { } chainLightning) return;
-        chainLightning.SetCharges(Constants.ChargedMaxCharges);
-        var ppm = new RealPpm(ProcKey, Constants.PPMChance);
+        chainLightning.SetCharges(Tuned.ChargedMaxCharges);
+        var ppm = new RealPpm(ProcKey, Tuned.PPMChance);
         Ability?[] spenders = [hero.GetAbility<SkullCrusher>(), hero.GetAbility<HammerStorm>()];
         foreach (var spender in spenders.OfType<Ability>())
         {

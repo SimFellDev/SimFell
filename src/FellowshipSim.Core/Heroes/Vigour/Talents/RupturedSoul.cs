@@ -23,9 +23,9 @@ public partial class RupturedSoul : Talent
         var explosion = new Explosion(vigour);
         vigour.Soulbrand.BrandedEnemyDied += (ctx, dying, ticksLeft, tickDamage) =>
         {
-            vigour.GainRunes(Constants.DamageToAoeResourceGainMultiplier * ticksLeft * Abilities.Soulbrand.Constants.ResourceFractionGainPerTick, ctx);
+            vigour.GainRunes(Tuned.DamageToAoeResourceGainMultiplier * ticksLeft * vigour.Soulbrand.Tuned.ResourceFractionGainPerTick, ctx);
             var remaining = ticksLeft * tickDamage;
-            if (remaining > 0) explosion.Deal(ctx, dying, remaining * Constants.DamageToAoeRemainingDamageMultiplier);
+            if (remaining > 0) explosion.Deal(ctx, dying, remaining * Tuned.DamageToAoeRemainingDamageMultiplier);
         };
     }
 }

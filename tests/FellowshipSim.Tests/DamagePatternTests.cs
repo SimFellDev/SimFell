@@ -381,15 +381,15 @@ public class DamagePatternTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Wipe_Pauses_The_Pattern_To_The_Partys_Revival()
+    public void Lethal_Hits_Leave_The_Pattern_Running()
     {
         var hits = Dungeon(Of(Kind("kill", IncomingHitTarget.All, amount: 1_000_000, interval: 1), Kind("small", IncomingHitTarget.All, amount: 1, interval: 0.25)),
             Vigour, TwoPulls with { Pulls = [TwoPulls.Pulls[0] with { DurationSeconds = 30 }] }, deaths: true);
         var kills = hits.Where(h => h.Name == "kill").Select(h => h.At).ToList();
         output.WriteLine(string.Join(", ", kills.Take(4)));
-        Assert.Equal(PartyRevival.Seconds, 8);
-        Assert.Equal([1.0, 10, 19, 28], kills.Take(4));
-        Assert.DoesNotContain(hits, h => h.At > 1 && h.At < 9);
+        Assert.Equal(Enumerable.Range(1, 29).Select(i => (double)i), kills);
+        Assert.Equal(119, hits.Count(h => h.Name == "small"));
+        Assert.All(hits, h => Assert.False(h.Dead));
     }
 
     [Fact]

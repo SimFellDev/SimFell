@@ -19,26 +19,26 @@ public partial class EntropicBurst : Talent
     {
         var aeona = (Aeona)hero;
         var claim = aeona.EntropysClaim;
-        var burst = Burst = new AeonaDot(aeona, EffectId, TalentName, Constants.DotAoeDotIntellectCoefficient, Constants.DotAoeDotTickInterval,
-            Constants.DotAoeDotDuration, MaxStacks)
+        var burst = Burst = new AeonaDot(aeona, EffectId, TalentName, Tuned.DotAoeDotIntellectCoefficient, Tuned.DotAoeDotTickInterval,
+            Tuned.DotAoeDotDuration, Tuned.MaxStacks)
         {
             RestartsPeriodOnApplication = ResetsPeriodOnApplication,
             SnapshotsSource = true,
         };
         burst.Dealt += (ctx, _, dealt, _) =>
         {
-            if (claim.MassRelayShare > 0) aeona.MassRelay(ctx, claim, dealt, claim.MassRelayShare);
+            if (claim.MassRelayShare is { } share) aeona.MassRelay(ctx, claim, dealt, share);
             else aeona.Relay(ctx, claim, dealt);
         };
         claim.Erosion.Removed += (ctx, target, leaving) => Erupt(ctx, burst, target, leaving);
     }
 
-    private static void Erupt(SimulationContext ctx, AeonaDot burst, EnemyTarget target, bool leaving)
+    private void Erupt(SimulationContext ctx, AeonaDot burst, EnemyTarget target, bool leaving)
     {
         var near = leaving ? ctx.ActiveEnemiesExcept(target)
             : ctx.ActiveEnemies.Count > 0 ? ctx.ActiveEnemies : [target];
         var struck = ctx.Outcomes.SelectApplicationTargets(burst.DamageLogId, near, ctx);
-        double threshold = Constants.DotAoeAoeTargetCountDamageThreshold;
+        double threshold = Tuned.DotAoeAoeTargetCountDamageThreshold;
         var falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++)
         {

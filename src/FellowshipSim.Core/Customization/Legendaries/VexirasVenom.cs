@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Mara.Abilities;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
@@ -8,12 +9,11 @@ public partial class VexirasVenom : Legendary
     public const int EffectId = 2364;
     public const string EffectName = "Vexira's Venom";
     private static readonly TallyName EffectTallyName = TallyName.Of(EffectName);
-    public const double TicksPerVenom = (double)Constants.Duration / Constants.TickInterval;
 
     public override void Bind(Hero hero)
     {
         if (hero is not Mara mara) return;
-        var venom = new Venom(mara);
+        var venom = new Venom(mara, Tuned);
         mara.PoisonDamageIds.Add(venom.DamageLogId);
         mara.Register(venom.Debuff);
         foreach (var finisher in new Ability?[] { mara.GetAbility<QueensFang>(), mara.GetAbility<ArachnidAssault>() })
@@ -24,14 +24,16 @@ public partial class VexirasVenom : Legendary
             {
                 if (hit.IsCrit && hit.Amount > 0 && hit.AbilityTallyName == own && hit.AbilityGroup != null && hit.Target is { } target && hit.SimContext is { } ctx)
                 {
-                    venom.Add(ctx, target, Constants.DamageToDotDamageMultiplier * hit.Amount);
+                    venom.Add(ctx, target, Tuned.DamageToDotDamageMultiplier * hit.Amount);
                 }
             };
         }
     }
 
-    private sealed class Venom(Mara owner)
+    private sealed class Venom(Mara owner, Tuning tuned)
     {
+        private readonly double _ticksPerVenom = tuned.Duration / tuned.TickInterval;
+
         private sealed class Instance
         {
             public double TickValue;
@@ -48,6 +50,7 @@ public partial class VexirasVenom : Legendary
 
         public void Add(SimulationContext ctx, EnemyTarget target, double damage)
         {
+            if (_ticksPerVenom <= 0) return;
             if (_fight != ctx)
             {
                 _fight = ctx;
@@ -60,16 +63,17 @@ public partial class VexirasVenom : Legendary
             var now = ctx.CurrentTime;
             if (_active.TryGetValue(target, out var dot) && dot.EndsAt > now && dot.Effect is { IsActive: true, PeriodTimer: { IsActive: true } timer } running)
             {
-                dot.TickValue = RefreshedTick(dot.TickValue, damage, (dot.EndsAt - now).TotalSeconds, (timer.DueTime - now).TotalSeconds, (now - running.LastTickTime).TotalSeconds);
-                dot.EndsAt = now + SimTime.FromSeconds(Constants.Duration);
-                running.Refresh(ctx, Constants.Duration);
+                dot.TickValue = RefreshedTick(dot.TickValue, damage, (dot.EndsAt - now).TotalSeconds, (timer.DueTime - now).TotalSeconds, (now - running.LastTickTime).TotalSeconds,
+                    tuned);
+                dot.EndsAt = now + SimTime.FromSeconds(tuned.Duration);
+                running.Refresh(ctx, tuned.Duration);
                 target.Auras.Apply(Debuff, now);
                 return;
             }
-            var applied = new Instance { TickValue = damage / TicksPerVenom, EndsAt = now + SimTime.FromSeconds(Constants.Duration) };
+            var applied = new Instance { TickValue = damage / _ticksPerVenom, EndsAt = now + SimTime.FromSeconds(tuned.Duration) };
             _active[target] = applied;
             target.Auras.Apply(Debuff, now);
-            applied.Effect = PeriodicEffect.BeginHasted(ctx, owner, EffectName, Constants.Duration, Constants.TickInterval, tickOnStart: false, partialFinalTick: true,
+            applied.Effect = PeriodicEffect.BeginHasted(ctx, owner, EffectName, tuned.Duration, tuned.TickInterval, tickOnStart: false, partialFinalTick: true,
                 (c, fraction) =>
                 {
                     if (target.IsSleeping)
@@ -90,9 +94,12 @@ public partial class VexirasVenom : Legendary
         }
     }
 
-    public static double RefreshedTick(double tick, double damage, double left, double nextTick, double sinceTick) =>
-        (tick * TicksIn(left, nextTick, sinceTick) + damage) / TicksIn(Constants.Duration, nextTick, sinceTick);
+    public static double RefreshedTick(double tick, double damage, double left, double nextTick, double sinceTick, Tuning? tuned = null)
+    {
+        var values = tuned ?? Tunings.Default.Of<Tuning>();
+        return (tick * TicksIn(left, nextTick, sinceTick, values) + damage) / TicksIn(values.Duration, nextTick, sinceTick, values);
+    }
 
-    private static double TicksIn(double seconds, double nextTick, double sinceTick) =>
-        seconds >= nextTick ? 1.0 + (seconds - nextTick) / Constants.TickInterval : (seconds + sinceTick) / Constants.TickInterval;
+    private static double TicksIn(double seconds, double nextTick, double sinceTick, Tuning tuned) =>
+        seconds >= nextTick ? 1.0 + (seconds - nextTick) / tuned.TickInterval : (seconds + sinceTick) / tuned.TickInterval;
 }

@@ -1,5 +1,6 @@
 using System.Text;
 using Fellowship.SDK.Models;
+using FellowshipSim.Core.Overrides;
 using Microsoft.CodeAnalysis;
 
 namespace FellowshipSim.Codex.Generators;
@@ -7,6 +8,20 @@ namespace FellowshipSim.Codex.Generators;
 internal static class TuningNames
 {
     public const string ConstantsName = "Constants";
+
+    public const string TuningName = "Tuning";
+
+    public const string TunedName = "Tuned";
+
+    public static readonly string[] TunedNames = [TuningName, TunedName];
+
+    public static readonly string[] OverrideFieldNames = ["AbilityCooldown", "AbilityCharges", "AbilityCastTime"];
+
+    private const string RecordTuningType = "global::FellowshipSim.Core.Overrides.RecordTuning";
+
+    private const string ValuesByRankType = "global::System.Collections.Generic.IReadOnlyList<double>";
+
+    private const string IdSuffix = "Id";
 
     public static readonly DiagnosticDescriptor SharedName = new(
         "CODEX038", "Two tuning keys of a record have one constant name",
@@ -140,6 +155,35 @@ internal static class TuningNames
         }
         source.Append("    }\n");
     }
+
+    public static void WriteTuned(SourceProductionContext context, StringBuilder source, DiagnosticDescriptor declaredName, Location? location,
+        string className, object owner, DeclaredTuning tuning, bool hides, IEnumerable<TuningField> fields, IEnumerable<TuningConstant> constants)
+    {
+        if (tuning.Conflict is { } conflict)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(declaredName, location, className, conflict, owner));
+            return;
+        }
+        var hiding = hides ? "new " : "";
+        source.Append("\n    public ").Append(hiding).Append("sealed partial class Tuning : ").Append(RecordTuningType).Append("\n    {\n");
+        foreach (var field in fields.Where(field => IsNumber(field.Type) && !field.Name.EndsWith(IdSuffix, StringComparison.Ordinal)))
+        {
+            WriteValue(source, TypeOf(field.Type, className, field.Name), field.Name, className);
+        }
+        foreach (var constant in constants)
+        {
+            if (constant.ByRank) WriteValue(source, ValuesByRankType, constant.Name, ConstantsName);
+            else if (IsNumber(constant.Type)) WriteValue(source, TypeOf(constant.Type, className, constant.Name), constant.Name, ConstantsName);
+        }
+        source.Append("    }\n\n    public ").Append(hiding).Append("Tuning Tuned => field ??= Tunings.Of<Tuning>();\n");
+    }
+
+    private static bool IsNumber(string type) => type is CSharpTypes.Int or CSharpTypes.Double;
+
+    private static string TypeOf(string constantType, string className, string name) => CountNames.IsCount(className, name) ? constantType : CSharpTypes.Double;
+
+    private static void WriteValue(StringBuilder source, string type, string name, string owner) =>
+        source.Append("        public ").Append(type).Append(' ').Append(name).Append(" { get; internal set; } = ").Append(owner).Append('.').Append(name).Append(";\n");
 
     public static IEnumerable<string> FieldsOf(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IFieldSymbol>().Where(f => !f.IsImplicitlyDeclared && (f.IsConst || (f.IsStatic && f.IsReadOnly)))

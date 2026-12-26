@@ -15,7 +15,7 @@ const report = () => document.getElementById('report')!
 const buttonNamed = (text: string) => [...report().querySelectorAll('button')].find((b) => b.textContent!.includes(text))!
 
 beforeEach(() => {
-  document.body.innerHTML = '<div id="overview"></div><div id="report" hidden></div>'
+  document.body.innerHTML = '<div id="overview" data-back="Back to all profiles"></div><div id="report" hidden></div>'
   for (const key of ['hr_rime', 'a <b>']) {
     const script = document.createElement('script')
     script.type = 'application/json'
@@ -36,6 +36,7 @@ test('the address of a profile has its sim report, and the address without one h
   expect(document.getElementById('overview')!.hidden).toBe(true)
   expect(report().querySelector('h1')!.textContent).toBe('hr_rime')
   expect(document.title).toContain('hr_rime')
+  expect(report().querySelector('.back')!.textContent).toContain('Back to all profiles')
   await go('#a%20%3Cb%3E')
   expect(report().querySelector('h1')!.textContent).toBe('a <b>')
   await go('')
@@ -55,6 +56,26 @@ test('the outline has each section of the report', async () => {
     'Advanced',
   ])
   expect([...report().querySelectorAll('.outline a')].every((a) => document.getElementById(a.getAttribute('href')!.slice(1)))).toBe(true)
+})
+
+test('a report with overrides has their notice first, and one without them has none', async () => {
+  await go('#hr_rime')
+  expect(report().querySelector('.override-notice')).toBeNull()
+  await go('')
+  const data = dataOf('hr_rime')
+  data.result.overrides = [
+    { line: 'override.ability.frost_bolt.coefficient', record: 'Frost Bolt', value: 'coefficient', default: 2.017, amount: 2.2 },
+    { line: 'override.ability.frost_bolt.cast_time', record: 'Frost Bolt', value: 'cast_time', default: 1.5, amount: 0.0125 },
+  ]
+  document.querySelector<HTMLScriptElement>('script[data-report="hr_rime"]')!.textContent = JSON.stringify(data)
+  await go('#hr_rime')
+  const notice = report().querySelector('.report-body')!.firstElementChild!
+  expect(notice.querySelector('h3')!.textContent).toBe('Overridden game values')
+  expect([...notice.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent))).toEqual([
+    ['Value', 'Game', 'Sim'],
+    ['Frost Bolt coefficient', '2.017', '2.2'],
+    ['Frost Bolt cast time', '1.5', '0.0125'],
+  ])
 })
 
 test('a group of abilities opens and closes', async () => {

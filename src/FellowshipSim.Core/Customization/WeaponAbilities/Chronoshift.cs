@@ -4,20 +4,25 @@ public partial class Chronoshift : Ability
 {
     public const int BarrierEffectId = 2279;
 
-    public static readonly AuraDef Barrier = AuraDef.Effect("Asha's Arcane Embrace", BarrierEffectId,
-        modifiers: [StatModifier.More(StatType.IncomingDamageMultiplier, Constants.BuffIncomingDamageMultiplier), StatModifier.Increased(StatType.CooldownRecovery, Constants.ChannelWhileActiveAddedCooldownRecovery)]);
+    public static readonly AuraDef Barrier = AuraDef.Tuned(t => AuraDef.Effect("Asha's Arcane Embrace", BarrierEffectId,
+        modifiers:
+        [
+            StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().BuffIncomingDamageMultiplier),
+            StatModifier.Increased(StatType.CooldownRecovery, t.Of<Tuning>().ChannelWhileActiveAddedCooldownRecovery),
+        ]));
 
     private readonly AuraDef _barrier = Barrier;
 
     public Chronoshift(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamagePrimaryAttributeCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamagePrimaryAttributeCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelTicksOnStart = true;
         ChannelPartialFinalTick = true;
-        AoeTargetThreshold = Constants.DamageTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageTargetCountThreshold;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

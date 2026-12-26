@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 
 namespace FellowshipSim.Cli;
@@ -31,6 +32,8 @@ public static class TextSummary
             new("Iterations", result.Iterations.ToString("N0", culture)),
             new("Duration", result.DurationSeconds.ToString("0.###", culture) + " s"),
         };
+        foreach (var overridden in result.Overrides ?? [])
+            rows.Add(new SummaryRow("Override", overridden.GameText()));
         if (result.Dtps is { } dtps)
         {
             rows.Add(new SummaryRow("DTPS", dtps.Dtps.ToString("N1", culture)));
@@ -60,6 +63,11 @@ public static class TextSummary
             rows.Add(new SummaryRow("Deaths a fight", deaths.Deaths.ToString("N2", culture)));
             rows.Add(new SummaryRow("Fights with a death", (deaths.FightsWithDeath * Percentage.PerFraction).ToString("N1", culture) + "%"));
             if (deaths.FirstDeathTime is { } first) rows.Add(new SummaryRow("First death", first.ToString("N1", culture) + " s"));
+            if (result.HealingDeficit != null)
+            {
+                foreach (var death in deaths.ByAbility)
+                    rows.Add(new SummaryRow($"  by {death.Name}", death.Deaths.ToString("N2", culture)));
+            }
         }
         if (result.MeanPartyDtps is { } partyDtps) rows.Add(new SummaryRow("Party DTPS", partyDtps.ToString("N1", culture)));
         if (result.MeanExternalHealingRequired is { } external)
@@ -70,6 +78,19 @@ public static class TextSummary
                 rows.Add(new SummaryRow("EHRPS mitigated", required.EhrpsMitigatedShare is { } share ? Percent(share, culture) : Empty));
             }
             rows.Add(new SummaryRow("Death-prevention healing", external.ToString("N1", culture)));
+        }
+        if (result.HealingDeficit is { } deficit)
+        {
+            foreach (var member in result.PartyDeaths?.Members ?? [])
+            {
+                rows.Add(new SummaryRow($"Deaths of {member.Name} a fight", member.Deaths.ToString("N2", culture)));
+                foreach (var death in member.ByAbility ?? [])
+                    rows.Add(new SummaryRow($"  by {death.Name}", death.Deaths.ToString("N2", culture)));
+            }
+            rows.Add(new SummaryRow("Healing deficit", deficit.PerSecond.ToString("N1", culture)));
+            rows.Add(new SummaryRow("  hero", deficit.HeroPerSecond.ToString("N1", culture)));
+            foreach (var member in deficit.Members)
+                rows.Add(new SummaryRow($"  {member.Name}", member.PerSecond.ToString("N1", culture)));
         }
         if (result.Tank is { } tank)
         {

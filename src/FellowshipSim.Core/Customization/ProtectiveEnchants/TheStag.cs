@@ -12,11 +12,12 @@ public partial class TheStag : ProtectiveEnchant
 
     public const double IncomingDamageMultiplier = 0.8;
 
-    public static readonly AuraDef TankBuff = AuraDef.Effect("The Stag's Instinct", TankBuffEffectId, TankBuffDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, TankIncomingDamageMultiplier));
+    public static readonly AuraDef TankBuff = AuraDef.Tuned(t => AuraDef.Effect("The Stag's Instinct", TankBuffEffectId,
+        t.Of<Tuning>().TankBuffDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().TankIncomingDamageMultiplier)));
 
-    public static readonly AuraDef Buff = AuraDef.Effect("The Stag's Instinct", BuffEffectId,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, IncomingDamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("The Stag's Instinct", BuffEffectId,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomingDamageMultiplier)));
 
     public override int Id => ProtectiveEnchantId;
     public override string Name => ProtectiveEnchantName;

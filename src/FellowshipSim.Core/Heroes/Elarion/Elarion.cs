@@ -37,12 +37,12 @@ public sealed partial class Elarion : Hero
 
     public override void Initialize()
     {
-        AddResource(Focus);
+        AddResource(Focus, Tuned.HeroMaxResources, Tuned.HeroResources);
         SpiritRefundResource = Focus;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        SpiritPointsPerSpiritRefund = SpiritPointsPerRefund;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        SpiritPointsPerSpiritRefund = Tuned.SpiritPointsPerRefund;
 
         Salvo = new LunarlightSalvo(this);
         Register(LunarlightMark.Debuff);
@@ -68,13 +68,13 @@ public sealed partial class Elarion : Hero
     {
         var target = CurrentTarget is { IsSleeping: false } current ? current : ctx.ActiveEnemies.FirstOrDefault();
         if (target == null) return;
-        LunarlightMark.Mark(ctx, target, RefundMarkStacks);
+        LunarlightMark.Mark(ctx, target, Tuned.RefundMarkStacks);
         var chosen = 0;
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
-            if (chosen == RefundNearbyEnemies) break;
+            if (chosen == Tuned.RefundNearbyEnemies) break;
             if (!ctx.Outcomes.RollProc(RefundMarkTargetProcKey, 1.0, ctx, enemy)) continue;
-            LunarlightMark.Mark(ctx, enemy, RefundNearbyMarkStacks);
+            LunarlightMark.Mark(ctx, enemy, Tuned.RefundNearbyMarkStacks);
             chosen++;
         }
     }
@@ -82,7 +82,7 @@ public sealed partial class Elarion : Hero
     private SimTime _focusRegeneratedAt;
     private double _focusRate;
 
-    public double FocusRate(SimTime now) => FocusPerSecond * (1.0 + GetHaste(now));
+    public double FocusRate(SimTime now) => Tuned.FocusPerSecond * (1.0 + GetHaste(now));
 
     public void RegenerateFocus(SimTime now)
     {
@@ -130,9 +130,9 @@ public sealed partial class Elarion : Hero
         void Tick(SimulationContext tickContext)
         {
             RegenerateFocus(tickContext.CurrentTime);
-            tickContext.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
+            tickContext.Schedule(SimTime.FromSeconds(Tuned.FocusTickSeconds), Tick, "Focus regeneration");
         }
-        ctx.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FocusTickSeconds), Tick, "Focus regeneration");
     }
 
     public override void ResetForIteration()

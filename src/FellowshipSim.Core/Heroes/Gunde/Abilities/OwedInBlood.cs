@@ -5,15 +5,14 @@ public partial class OwedInBlood : GundeAbility
     public const int BuffEffectId = 3245;
     public const double BuffSeconds = 90.0;
 
-    private const double RoundToNearestOffset = 0.5;
-
     private readonly record struct RemovedStacks(int Stacks, double Saved, SimTime At);
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds, Constants.MaxStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId,
+        t.Of<Tuning>().BuffSeconds, t.Of<Tuning>().MaxStacks));
 
-    public AuraDef Held { get; private set; } = Buff;
+    public AuraDef Held { get; private set; }
 
-    public double StackShareLostOnDeath { get; set; } = Constants.PercentageOfStacksToRemoveOnDeath;
+    public double StackShareLostOnDeath { get; set; }
 
     public event Action<SimulationContext, EnemyTarget, int>? Spent;
 
@@ -23,6 +22,8 @@ public partial class OwedInBlood : GundeAbility
 
     public OwedInBlood(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        Held = Tunings.Aura(Buff);
+        StackShareLostOnDeath = Tunings.Of<Tuning>().PercentageOfStacksToRemoveOnDeath;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
         owner.Auras.OnGained += (aura, before, now) =>
@@ -45,13 +46,13 @@ public partial class OwedInBlood : GundeAbility
     public void RaiseMaxStacks(int maxStacks)
     {
         Gunde.SituationalAuras.Remove(Held);
-        Held = Buff.WithMaxStacks(maxStacks);
+        Held = Tunings.Aura(Buff).WithMaxStacks(maxStacks);
         Gunde.SituationalAuras.Add(Held);
     }
 
     internal void LoseStacksOnDeath(SimTime now)
     {
-        var lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + RoundToNearestOffset);
+        var lost = (int)Math.Round(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath, MidpointRounding.AwayFromZero);
         if (lost > 0) Gunde.Auras.ConsumeStack(Buff, now, lost);
     }
 

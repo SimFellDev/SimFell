@@ -22,8 +22,8 @@ public partial class FinalStratagem : MaraAbility
     {
         var hero = Mara;
         TriggerCooldown(ctx);
-        hero.GainEnergy(Mara.HeroMaxResources, ctx);
-        hero.GainComboPoints(Mara.HeroMaxResourcesSecond, ctx);
+        hero.GainEnergy(hero.Tuned.HeroMaxResources, ctx);
+        hero.GainComboPoints(hero.Tuned.HeroMaxResourcesSecond, ctx);
         foreach (var ability in hero.Abilities)
         {
             if (ability == this || ability.Category is AbilityCategory.Spirit or AbilityCategory.Weapon || ability is Attack) continue;

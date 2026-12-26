@@ -47,9 +47,13 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             hero.Gems.Add(gem);
             gem.Bind(hero);
         }
-        var scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
-        gem.ChangePower(gem.BasePower + Constants.AnomalousResidueAdditionalGemPowerPerStack * stacks * scale, now);
+        gem.ChangePower(gem.BasePower + ResiduePower(hero, stacks), now);
     }
+
+    internal static double MostResiduePower(Hero hero) => ResiduePower(hero, Constants.AnomalousResidueMaxStacks);
+
+    private static double ResiduePower(Hero hero, int stacks) =>
+        Constants.AnomalousResidueAdditionalGemPowerPerStack * stacks * hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
 
     internal override void Begin(AffixRun run)
     {

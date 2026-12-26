@@ -10,16 +10,20 @@ public partial class Nettlebolt : SylvieAbility
 
     public event Action<SimulationContext, bool>? Damaged;
 
+    private readonly Talents.SproutingNettles.Tuning _sproutingNettles;
+
     public Nettlebolt(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
+        _sproutingNettles = Tunings.Of<Talents.SproutingNettles.Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectCoefficient;
+        BaseCoefficient = tuned.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
+        ManaCost = tuned.AbilityCost;
         Hit += (in DamageContext hit) =>
         {
             if (hit.SimContext is not { } ctx) return;
-            Owner.ReduceCooldown(Sylvie.LifePetal, SimTime.FromSeconds(hit.IsCrit ? PetalGerminationCritSeconds : PetalGerminationSeconds), ctx.CurrentTime);
+            Owner.ReduceCooldown(Sylvie.LifePetal, SimTime.FromSeconds(hit.IsCrit ? Tuned.PetalGerminationCritSeconds : Tuned.PetalGerminationSeconds), ctx.CurrentTime);
             Damaged?.Invoke(ctx, hit.IsCrit);
         };
     }
@@ -31,7 +35,7 @@ public partial class Nettlebolt : SylvieAbility
         DealDamage(ctx, target);
         for (var i = 1; i < bolts; i++)
         {
-            ctx.Schedule(SimTime.FromSeconds(i * Talents.SproutingNettles.Constants.DelayBetweenProjectiles), c =>
+            ctx.Schedule(SimTime.FromSeconds(i * _sproutingNettles.DelayBetweenProjectiles), c =>
             {
                 if (!target.IsSleeping && c.ActiveEnemies.Contains(target)) DealDamage(c, target);
             }, AbilityName);

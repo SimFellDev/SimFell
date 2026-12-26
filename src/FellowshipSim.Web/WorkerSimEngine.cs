@@ -4,6 +4,7 @@ using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 
 namespace FellowshipSim.Web;
@@ -49,7 +50,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default)
     {
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         var chunks = new SimChunkProgress(settings);
         var json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json), chunks.ResultChunks, settings.DegreeOfParallelism,
@@ -65,10 +66,41 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         return result;
     }
 
+    public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
+    {
+        var run = new RankRun(request);
+        SimChunks.CheckDungeon(request.Settings);
+        SimChunks.NewSimulator(request.Base, request.Settings.WithOverridesOf(request.Base.Build));
+        await using (var ranking = await workers.StartRankingAsync(JsonSerializer.Serialize(request.Base, SimChunks.Json),
+            JsonSerializer.Serialize(request.Settings, SimChunks.Json), JsonSerializer.Serialize(request.Options, SimChunks.Json),
+            request.Settings.DegreeOfParallelism))
+        {
+            await run.RunStagesAsync(ranking.Workers, async (worker, batch, _) =>
+            {
+                var json = await ranking.RunAsync(worker, JsonSerializer.Serialize(batch, SimChunks.Json));
+                var reply = JsonSerializer.Deserialize<RankBatchReply>(json, SimChunks.Json)!;
+                return reply.Results ?? throw new SimEngineException(reply.Error ?? "The worker gave no fights.");
+            }, progress, ct);
+        }
+        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings.WithOverridesOf(profile.Build), fights, ct), progress);
+    }
+
+    public Task<BagEnumeration> EnumerateBagAsync(BagRequest bag, CancellationToken ct = default) =>
+        BagAsync<BagRequest, BagEnumeration>(BagCall.EnumerateBag, bag, ct);
+
+    public Task<IReadOnlyList<BagCandidate>> SampleBagAsync(SampleRequest request, CancellationToken ct = default) =>
+        BagAsync<SampleRequest, IReadOnlyList<BagCandidate>>(BagCall.SampleBag, request, ct);
+
+    public Task<ScreenPicks> PickBagAsync(PickRequest request, CancellationToken ct = default) =>
+        BagAsync<PickRequest, ScreenPicks>(BagCall.PickBag, request, ct);
+
+    private async Task<TReply> BagAsync<TRequest, TReply>(BagCall call, TRequest request, CancellationToken ct) =>
+        JsonSerializer.Deserialize<TReply>(await workers.BagAsync(call, JsonSerializer.Serialize(request, SimChunks.Json), ct), SimChunks.Json)!;
+
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)
     {
         SimChunks.CheckDungeon(settings);
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         var json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json));
         var reply = JsonSerializer.Deserialize<TraceReply>(json, SimChunks.Json)!;

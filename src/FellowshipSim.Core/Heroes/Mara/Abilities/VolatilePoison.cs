@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-public class VolatilePoison : MaraAbility
+public partial class VolatilePoison : MaraAbility
 {
     public const int EffectId = 1731;
     public const int EruptionEffectId = 1730;
@@ -14,19 +16,24 @@ public class VolatilePoison : MaraAbility
 
     public static readonly AuraDef Debuff = AuraDef.Effect(EffectName, EffectId);
 
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     private readonly Eruption _eruption;
     private readonly Dictionary<EnemyTarget, PeriodicEffect> _active = new();
     private SimulationContext? _fight;
 
     public VolatilePoison(Mara owner) : base(owner, LogIds.Effect(EffectId), EffectName)
     {
-        BaseCoefficient = TickCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().TickCoefficient;
         HasCreepingDeath = true;
         _eruption = new Eruption(owner);
     }
 
     public void ApplyTo(SimulationContext ctx, EnemyTarget target)
     {
+        if (Tuned.BaseTicks == 0) return;
         if (_fight != ctx)
         {
             _active.Clear();
@@ -36,8 +43,8 @@ public class VolatilePoison : MaraAbility
                 if (_active.GetValueOrDefault(enemy) is { } dying) dying.Stop(c);
             };
         }
-        var duration = ctx.Outcomes.RollDuration(new EffectDurationRequest(Owner, target, DamageLogId, MinDurationSeconds, MaxDurationSeconds), ctx);
-        var period = duration / BaseTicks;
+        var duration = ctx.Outcomes.RollDuration(new EffectDurationRequest(Owner, target, DamageLogId, Tuned.MinDurationSeconds, Tuned.MaxDurationSeconds), ctx);
+        var period = duration / Tuned.BaseTicks;
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         if (_active.GetValueOrDefault(target) is { IsActive: true } running && running.Refresh(ctx, duration))
         {
@@ -68,7 +75,7 @@ public class VolatilePoison : MaraAbility
                     target.Auras.Remove(Debuff, c.CurrentTime);
                 }
                 if (stopped) return;
-                c.Schedule(SimTime.FromSeconds(c.Outcomes.RollDelay(EruptionMaxDelaySeconds, c)), cc =>
+                c.Schedule(SimTime.FromSeconds(c.Outcomes.RollDelay(Tuned.EruptionMaxDelaySeconds, c)), cc =>
                 {
                     if (!target.IsSleeping) _eruption.DealDamage(cc, target);
                 }, "Volatile Poison erupts");
@@ -83,7 +90,7 @@ public class VolatilePoison : MaraAbility
     {
         public Eruption(Mara owner) : base(owner, LogIds.Effect(EruptionEffectId), EffectName)
         {
-            BaseCoefficient = EruptionCoefficient;
+            BaseCoefficient = Tunings.Of<Tuning>().EruptionCoefficient;
             HasCreepingDeath = true;
         }
 

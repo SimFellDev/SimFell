@@ -4,8 +4,8 @@ public partial class FleetingHour : AeonaAbility
 {
     public const int BuffEffectId = 2744;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.Increased(StatType.CooldownRecovery, Constants.AdditionalCooldownRecovery));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.Increased(StatType.CooldownRecovery, t.Of<Tuning>().AdditionalCooldownRecovery)));
 
     public event Action<SimulationContext>? Cast;
 
@@ -14,7 +14,7 @@ public partial class FleetingHour : AeonaAbility
     public FleetingHour(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         IgnoresGcd = true;
     }
 
@@ -35,7 +35,8 @@ public partial class FleetingHour : AeonaAbility
         PayCosts(ctx);
         var applied = Owner.Auras.Apply(Buff, ctx.CurrentTime);
         var cast = ++_cast;
-        WatchEnd(ctx, cast, applied.ExpiresAt);
+        if (applied.ExpiresAt > ctx.CurrentTime) WatchEnd(ctx, cast, applied.ExpiresAt);
+        else TriggerCooldown(ctx);
         Cast?.Invoke(ctx);
     }
 

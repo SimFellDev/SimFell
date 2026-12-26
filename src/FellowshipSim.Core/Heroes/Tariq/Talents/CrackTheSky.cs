@@ -7,6 +7,6 @@ public partial class CrackTheSky : Talent
 
     public override void Bind(Hero hero)
     {
-        if (hero is Tariq tariq) tariq.LightningCritChance += Constants.TalentPassiveLightningCritChanceIncrease;
+        if (hero is Tariq tariq) tariq.LightningCritChance += Tuned.TalentPassiveLightningCritChanceIncrease;
     }
 }

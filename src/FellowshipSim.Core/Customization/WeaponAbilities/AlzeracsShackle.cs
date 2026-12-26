@@ -17,9 +17,9 @@ public partial class AlzeracsShackle : Ability
     public const double SlowSeconds = 15.0;
     public const double SlowTickSeconds = 2.0;
 
-    public static readonly AuraDef Freeze = AuraDef.Effect(FreezeName, FreezeEffectId, Constants.StunDuration);
+    public static readonly AuraDef Freeze = AuraDef.Tuned(t => AuraDef.Effect(FreezeName, FreezeEffectId, t.Of<Tuning>().StunDuration));
 
-    public static readonly AuraDef Slow = AuraDef.Effect(SlowName, SlowEffectId, SlowSeconds);
+    public static readonly AuraDef Slow = AuraDef.Tuned(t => AuraDef.Effect(SlowName, SlowEffectId, t.Of<Tuning>().SlowSeconds));
 
     private readonly Tick _freezeTick;
     private readonly Tick _slowTick;
@@ -30,13 +30,14 @@ public partial class AlzeracsShackle : Ability
 
     public AlzeracsShackle(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
         BaseCoefficient = Coefficient;
-        AoeTargetThreshold = TargetThreshold;
+        AoeTargetThreshold = tuned.TargetThreshold;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
-        _freezeTick = new Tick(owner, FreezeEffectId, FreezeName, FreezeCoefficient);
-        _slowTick = new Tick(owner, SlowEffectId, SlowName, SlowCoefficient);
+        _freezeTick = new Tick(owner, FreezeEffectId, FreezeName, tuned.FreezeCoefficient);
+        _slowTick = new Tick(owner, SlowEffectId, SlowName, tuned.SlowCoefficient);
         owner.DotDamageIds.Add(_freezeTick.DamageLogId);
         owner.DotDamageIds.Add(_slowTick.DamageLogId);
     }
@@ -50,7 +51,7 @@ public partial class AlzeracsShackle : Ability
             _freezes.Clear();
             _slows.Clear();
         }
-        ctx.Schedule(SimTime.FromSeconds(FreezeLandSeconds), c => { if (!target.IsSleeping) Frost(c, target); }, FreezeName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FreezeLandSeconds), c => { if (!target.IsSleeping) Frost(c, target); }, FreezeName);
     }
 
     private void Frost(SimulationContext ctx, EnemyTarget target)
@@ -59,7 +60,7 @@ public partial class AlzeracsShackle : Ability
         target.Auras.Apply(Freeze, ctx.CurrentTime);
         var numbers = _freezeTick.Take(ctx, CritChanceBonus);
         PeriodicEffect? freeze = null;
-        freeze = PeriodicEffect.BeginHasted(ctx, Owner, FreezeName, Constants.StunDuration, FreezeTickSeconds, tickOnStart: false, partialFinalTick: true,
+        freeze = PeriodicEffect.BeginHasted(ctx, Owner, FreezeName, Tuned.StunDuration, Tuned.FreezeTickSeconds, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) => _freezeTick.Deal(c, target, numbers, fraction),
             onEnd: (c, clipped) =>
             {
@@ -76,7 +77,7 @@ public partial class AlzeracsShackle : Ability
     {
         var enemies = ctx.ActiveEnemies.Count == 0 && !target.IsSleeping ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        var falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > Tuned.TargetThreshold ? Math.Sqrt(Tuned.TargetThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
             DealDamage(ctx, enemy, damageMultiplier: falloff);
@@ -90,7 +91,7 @@ public partial class AlzeracsShackle : Ability
         enemy.Auras.Apply(Slow, ctx.CurrentTime);
         var numbers = _slowTick.Take(ctx, CritChanceBonus);
         PeriodicEffect? slow = null;
-        slow = PeriodicEffect.BeginHasted(ctx, Owner, SlowName, SlowSeconds, SlowTickSeconds, tickOnStart: false, partialFinalTick: true,
+        slow = PeriodicEffect.BeginHasted(ctx, Owner, SlowName, Tuned.SlowSeconds, Tuned.SlowTickSeconds, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) => _slowTick.Deal(c, enemy, numbers, fraction),
             onEnd: (c, clipped) =>
             {

@@ -6,14 +6,15 @@ public partial class Incinerate : ArdeosAbility
 
     public Incinerate(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.IntellectCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        GlobalCooldownSeconds = AbilityGlobalCooldown;
+        GlobalCooldownSeconds = tuned.AbilityGlobalCooldown;
         UsableDuringGcd = true;
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelTicksOnStart = true;
         ChannelPartialFinalTick = true;
-        AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
+        AoeTargetThreshold = tuned.TargetCountDamageScalingThreshold;
         Dot = new IncinerateDot(owner);
         Hit += (in DamageContext hit) =>
         {
@@ -21,7 +22,7 @@ public partial class Incinerate : ArdeosAbility
             var dots = owner.Dots;
             foreach (var dot in dots.On(hit.Target).Where(d => d.Effect != Dot).ToList())
             {
-                dots.Extend(ctx, dot, Constants.DotDurationIncrease, maxRemainingSeconds: dot.FullDurationSeconds);
+                dots.Extend(ctx, dot, Tuned.DotDurationIncrease, maxRemainingSeconds: dot.FullDurationSeconds);
             }
             dots.Apply(ctx, Dot, hit.Target);
         };

@@ -22,6 +22,7 @@ public sealed record SimReportIcons(IReadOnlyDictionary<string, string> Ids, IRe
             .. (result.Heals ?? []).Select(h => new IconUse(h.Id, h.Name)),
             .. (result.PartyDamageTaken?.ByAbility ?? []).Select(t => new IconUse(t.Id, t.Name)),
             .. (result.Deaths?.ByAbility ?? []).Select(d => new IconUse(d.Id, d.Name)),
+            .. (result.PartyDeaths?.Members ?? []).SelectMany(m => m.ByAbility ?? []).Select(d => new IconUse(d.Id, d.Name)),
             .. (result.DeathEvents ?? []).Select(d => new IconUse(d.Id, d.Name)),
         ];
         var ids = new SortedDictionary<string, string>(StringComparer.Ordinal);

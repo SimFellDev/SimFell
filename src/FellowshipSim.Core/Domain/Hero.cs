@@ -4,6 +4,7 @@ using FellowshipSim.Core.Customization.Glyphs;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Weapons;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Domain;
 
@@ -69,6 +70,31 @@ public abstract class Hero : Actor
     public abstract GameHeroRecord Record { get; }
 
     public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
+
+    public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
+
+    internal FightGuard? FightGuard { get; set; }
+
+    public Tunings Tunings
+    {
+        get => field ??= Tunings.Default;
+        internal set
+        {
+            field = Tunings.SetOnce(field, value, this);
+            Auras.Tunings = ReferenceEquals(value, Tunings.Default) ? null : value;
+        }
+    }
+
+    private readonly List<AbilityOverride> _abilityOverrides = new();
+
+    public IReadOnlyList<AbilityOverride> AbilityOverrides => _abilityOverrides;
+
+    internal AbilityOverride? OverrideOf(Ability ability)
+    {
+        var found = Overrides.ForAbility(ability);
+        if (found != null) _abilityOverrides.Add(found);
+        return found;
+    }
 
     public SimulationContext? SimContext { get; internal set; }
 
@@ -395,10 +421,11 @@ public abstract class Hero : Actor
 
     public List<ResourceDef> ResourceDefs { get; } = new();
 
-    protected void AddResource(ResourceDef resource)
+    protected void AddResource(ResourceDef resource, double? max = null, double? initial = null)
     {
         ResourceDefs.Add(resource);
-        Resources.Register(resource, resource.Max, resource.Initial);
+        var most = max ?? resource.Max;
+        Resources.Register(resource, most, Math.Min(initial ?? resource.Initial, most));
     }
 
     public ResourceDef? FindResource(string aplName) =>
@@ -488,7 +515,8 @@ public abstract class Hero : Actor
 
     public void ActivateSpiritOfHeroism(SimulationContext ctx)
     {
-        var heroism = SpiritOfHeroismAura.WithDuration(SpiritOfHeroismAura.Duration.TotalSeconds + SpiritOfHeroismDurationBonus);
+        var spirit = Tunings.Aura(SpiritOfHeroismAura);
+        var heroism = spirit.WithDuration(spirit.Duration.TotalSeconds + SpiritOfHeroismDurationBonus);
         var applied = Auras.Apply(heroism, ctx.CurrentTime);
         foreach (var aura in SpiritOfHeroismAuras) Auras.Apply(aura, ctx.CurrentTime);
         SpiritOfHeroismStarted?.Invoke(ctx);

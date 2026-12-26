@@ -20,7 +20,7 @@ public partial class PyrophibianFrenzy : Talent
             dot.Hit += (in DamageContext hit) =>
             {
                 if (hit.SimContext is not { } ctx || hit.Amount <= 0) return;
-                if (ctx.Outcomes.RollProc(ProcKey, hit.IsCrit ? Constants.ProcChanceOnCrit : Constants.ProcChanceNotCrit, ctx)) frogs.Spawn(ctx, 1, FirstAttackSeconds);
+                if (ctx.Outcomes.RollProc(ProcKey, hit.IsCrit ? Tuned.ProcChanceOnCrit : Tuned.ProcChanceNotCrit, ctx)) frogs.Spawn(ctx, 1, Tuned.FirstAttackSeconds);
             };
         });
     }

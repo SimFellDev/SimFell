@@ -1,0 +1,120 @@
+@using System.Globalization
+@using FellowshipSim.Core.Import
+<section class="card">
+    <h3>Best gear</h3>
+    @if (Best is not { } best)
+    {
+        <p class="worn-best">@WornIsBestText</p>
+    }
+    else
+    {
+        <div class="columns">
+            <table class="gear">
+                <thead>
+                    <tr>
+                        <th>Slot</th>
+                        <th>Gear worn</th>
+                        <th>Best gear</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var slot in GearSlots.All)
+                    {
+                        var worn = PieceOf(Worn, slot);
+                        var other = PieceOf(best, slot);
+                        <tr @key="slot" class="@(worn != other ? "changed" : "")">
+                            <td class="slot">@GearSlots.Label(slot)</td>
+                            <td>@Piece(worn)</td>
+                            <td>@Piece(other)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="side">
+                <table class="stats">
+                    <thead>
+                        <tr>
+                            <th>Gear stats</th>
+                            <th>Worn</th>
+                            <th>Best</th>
+                            <th>Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var stat in StatsOf(best))
+                        {
+                            <tr @key="stat.Name">
+                                <td>@stat.Name</td>
+                                <td>@FormatNumber(stat.Worn)</td>
+                                <td>@FormatNumber(stat.Best)</td>
+                                <td class="@Class(stat.Best - stat.Worn)">@Signed(stat.Best - stat.Worn)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @ChildContent
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CharacterBuild Worn { get; set; } = null!;
+
+    [Parameter] public CharacterBuild? Best { get; set; }
+
+    [Parameter, EditorRequired] public string WornIsBestText { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly record struct StatChange(string Name, double Worn, double Best);
+
+    private static GearPiece? PieceOf(CharacterBuild build, GearSlot slot) => build.Gear.FirstOrDefault(p => p.Slot == slot);
+
+    private RenderFragment Piece(GearPiece? piece) => __builder =>
+    {
+        if (piece == null || GearItem.Find(Worn.Hero, piece.ItemId) is not { } item)
+        {
+            <span class="none">— empty —</span>
+        }
+        else
+        {
+            <span class="piece">
+                <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="28" height="28" loading="lazy"
+                     @attributes="CodexTooltips.Item(Worn.Hero, item, piece.ToBagItem()).Attributes" />
+                <span class="piece-name">
+                    <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
+                    @if (!item.IsTopDrop(piece.ItemLevel, piece.Rarity))
+                    {
+                        <span class="meta">@piece.Rarity, item level @piece.ItemLevel</span>
+                    }
+                    @if (piece.Tempers < item.MaxTempersAt(piece.ItemLevel, piece.Rarity))
+                    {
+                        <span class="meta">@piece.Tempers of @item.MaxTempersAt(piece.ItemLevel, piece.Rarity) tempers</span>
+                    }
+                </span>
+            </span>
+        }
+    };
+
+    private IReadOnlyList<StatChange> StatsOf(CharacterBuild best)
+    {
+        var (from, to) = (Worn.GearTotals(), best.GearTotals());
+        return
+        [
+            new(BuildCatalog.For(Worn.Hero).MainStatShort, from.Primary, to.Primary),
+            new(GearStatColumn.Crit, from.Crit, to.Crit),
+            new(GearStatColumn.Expertise, from.Expertise, to.Expertise),
+            new(GearStatColumn.Haste, from.Haste, to.Haste),
+            new(GearStatColumn.Spirit, from.Spirit, to.Spirit),
+            new(GearStatColumn.Stamina, from.Stamina, to.Stamina),
+            new("Armor", Worn.GearSheetArmor(), best.GearSheetArmor()),
+        ];
+    }
+
+    private static string FormatNumber(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+    private static string Class(double change) => change switch { > 0 => "more", < 0 => "less", _ => "same" };
+
+    private static string Signed(double change) => change == 0 ? "0" : (change > 0 ? "+" : "−") + FormatNumber(Math.Abs(change));
+}

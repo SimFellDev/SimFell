@@ -9,7 +9,7 @@ public partial class FlashRevision : AeonaAbility
     public FlashRevision(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         TargetKind = AbilityTargetKind.LivingMember;
         ManaCostMultipliers.Add(now => Quickened(now) ? 0.0 : 1.0);
     }
@@ -22,8 +22,8 @@ public partial class FlashRevision : AeonaAbility
         PayCosts(ctx);
         if (quickened) QuickenedCast?.Invoke(ctx);
         var member = CastTargetMember(ctx);
-        var done = Heal(ctx, member, Constants.IntellectCoefficient);
-        if (!quickened) Aeona.DeferredFate.Add(ctx, member, done.Raw * Constants.HealToStaggerMultiplier);
-        GainChrona(ctx, done.IsCrit, Constants.ResourceGain, Constants.ResourceGainCrit);
+        var done = Heal(ctx, member, Tuned.IntellectCoefficient);
+        if (!quickened) Aeona.DeferredFate.Add(ctx, member, done.Raw * Tuned.HealToStaggerMultiplier);
+        GainChrona(ctx, done.IsCrit, Tuned.ResourceGain, Tuned.ResourceGainCrit);
     }
 }

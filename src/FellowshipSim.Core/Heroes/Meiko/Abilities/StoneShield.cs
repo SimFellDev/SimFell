@@ -11,13 +11,13 @@ public partial class StoneShield : MeikoAbility
 
     public const double SecondaryStatScale = 2.0;
 
-    public static readonly AuraDef Soak = AuraDef.Internal("Stone Shield Soak", 0, 1,
-        StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomnigDamageMultiplier));
+    public static readonly AuraDef Soak = AuraDef.Tuned(t => AuraDef.Internal("Stone Shield Soak", 0, 1,
+        StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomnigDamageMultiplier)));
 
-    public static readonly AuraDef Stones = AuraDef.Effect(AbilityName, StonesEffectId, 0, Constants.MaxNumStones,
-        modifiers: StatModifier.Increased(StatType.Armor, 1.0 + Constants.ArmorIncrease));
+    public static readonly AuraDef Stones = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, StonesEffectId, 0, t.Of<Tuning>().MaxNumStones,
+        modifiers: StatModifier.Increased(StatType.Armor, 1.0 + t.Of<Tuning>().ArmorIncrease)));
 
-    private readonly double[] _stones = new double[Constants.MaxNumStones];
+    private readonly double[] _stones;
     private int _count;
     private SimTime _soaksFrom;
 
@@ -35,10 +35,12 @@ public partial class StoneShield : MeikoAbility
 
     public StoneShield(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamageAgilityCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        _stones = new double[tuned.MaxNumStones];
+        BaseCoefficient = tuned.DamageAgilityCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges, scalesWithHaste: true);
         IgnoresGcd = true;
-        AoeTargetThreshold = Constants.TargetCountThreshold;
+        AoeTargetThreshold = tuned.TargetCountThreshold;
         DamageLogId = LogIds.Effect(DamageEffectId);
         owner.OnDamageTaken += Soaked;
         owner.OnIncomingHit += (_, ctx) => FollowStonesAura(ctx.CurrentTime);
@@ -47,7 +49,7 @@ public partial class StoneShield : MeikoAbility
 
     public void AddStone(SimTime now)
     {
-        if (_count >= Constants.MaxNumStones) return;
+        if (_count >= Tuned.MaxNumStones) return;
         if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
         _stones[_count++] = MaxStoneHealth;
         Owner.Auras.Apply(Soak, now);
@@ -60,13 +62,13 @@ public partial class StoneShield : MeikoAbility
         if (stacks == _count) return;
         if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
         for (var i = _count; i < stacks; i++) _stones[i] = MaxStoneHealth;
-        _count = Math.Min(stacks, Constants.MaxNumStones);
+        _count = Math.Min(stacks, Tuned.MaxNumStones);
         if (_count > 0) Owner.Auras.Apply(Soak, now);
         else Owner.Auras.Remove(Soak, now);
     }
 
-    public double StoneHealthAt(SimTime now) => Constants.AgilityCoefficient * Owner.PrimaryAttribute(now)
-        * (1.0 + SecondaryStatScale * (Owner.CritChance(now) + Owner.GetHaste(now) + Owner.Expertise(now) + Owner.SpiritPercent(now)));
+    public double StoneHealthAt(SimTime now) => Tuned.AgilityCoefficient * Owner.PrimaryAttribute(now)
+        * (1.0 + Tuned.SecondaryStatScale * (Owner.CritChance(now) + Owner.GetHaste(now) + Owner.Expertise(now) + Owner.SpiritPercent(now)));
 
     public void Reset()
     {
@@ -80,13 +82,13 @@ public partial class StoneShield : MeikoAbility
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
         MaxStoneHealth = StoneHealthAt(now);
-        _count = Constants.MaxNumStones;
+        _count = Tuned.MaxNumStones;
         Array.Fill(_stones, MaxStoneHealth);
-        _soaksFrom = now + SimTime.FromSeconds(Constants.DamageDuration);
+        _soaksFrom = now + SimTime.FromSeconds(Tuned.DamageDuration);
         Owner.Auras.Apply(Soak, now);
         Owner.Auras.Apply(Stones, now, setStacks: _count);
         Activated?.Invoke(ctx);
-        PeriodicEffect.Begin(ctx, Name, (Hits - 1) * Constants.DamageTickInterval, Constants.DamageTickInterval, tickOnStart: true, partialFinalTick: false,
+        PeriodicEffect.Begin(ctx, Name, (Tuned.Hits - 1) * Tuned.DamageTickInterval, Tuned.DamageTickInterval, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => DealAoeDamage(c, c.ActiveEnemies),
             tickDelaySeconds: PeriodicEffect.ServerFrameSeconds, damageLogId: DamageLogId);
     }
@@ -101,7 +103,7 @@ public partial class StoneShield : MeikoAbility
             _stones[i] += add;
             amount -= add;
         }
-        if (amount <= 0 || _count >= Constants.MaxNumStones) return;
+        if (amount <= 0 || _count >= Tuned.MaxNumStones) return;
         _stones[_count++] = Math.Min(amount, MaxStoneHealth);
         Owner.Auras.Apply(Stones, now, setStacks: _count);
     }
@@ -110,7 +112,7 @@ public partial class StoneShield : MeikoAbility
     {
         var now = ctx.CurrentTime;
         if (_count == 0 || now < _soaksFrom || now < NoLossUntil) return;
-        var share = Constants.IncomnigDamageMultiplier;
+        var share = Tuned.IncomnigDamageMultiplier;
         var loss = (taken.Amount + taken.Absorbed) / share * (1.0 - share);
         foreach (var multiplier in LossMultipliers) loss *= multiplier(ctx);
         while (loss > 0 && _count > 0)

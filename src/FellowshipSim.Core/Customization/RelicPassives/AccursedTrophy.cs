@@ -9,8 +9,9 @@ public partial class AccursedTrophy : RelicPassive
     public const double PrimaryStatBonus = 1.2;
     public const int MaxStacks = 50;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Drakheim's Absolution", EffectId, DurationSeconds, MaxStacks,
-        modifiers: StatModifier.More(StatType.PrimaryAttribute, PrimaryStatBonus));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Drakheim's Absolution", EffectId,
+        t.Of<Tuning>().DurationSeconds, t.Of<Tuning>().MaxStacks,
+        modifiers: StatModifier.More(StatType.PrimaryAttribute, t.Of<Tuning>().PrimaryStatBonus)));
 
     public override int Id => RelicPassiveId;
     public override string Name => RelicPassiveName;

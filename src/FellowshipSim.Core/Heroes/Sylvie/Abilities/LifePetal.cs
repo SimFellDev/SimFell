@@ -14,7 +14,7 @@ public partial class LifePetal : SylvieAbility
 
     public LifePetal(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         SetCooldown(AbilityCooldown, AbilityCharges);
         ChargesRechargeWithHaste = true;
     }
@@ -33,8 +33,8 @@ public partial class LifePetal : SylvieAbility
         var sprouted = ctx.CurrentTime;
         _sprouted.Add(sprouted);
         var haste = 1.0 + Owner.GetHaste(sprouted);
-        var lifespan = Constants.LifeTime + LifespanPadSeconds / haste;
-        PeriodicEffect.BeginHasted(ctx, Owner, Name, lifespan, Constants.HealHealPeriod, tickOnStart: false,
+        var lifespan = Tuned.LifeTime + Tuned.LifespanPadSeconds / haste;
+        PeriodicEffect.BeginHasted(ctx, Owner, Name, lifespan, Tuned.HealHealPeriod, tickOnStart: false,
             partialFinalTick: false, onTick: (c, _) => Tick(c, sprouted, 1.0),
             onEnd: (c, _) => Wither(c, sprouted));
     }
@@ -44,16 +44,16 @@ public partial class LifePetal : SylvieAbility
         for (var i = 0; i < _sprouted.Count; i++) Tick(ctx, _sprouted[i], power);
     }
 
-    public static double Wane(double elapsedSeconds)
+    public double Wane(double elapsedSeconds)
     {
-        var elapsedShare = Math.Clamp(elapsedSeconds / Constants.LifeTime, LeastElapsedShare, 1.0);
-        return 1.0 + (Constants.LowestPossibleHealScale - 1.0) * elapsedShare;
+        var elapsedShare = Tuned.LifeTime > 0 ? Math.Min(1.0, Math.Max(Tuned.LeastElapsedShare, elapsedSeconds / Tuned.LifeTime)) : 1.0;
+        return 1.0 + (Tuned.LowestPossibleHealScale - 1.0) * elapsedShare;
     }
 
     private void Tick(SimulationContext ctx, SimTime sprouted, double power)
     {
         var member = HealedMember(ctx);
-        if (member != null) Heal(ctx, member, Constants.HealIntellectCoefficient * Wane((ctx.CurrentTime - sprouted).TotalSeconds) * power);
+        if (member != null) Heal(ctx, member, Tuned.HealIntellectCoefficient * Wane((ctx.CurrentTime - sprouted).TotalSeconds) * power);
     }
 
     private PartyMember? HealedMember(SimulationContext ctx)
@@ -65,7 +65,7 @@ public partial class LifePetal : SylvieAbility
     private void Wither(SimulationContext ctx, SimTime sprouted)
     {
         _sprouted.Remove(sprouted);
-        Sylvie.Shroomsplosion.Bud(ctx, Boomshrooms);
+        Sylvie.Shroomsplosion.Bud(ctx, Tuned.Boomshrooms);
         Withered?.Invoke(ctx);
     }
 

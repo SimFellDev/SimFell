@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
-public class SweepingStrikeBleed : HelenaAbility
+public partial class SweepingStrikeBleed : HelenaAbility
 {
     public const int EffectId = 1276;
     public const string EffectName = "Sweeping Strike Bleed";
@@ -8,7 +10,13 @@ public class SweepingStrikeBleed : HelenaAbility
     public const double PeriodSeconds = 1.5;
     public const double DurationSeconds = 12.0;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect("Sweeping Strike", EffectId, DurationSeconds);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect("Sweeping Strike", EffectId, t.Of<Tuning>().DurationSeconds));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    private readonly AuraDef _debuff;
 
     private readonly Dictionary<EnemyTarget, PeriodicEffect> _active = new();
     private SimulationContext? _fight;
@@ -17,6 +25,7 @@ public class SweepingStrikeBleed : HelenaAbility
     {
         BaseCoefficient = Coefficient;
         DamageLogId = LogIds.Effect(EffectId);
+        _debuff = Tunings.Aura(Debuff);
         owner.DotDamageIds.Add(DamageLogId);
     }
 
@@ -41,15 +50,15 @@ public class SweepingStrikeBleed : HelenaAbility
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        var duration = DurationSeconds;
+        var duration = Tuned.DurationSeconds;
         if (_active.Remove(target, out var old))
         {
             if (old.IsActive) duration += Math.Max(0.0, (old.End - now).TotalSeconds);
             old.Stop(ctx);
         }
-        target.Auras.Apply(Debuff.WithDuration(duration), now);
+        target.Auras.Apply(_debuff.WithDuration(duration), now);
         PeriodicEffect? bleed = null;
-        bleed = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, PeriodSeconds, tickOnStart: false, partialFinalTick: true,
+        bleed = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, Tuned.PeriodSeconds, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) =>
             {
                 if (!target.IsSleeping) DealDamage(c, target, damageMultiplier: fraction);

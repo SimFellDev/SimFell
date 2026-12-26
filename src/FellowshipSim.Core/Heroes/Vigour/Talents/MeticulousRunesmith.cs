@@ -7,8 +7,8 @@ public partial class MeticulousRunesmith : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    public static double MaxAbsorb(Hero hero, SimTime now) =>
-        Constants.AbsorbValueIntellectLimit * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
+    public double MaxAbsorb(Hero hero, SimTime now) =>
+        Tuned.AbsorbValueIntellectLimit * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
 
     public override void Bind(Hero hero)
     {
@@ -16,11 +16,11 @@ public partial class MeticulousRunesmith : Talent
         vigour.DawnbreakerOrb.Healed += (ctx, done, member) =>
         {
             var now = ctx.CurrentTime;
-            var added = (done.Amount + done.Overheal) * Constants.HealToAbsorbScaler;
+            var added = (done.Amount + done.Overheal) * Tuned.HealToAbsorbScaler;
             var cap = MaxAbsorb(hero, now);
             var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, hero) && a.EffectId == AbsorbEffectId && a.IsActive(now));
             var amount = old == null ? added : Math.Min(old.Amount + added, cap);
-            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Constants.AbsorbDuration, Constants.AbsorbConsumptionScaler, vigour.DawnbreakerOrb);
+            ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Tuned.AbsorbDuration, Tuned.AbsorbConsumptionScaler, vigour.DawnbreakerOrb);
         };
     }
 }

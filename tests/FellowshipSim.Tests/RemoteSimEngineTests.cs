@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.EngineServer;
 using FellowshipSim.Service.Services;
 using Microsoft.AspNetCore.Builder;
@@ -144,6 +146,52 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_Ranking_Has_The_Engines_Result_And_Its_Progress()
+    {
+        var request = RankingFixture.Request("Rime", candidates: 6);
+        var progress = new CollectedRanking();
+
+        var result = await _engine.RankAsync(request, progress);
+
+        Assert.Equal(Json(await _local.RankAsync(request)), Json(result));
+        var last = progress.Reports[^1];
+        Assert.Equal(new RankProgress(3, 3, last.FightsExpected, last.FightsExpected), last);
+    }
+
+    [Fact]
+    public async Task A_Rankings_Refused_Candidate_Is_Named()
+    {
+        var request = RankingFixture.Request("Rime", candidates: 1) with
+        {
+            Candidates = [new(77, new BuildChange(Modifiers: [new(new(ModifierKind.Aspect, 31), -100)]))],
+        };
+        var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.RankAsync(request));
+        Assert.StartsWith("Candidate 77: ", exception.Message);
+        await Assert.ThrowsAsync<SimEngineException>(() => _engine.RankAsync(request with { Settings = request.Settings with { Iterations = 0 } }));
+    }
+
+    [Fact]
+    public async Task A_Cancelled_Ranking_Throws_OperationCanceledException()
+    {
+        using var cancel = new CancellationTokenSource();
+        var progress = new CollectedRanking(cancel.Cancel);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _engine.RankAsync(RankingFixture.Request("Rime", candidates: 2000), progress, cancel.Token));
+    }
+
+    [Fact]
+    public async Task A_Ranking_Of_20_000_Candidates_Reaches_The_Engine_Over_Kestrel()
+    {
+        await using var server = EngineApp.Build([$"--EngineKey={Key}", "--urls=http://127.0.0.1:0"]);
+        await server.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
+        var request = RankingFixture.Request("Rime", candidates: 20_000);
+        request = request with { Base = request.Base with { ActionList = "actions+=/not_an_ability\n" } };
+        var exception = await Assert.ThrowsAsync<SimEngineException>(() => Remote(http, Key).RankAsync(request));
+        Assert.Contains("not_an_ability", exception.Message);
+    }
+
+    [Fact]
     public async Task A_Sim_With_No_Fights_Is_Refused()
     {
         await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(0, 60)));
@@ -189,11 +237,27 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     {
         var http = _server.GetTestServer().CreateClient();
         http.Timeout = Timeout.InfiniteTimeSpan;
+        return Remote(http, key);
+    }
+
+    private static RemoteSimEngine Remote(HttpClient http, string key)
+    {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["EngineKey"] = key }).Build();
         return new RemoteSimEngine(http, configuration);
     }
 
     private static string Json<T>(T value) => JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
+
+    private sealed class CollectedRanking(Action? onReport = null) : IProgress<RankProgress>
+    {
+        public List<RankProgress> Reports { get; } = [];
+
+        public void Report(RankProgress value)
+        {
+            Reports.Add(value);
+            onReport?.Invoke();
+        }
+    }
 
     private sealed class Collected(Action? onReport = null) : IProgress<SimProgress>
     {

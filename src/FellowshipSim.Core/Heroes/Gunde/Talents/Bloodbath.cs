@@ -6,7 +6,8 @@ public partial class Bloodbath : Talent
 {
     public const int EffectId = 3216;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, EffectId, Constants.CooldownAccelerationDuration) with { KeepsOnDeath = true };
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId,
+        t.Of<Tuning>().CooldownAccelerationDuration) with { KeepsOnDeath = true });
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,7 +18,7 @@ public partial class Bloodbath : Talent
         {
             if (ability is GrimCarve) hero.Auras.Apply(Buff, now);
         };
-        hero.CooldownAccelerations.Add((ability, now) => ability is ReignInBlood && hero.Auras.HasAura(Buff, now) ? Constants.TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery : 0.0);
+        hero.CooldownAccelerations.Add((ability, now) => ability is ReignInBlood && hero.Auras.HasAura(Buff, now) ? Tuned.TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery : 0.0);
         hero.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 }

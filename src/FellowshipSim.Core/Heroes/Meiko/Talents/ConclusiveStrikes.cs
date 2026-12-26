@@ -11,7 +11,7 @@ public partial class ConclusiveStrikes : Talent
     {
         foreach (var finisher in hero.Abilities.OfType<MeikoFinisher>())
         {
-            if (finisher is not EarthfistBarrage) finisher.AddDamageMultiplier(Constants.FinishersTalentIncreasedDamageScaler);
+            if (finisher is not EarthfistBarrage) finisher.AddDamageMultiplier(Tuned.FinishersTalentIncreasedDamageScaler);
         }
     }
 }

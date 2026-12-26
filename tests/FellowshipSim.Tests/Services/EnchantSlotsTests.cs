@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Customization.StatEnchants;
 using System.Text.Json.Nodes;
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.UI.Build;
@@ -9,6 +10,10 @@ namespace FellowshipSim.Tests.Services;
 public class EnchantSlotsTests
 {
     private static BuildEditor NewEditor() => new(BuildEditor.NewBuild("Rime"));
+
+    private static readonly GearCapacity NoGear = new(6, 7, Weapon: false);
+
+    private static readonly GearCapacity NoGearWithWeapon = NoGear with { Weapon = true };
 
     [Fact]
     public void Each_Kind_Stops_Where_The_Gear_Has_No_Slot_Left_For_It()
@@ -42,28 +47,28 @@ public class EnchantSlotsTests
     [Fact]
     public void Each_Kind_Alone_Fills_Two_Slots_Of_Every_Piece_That_Takes_It()
     {
-        Assert.True(GearFit.Fits(Counts(aspects: 12), weapon: false));
-        Assert.False(GearFit.Fits(Counts(aspects: 13), weapon: false));
-        Assert.True(GearFit.Fits(Counts(stats: 26), weapon: false));
-        Assert.True(GearFit.Fits(Counts(gems: 26), weapon: false));
-        Assert.Equal(12, GearFit.Room(EnchantSlot.Glyphs, Counts(), weapon: false));
-        Assert.Equal(26 + 2, GearFit.Room(EnchantSlot.StatEnchants, Counts(), weapon: true));
+        Assert.True(GearFit.Fits(Counts(aspects: 12), NoGear));
+        Assert.False(GearFit.Fits(Counts(aspects: 13), NoGear));
+        Assert.True(GearFit.Fits(Counts(stats: 26), NoGear));
+        Assert.True(GearFit.Fits(Counts(gems: 26), NoGear));
+        Assert.Equal(12, GearFit.Room(EnchantSlot.Glyphs, Counts(), NoGear));
+        Assert.Equal(26 + 2, GearFit.Room(EnchantSlot.StatEnchants, Counts(), NoGearWithWeapon));
     }
 
     [Fact]
     public void Stat_Enchants_And_Gems_Fill_The_Other_Pieces_First()
     {
         var full = Counts(aspects: 12, sigils: 6, stats: 14, gems: 7);
-        Assert.True(GearFit.Fits(full, weapon: false));
-        Assert.All(GearFit.Kinds, k => Assert.Equal(0, GearFit.Room(k, full, weapon: false)));
+        Assert.True(GearFit.Fits(full, NoGear));
+        Assert.All(GearFit.Kinds, k => Assert.Equal(0, GearFit.Room(k, full, NoGear)));
 
         var oneGemOff = Counts(aspects: 12, sigils: 6, stats: 14, gems: 6);
-        Assert.Equal(1, GearFit.Room(EnchantSlot.Gems, oneGemOff, weapon: false));
-        Assert.Equal(0, GearFit.Room(EnchantSlot.Aspects, oneGemOff, weapon: false));
-        Assert.Equal(0, GearFit.Room(EnchantSlot.StatEnchants, oneGemOff, weapon: false));
+        Assert.Equal(1, GearFit.Room(EnchantSlot.Gems, oneGemOff, NoGear));
+        Assert.Equal(0, GearFit.Room(EnchantSlot.Aspects, oneGemOff, NoGear));
+        Assert.Equal(0, GearFit.Room(EnchantSlot.StatEnchants, oneGemOff, NoGear));
 
-        Assert.False(GearFit.Fits(Counts(aspects: 12, stats: 26), weapon: false));
-        Assert.Equal(20, GearFit.Room(EnchantSlot.StatEnchants, Counts(aspects: 12), weapon: false));
+        Assert.False(GearFit.Fits(Counts(aspects: 12, stats: 26), NoGear));
+        Assert.Equal(20, GearFit.Room(EnchantSlot.StatEnchants, Counts(aspects: 12), NoGear));
     }
 
     [Fact]
@@ -102,11 +107,11 @@ public class EnchantSlotsTests
     {
         static int OneSigil(EnchantSlot kind) => kind == EnchantSlot.Sigils ? 1 : 0;
         static int TwoSigils(EnchantSlot kind) => kind == EnchantSlot.Sigils ? 2 : 0;
-        Assert.True(GearFit.Fits(Counts(sigils: 13), weapon: true, OneSigil));
-        Assert.False(GearFit.Fits(Counts(sigils: 14), weapon: true, OneSigil));
-        Assert.True(GearFit.Fits(Counts(sigils: 14), weapon: true, TwoSigils));
-        Assert.Equal(0, GearFit.Room(EnchantSlot.Sigils, Counts(sigils: 13), weapon: true, OneSigil, another: false));
-        Assert.Equal(1, GearFit.Room(EnchantSlot.Sigils, Counts(sigils: 13), weapon: true, OneSigil, another: true));
+        Assert.True(GearFit.Fits(Counts(sigils: 13), NoGearWithWeapon, OneSigil));
+        Assert.False(GearFit.Fits(Counts(sigils: 14), NoGearWithWeapon, OneSigil));
+        Assert.True(GearFit.Fits(Counts(sigils: 14), NoGearWithWeapon, TwoSigils));
+        Assert.Equal(0, GearFit.Room(EnchantSlot.Sigils, Counts(sigils: 13), NoGearWithWeapon, OneSigil, another: false));
+        Assert.Equal(1, GearFit.Room(EnchantSlot.Sigils, Counts(sigils: 13), NoGearWithWeapon, OneSigil, another: true));
     }
 
     [Fact]

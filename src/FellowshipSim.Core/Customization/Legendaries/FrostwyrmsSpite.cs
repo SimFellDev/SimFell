@@ -10,7 +10,8 @@ public partial class FrostwyrmsSpite : Legendary
     public const string DamageName = "Frostwyrm's Spite";
     private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Frostwyrm's Spite", BuffEffectId, Constants.StackBuffForInstantSingleDamageBuffDuration, Constants.StackBuffForInstantSingleDamageMaxNumStacks);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Frostwyrm's Spite", BuffEffectId,
+        t.Of<Tuning>().StackBuffForInstantSingleDamageBuffDuration, t.Of<Tuning>().StackBuffForInstantSingleDamageMaxNumStacks));
 
     public override void Bind(Hero hero)
     {
@@ -21,7 +22,7 @@ public partial class FrostwyrmsSpite : Legendary
 
         hero.OnChannelTick += (ability, _, _, ctx) =>
         {
-            if (ability is FreezingTorrent) hero.Auras.Apply(Buff, ctx.CurrentTime);
+            if (ability is FreezingTorrent && Tuned.StackBuffForInstantSingleDamageMaxNumStacks > 0) hero.Auras.Apply(Buff, ctx.CurrentTime);
         };
         hero.OnCastResolving += cast =>
         {
@@ -38,7 +39,7 @@ public partial class FrostwyrmsSpite : Legendary
             consumed = 0;
             var selected = ctx.Outcomes.SelectTargets(LogIds.Effect(DamageEffectId), ctx.ActiveEnemiesExcept(target), ctx);
             var struck = Math.Min(stacks, selected.Count);
-            double threshold = Constants.StackBuffForInstantSingleDamageTargetCountThreshold;
+            double threshold = Tuned.StackBuffForInstantSingleDamageTargetCountThreshold;
             var falloff = struck > threshold ? Math.Sqrt(threshold / struck) : 1.0;
             for (var i = 0; i < struck; i++)
             {
@@ -48,5 +49,5 @@ public partial class FrostwyrmsSpite : Legendary
         };
     }
 
-    public static double DamageMultiplier(int stacks) => 1.0 + Constants.StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack * stacks;
+    private double DamageMultiplier(int stacks) => 1.0 + Tuned.StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack * stacks;
 }

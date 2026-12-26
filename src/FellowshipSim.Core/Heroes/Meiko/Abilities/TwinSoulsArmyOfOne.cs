@@ -8,8 +8,9 @@ public partial class TwinSoulsArmyOfOne : MeikoAbility
 
     public const double DamageTaken = 0.6;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Twin Souls: Army of One", BuffEffectId, BuffSeconds,
-        modifiers: [StatModifier.More(StatType.DamageScale, BuffDamage), StatModifier.More(StatType.IncomingDamageMultiplier, DamageTaken)]);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Twin Souls: Army of One", BuffEffectId, t.Of<Tuning>().BuffSeconds,
+        modifiers: [StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffDamage),
+            StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageTaken)]));
 
     public TwinSoulsArmyOfOne(Meiko owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {

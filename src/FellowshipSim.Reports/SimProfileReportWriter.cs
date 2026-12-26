@@ -22,15 +22,8 @@ public static class SimProfileReportWriter
     private readonly record struct ChartGroup(string? Group, List<ChartBar> Bars);
 
     private const string Style = """
-main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
-main:has(>#report:not([hidden])){max-width:min(1500px,100%)}
 #overview{
-h1,h2,h3{font-family:var(--heading-font);color:var(--heading);letter-spacing:.04em}h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:36px 0 12px}
 h3{font-family:inherit;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 8px}
-.meta{margin:0;color:var(--muted);font-size:14px}.meta span+span::before{content:"\00b7";padding:0 8px}
-.meta span{display:inline-block}
-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px 16px 16px;margin-top:20px}
-section>h2{margin:14px 0 12px}
 .bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bar>a{display:grid;grid-template-columns:28px minmax(4.5em,8em) minmax(0,1fr);align-items:center;column-gap:10px;border-radius:6px;color:inherit;text-decoration:none}
 .bar>a:hover{background:var(--row-hover)}
@@ -42,18 +35,13 @@ section>h2{margin:14px 0 12px}
 .fill{flex:none;height:18px;border-radius:0 4px 4px 0;min-width:2px}
 .value{flex:none;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #1e1e22;vertical-align:middle}
-th{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom-color:var(--border);white-space:nowrap}
-td.num,th.num{text-align:right;white-space:nowrap}
 td.hero{white-space:nowrap}td.hero a{color:inherit}td.hero img{width:24px;height:24px;border-radius:6px;background:var(--bg);vertical-align:middle;margin-right:8px}
-.margin{color:var(--muted)}
+.overrides{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:11px;white-space:nowrap}
 tr.hero-row td{border-bottom:none}
 tr.profile-row td{padding-top:0}
 details summary{cursor:pointer;color:var(--muted);font-size:13px}
 pre{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font:12px/1.5 var(--code-font);white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto}
 @media (max-width:720px){
-section{padding:4px 12px 12px}
 .bar>a{grid-template-columns:24px minmax(4em,5.5em) minmax(0,1fr);column-gap:8px}.bar img{width:24px;height:24px}.bar .name{font-size:13px}.value{font-size:12px}
 table,tbody,tr,td{display:block}thead{display:none}
 tr.hero-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;padding-top:12px;border-top:1px solid var(--border)}
@@ -65,15 +53,14 @@ tr.hero-row td.profile{grid-column:1/-1;order:-1;overflow-wrap:anywhere}
 tr.profile-row td{padding:6px 0 12px;border:none}
 }
 }
-@media (max-width:720px){main{padding:16px 10px 48px}}
 """;
 
     public static string Render(SimProfileReport report, IReadOnlyList<SimResult> results)
     {
         if (results.Count != report.Rows.Count) throw new ArgumentException($"{report.Rows.Count} rows have {results.Count} results.", nameof(results));
         var views = Views(report, results);
-        var html = ReportHtml.Start($"Sim results · {report.Patch.Name}", Style);
-        html.Append("<div id=\"overview\">\n");
+        var html = ReportHtml.Start($"Sim results · {report.Patch.Name}", ReportHtml.OverviewStyle + Style);
+        html.Append("<div id=\"overview\" data-back=\"Back to all profiles\">\n");
         Head(html, report);
 
         var rows = report.Rows;
@@ -154,7 +141,9 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             html.Append("<tr class=\"hero-row\" data-hero=\"").Append(Encoded(row.Hero)).Append("\" data-profile=\"").Append(Encoded(row.ProfileName)).Append("\">");
             html.Append("<td class=\"hero\"><img src=\"").Append(Encoded(row.Portrait)).Append("\" alt=\"\" width=\"24\" height=\"24\"><a href=\"").Append(Encoded(views[row].Address)).Append("\">").Append(Encoded(row.Hero)).Append("</a></td>");
             html.Append("<td data-label=\"Role\">").Append(RoleName(row.Role)).Append("</td>");
-            html.Append("<td class=\"profile\" data-label=\"Profile\">").Append(Encoded(row.ProfileName)).Append("</td>");
+            html.Append("<td class=\"profile\" data-label=\"Profile\">").Append(Encoded(row.ProfileName));
+            if (row.Overrides > 0) html.Append(" <span class=\"overrides\">").Append(AppliedOverride.CountText(row.Overrides)).Append("</span>");
+            html.Append("</td>");
             html.Append("<td class=\"num\" data-label=\"DPS\">").Append(FormatNumber(row.Dps)).Append(" <span class=\"margin\">± ").Append(FormatNumber(row.DpsMargin)).Append("</span></td>");
             html.Append("<td class=\"num\" data-label=\"HPS\">").Append(Optional(row.Hps)).Append("</td>");
             html.Append("<td class=\"num\" data-label=\"DTPS\">").Append(Optional(row.Dtps)).Append("</td>");
@@ -211,6 +200,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
                 break;
             case HpsChart:
                 Spread(result.HpsDistribution, view.Row.Hps);
+                Line("Healing deficit", result.HealingDeficit?.PerSecond);
+                Line("Party deaths a fight", result.PartyDeathsAFight);
                 break;
             default:
                 Line("Mean", view.Row.Dtps);

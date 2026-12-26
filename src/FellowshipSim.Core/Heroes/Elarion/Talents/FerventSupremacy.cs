@@ -6,7 +6,8 @@ public partial class FerventSupremacy : Talent
 {
     public const double BuffSeconds = 15.0;
 
-    public static readonly AuraDef Buff = SkystridersSupremacy.Buff.WithDuration(BuffSeconds);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => t.Aura(SkystridersSupremacy.Buff).WithDuration(t.Of<Tuning>().BuffSeconds)
+        .WithMaxStacks(t.Of<Tuning>().SelfBuffForAoeProjectileMaxStacks));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -14,9 +15,9 @@ public partial class FerventSupremacy : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<SkystridersSupremacy>() is not { } supremacy) return;
-        supremacy.AddCooldownPostAdditive(-Constants.ChargesCooldownAndDurationCooldownReductionInSeconds);
+        supremacy.AddCooldownPostAdditive(-Tuned.ChargesCooldownAndDurationCooldownReductionInSeconds);
         supremacy.CastBuff = Buff;
-        supremacy.ChargesGranted = Constants.SelfBuffForAoeProjectileMaxStacks;
-        hero.GetAbility<Multishot>()?.DamageMultipliers.Add((now, _) => hero.Auras.HasAura(Buff, now) ? Constants.ChargesCooldownAndDurationDamageBonus : 1.0);
+        supremacy.ChargesGranted = Tuned.SelfBuffForAoeProjectileMaxStacks;
+        hero.GetAbility<Multishot>()?.DamageMultipliers.Add((now, _) => hero.Auras.HasAura(Buff, now) ? Tuned.ChargesCooldownAndDurationDamageBonus : 1.0);
     }
 }

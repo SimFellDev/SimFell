@@ -6,15 +6,16 @@ public partial class MaidenOfDeath : MaraAbility
     public const double BuffDamage = 1.2;
     public const double ComboPointsPerGenerator = 6;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Maiden of Death", BuffEffectId, AbilityDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Maiden of Death", BuffEffectId, t.Of<Tuning>().AbilityDuration));
 
-    public Func<EnemyTarget, double> DamageAgainst { get; set; } = _ => BuffDamage;
+    public Func<EnemyTarget, double> DamageAgainst { get; set; }
 
     public MaidenOfDeath(Mara owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
-        owner.EnergyRegenMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Constants.EnergyGainMultiplier : 1.0);
+        DamageAgainst = _ => Tuned.BuffDamage;
+        owner.EnergyRegenMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Tuned.EnergyGainMultiplier : 1.0);
         owner.TargetDamageMultipliers.Add((enemy, now) => owner.Auras.HasAura(Buff, now) ? DamageAgainst(enemy) : 1.0);
     }
 

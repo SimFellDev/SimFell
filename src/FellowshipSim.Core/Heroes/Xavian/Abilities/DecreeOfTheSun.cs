@@ -4,20 +4,28 @@ public partial class DecreeOfTheSun : XavianAbility
 {
     public const double TargetThreshold = 8;
 
-    public static readonly AuraDef Immunity = AuraDef.Effect(AbilityName, 2557, Constants.SelfBuffImmunityDuration,
-        modifiers: StatModifier.More(StatType.DamageMitigationScale, 0.0));
+    public const double ImmunityDamageMultiplier = 0.0;
+
+    public const int ImmunityEffectId = 2557;
+
+    public static readonly AuraDef Immunity = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, ImmunityEffectId, t.Of<Tuning>().SelfBuffImmunityDuration,
+        modifiers: StatModifier.More(StatType.DamageMitigationScale, t.Of<Tuning>().ImmunityDamageMultiplier)));
 
     public const double DamageReductionMultiplier = 0.5;
 
-    public static readonly AuraDef DamageReduction = AuraDef.Effect("Decree of the Sun: Reduction", 2558, Constants.SelfBuffDamageReductionDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, DamageReductionMultiplier));
+    public const int DamageReductionEffectId = 2558;
+
+    public static readonly AuraDef DamageReduction = AuraDef.Tuned(t => AuraDef.Effect("Decree of the Sun: Reduction", DamageReductionEffectId,
+        t.Of<Tuning>().SelfBuffDamageReductionDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageReductionMultiplier)));
 
     public const double HealPeriodSeconds = 1.0;
 
     public DecreeOfTheSun(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.AoeDamageDamageStrengthCoefficient;
-        AoeTargetThreshold = TargetThreshold;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AoeDamageDamageStrengthCoefficient;
+        AoeTargetThreshold = tuned.TargetThreshold;
         IgnoresGcd = true;
     }
 
@@ -38,15 +46,13 @@ public partial class DecreeOfTheSun : XavianAbility
         hero.Resources.Consume(Hero.SpiritPoints, Math.Min(hero.SpiritAbilityCost, hero.ResourceAmount(Hero.SpiritPoints)));
         hero.ActivateSpiritOfHeroism(ctx);
         var immunity = hero.Auras.Apply(Immunity, ctx.CurrentTime);
-        var pulses = (int)Math.Round((Constants.SelfBuffImmunityDuration + Constants.SelfBuffDamageReductionDuration) / HealPeriodSeconds);
-        for (var pulse = 1; pulse <= pulses; pulse++)
-        {
-            ctx.Schedule(SimTime.FromSeconds(pulse * HealPeriodSeconds), c =>
+        PeriodicEffect.Begin(ctx, Name, Tuned.SelfBuffImmunityDuration + Tuned.SelfBuffDamageReductionDuration, Tuned.HealPeriodSeconds,
+            tickOnStart: false, partialFinalTick: false,
+            onTick: (c, _) =>
             {
                 foreach (var member in c.Party)
-                    if (!member.Health.IsDead) Heal(c, member, Constants.AoeHealHealStrengthCoefficient, periodic: true);
-            }, AbilityName);
-        }
+                    if (!member.Health.IsDead) Heal(c, member, Tuned.AoeHealHealStrengthCoefficient, periodic: true);
+            });
         ctx.ScheduleAt(immunity.ExpiresAt, c =>
         {
             hero.Auras.Apply(DamageReduction, c.CurrentTime);

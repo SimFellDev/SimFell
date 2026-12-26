@@ -9,8 +9,8 @@ public partial class WrathOfWinter : RimeAbility
     public const double BuffDamage = 1.2;
     public const double OrbIntervalSeconds = 4.0;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Wrath of Winter", BuffEffectId, BuffSeconds,
-        modifiers: StatModifier.More(StatType.DamageScale, BuffDamage));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Wrath of Winter", BuffEffectId, t.Of<Tuning>().BuffSeconds,
+        modifiers: StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffDamage)));
 
     public WrathOfWinter(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -36,8 +36,8 @@ public partial class WrathOfWinter : RimeAbility
         hero.ActivateSpiritOfHeroism(ctx);
         hero.Auras.Apply(Buff, ctx.CurrentTime);
 
-        var duration = Buff.Duration.TotalSeconds;
-        PeriodicEffect.BeginHasted(ctx, hero, Name, duration, OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
+        var duration = Tunings.Aura(Buff).Duration.TotalSeconds;
+        PeriodicEffect.BeginHasted(ctx, hero, Name, duration, Tuned.OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false);
         TriggerCooldown(ctx);
     }

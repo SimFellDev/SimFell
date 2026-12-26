@@ -7,16 +7,17 @@ public partial class BloodboundSpirit : GundeAbility
     public const int BuffEffectId = 3242;
     public const double BuffDamage = 1.25;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.SelfBuffDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().SelfBuffDuration));
 
     public BloodboundSpirit(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
-        AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
-        RendShare = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
-        RendShareScaler = Constants.DotScaler;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.StrengthCoefficient;
+        AoeTargetThreshold = tuned.DamageScalingTargetCountThreshold;
+        RendShare = tuned.PerTargetAccumulatedBleedDamageToDotScaler;
+        RendShareScaler = tuned.DotScaler;
         owner.AbilityDamageMultipliers.Add((ability, now) =>
-            ability is HeartSplitter or GrimCarve && owner.Auras.HasAura(Buff, now) ? BuffDamage : 1.0);
+            ability is HeartSplitter or GrimCarve && owner.Auras.HasAura(Buff, now) ? Tuned.BuffDamage : 1.0);
     }
 
     public override bool TakesRendEmpowerments => false;
@@ -40,9 +41,9 @@ public partial class BloodboundSpirit : GundeAbility
         hero.Auras.Apply(Buff, ctx.CurrentTime);
         var rend = BeginRend(ctx);
         SimulationContext.HitNumbers? first = null;
-        for (var i = 0; i < Pulses; i++)
+        for (var i = 0; i < Tuned.Pulses; i++)
         {
-            ctx.Schedule(SimTime.FromSeconds(FirstPulseSeconds + i * AbilityPeriod), c =>
+            ctx.Schedule(SimTime.FromSeconds(Tuned.FirstPulseSeconds + i * Tuned.AbilityPeriod), c =>
             {
                 var now = c.CurrentTime;
                 first ??= new SimulationContext.HitNumbers(BaseDamage(c, null), hero.CritChance(now) + CritChanceBonus, CritMultiplierAt(now));

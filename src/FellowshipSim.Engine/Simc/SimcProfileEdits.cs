@@ -12,19 +12,21 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Engine.Simc;
 
 public static partial class SimcProfileEdits
 {
-    private const string LineSpace = " \t", AssignSymbol = "=";
+    private const string LineSpace = " \t", AssignSymbol = "=", CopyStart = SimProfile.Copy + "=\"";
 
     private static readonly string[] Bools = [SimcProfile.TrueText, SimcProfile.FalseText];
 
     [GeneratedRegex(@"[A-Za-z0-9_]*\z")]
     private static partial Regex PartBefore();
 
-    public static CompletionList? Open(SimcFile file, string text, int at, bool always, CompletionList? actions, IReadOnlyCollection<string>? keys = null)
+    public static CompletionList? Open(SimcFile file, string text, int at, bool always, CompletionList? actions, IReadOnlyCollection<string>? keys = null,
+        CharacterBuild? build = null)
     {
         at = Math.Min(at, text.Length);
         var lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
@@ -35,7 +37,11 @@ public static partial class SimcProfileEdits
         var line = text.AsSpan(0, lineStart).Count('\n');
         var assignAt = trimmed.IndexOf('=');
         var block = BlockKeys(text, lineStart);
-        if (assignAt < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys, block) : KeyList(file, text, at, trimmed, always, actions, block);
+        if (assignAt < 0 && EngineOverrideLine.IsKey(trimmed) && (keys == null || keys.Contains(SimProfile.Override)))
+        {
+            return OverrideList(text, at, trimmed, always, () => build != null ? [build] : BuildsAt(file, line));
+        }
+        if (assignAt < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys, block) : KeyList(file, text, at, line, trimmed, always, actions, block);
         if (!file.ProfileLines.Contains(line)) return actions;
 
         var key = trimmed[..assignAt].TrimEnd().TrimEnd('+');
@@ -43,6 +49,7 @@ public static partial class SimcProfileEdits
         var valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
         if (key == SimProfile.Party) return null;
+        if (key == SimProfile.Copy) return SourceList(file, text, at, line, value, always);
         if (block != null && key is PartyMemberLine.RoleKey or PartyMemberLine.HeroKey) return MemberValueList(text, at, key, value.Trim(), always);
         if (key == SimProfile.IncomingHit) return IncomingHitList(text, at, value, always);
 
@@ -66,9 +73,55 @@ public static partial class SimcProfileEdits
         {
             var key = SimProfile.KeyOf(above[i].Trim());
             if (key == SimProfile.Party) return keys;
+            if (key == SimProfile.Copy) return null;
             keys.Add(key);
         }
         return null;
+    }
+
+    private static List<CharacterBuild> BuildsAt(SimcFile file, int line)
+    {
+        IEnumerable<SimcSection> sections = line < file.HeroLine ? file.Sections : [file.SectionAt(line)];
+        return [.. sections.Select(s => s.Build()).OfType<CharacterBuild>()];
+    }
+
+    private static CompletionList? OverrideList(string text, int at, string part, bool always, Func<IReadOnlyList<CharacterBuild>> builds)
+    {
+        var parts = part.Split(EngineOverrideLine.Separator);
+        var after = text.AsSpan(CodeEdits.PartAt(text, at).To).TrimStart(LineSpace);
+        var next = after.Length > 0 ? after[0] : ' ';
+        string? Then(string word, char symbol) => next == symbol ? null : $"{word}{symbol}";
+
+        if (parts.Length == (int)OverridePart.Kind + 1)
+        {
+            return List([.. EngineOverrideLine.KindNames.Select(k => Item(k, AplTokenKind.Keyword, Then(k, EngineOverrideLine.Separator)))], parts[^1], text, at, always);
+        }
+        if (parts.Length > (int)OverridePart.Value + 1 || EngineOverrideLine.KindOf(parts[(int)OverridePart.Kind]) is not { } kind) return null;
+        var names = builds().Select(b => OverrideNames.Of(b));
+        var items = parts.Length == (int)OverridePart.Record + 1
+            ? names.SelectMany(n => n.Records(kind)).Select(r => Item(r.Slug, AplTokenKind.Named, Then(r.Slug, EngineOverrideLine.Separator), r.Name))
+            : names.SelectMany(n => n.Values(kind, parts[(int)OverridePart.Record])).Select(v => Item(v.Name, AplTokenKind.Keyword, Then(v.Name, '='), AbilityFields.Text(v.Default)));
+        return List([.. items], parts[^1], text, at, always);
+    }
+
+    private static CompletionList? SourceList(SimcFile file, string text, int at, int line, string value, bool always)
+    {
+        var quoted = false;
+        var comma = -1;
+        for (var i = 0; i < value.Length && comma < 0; i++)
+        {
+            if (value[i] == '"') quoted = !quoted;
+            else if (value[i] == ',' && !quoted) comma = i;
+        }
+        if (comma < 0 || file.ProfileHero == null || line <= file.HeroLine) return null;
+
+        var entry = value[(comma + 1)..].TrimStart();
+        var names = file.Sections.Where(s => s.FirstLine < line && s.Name.Length > 0).Select(s => s.Name).Distinct();
+        var found = ListEdits.Filter([.. names.Select(n => Item(n, AplTokenKind.Named, CopyLine.Quoted(n)))], entry.TrimStart('"'), always);
+        if (found == null || found.Count == 0) return null;
+        var rest = text[at..];
+        var lineEnd = rest.IndexOf('\n') is >= 0 and var newLine ? newLine : rest.Length;
+        return new CompletionList(found, at - entry.Length, at + rest[..lineEnd].TrimEnd().Length);
     }
 
     private static List<Completion> MemberKeys(HashSet<string> block, Func<string, AplTokenKind, Completion> key) =>
@@ -78,7 +131,7 @@ public static partial class SimcProfileEdits
         ? List(PartyMemberLine.RoleNames.Select(r => Item(r, AplTokenKind.Named)).ToList(), partial, text, at, always)
         : List(GameHeroData.Heroes.Select(h => Item(h.Name, AplTokenKind.Named, null, h.Role.ToString())).ToList(), partial, text, at, always);
 
-    private static CompletionList? KeyList(SimcFile file, string text, int at, string part, bool always, CompletionList? actions, HashSet<string>? block)
+    private static CompletionList? KeyList(SimcFile file, string text, int at, int line, string part, bool always, CompletionList? actions, HashSet<string>? block)
     {
         if (part.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal))
         {
@@ -86,25 +139,35 @@ public static partial class SimcProfileEdits
         }
         if (part.Contains('.')) return actions;
 
-        var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
+        var section = file.SectionAt(line);
+        var isCopy = section.FirstLine > 0;
+        var used = file.Profile.Split('\n')[section.FirstLine..section.EndLine].Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
         var endsAtEquals = text.AsSpan(at).TrimStart(LineSpace).StartsWith(AssignSymbol) || text.AsSpan(at).TrimStart(LineSpace).StartsWith(AplParser.AppendSymbol);
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
 
         var items = new List<Completion>();
         if (block != null) items.AddRange(MemberKeys(block, Key));
         else if (file.ProfileHero == null) items.AddRange(BuildHeroes.Names.Select(h => Item(AplNames.Slug(h), AplTokenKind.List, endsAtEquals ? null : $"{AplNames.Slug(h)}=\"", h)));
-        else items.AddRange(SimcProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
-        items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
-        items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
-        items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
-        if (block == null) items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
-        items.Add(Key(SimProfile.IncomingHit, AplTokenKind.Keyword));
+        else items.AddRange(SimcProfile.Keys.Where(k => k == SimcProfile.BagKey || !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
+        if (!isCopy)
+        {
+            items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
+            items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
+            items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
+            if (block == null) items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
+            items.Add(Key(SimProfile.IncomingHit, AplTokenKind.Keyword));
+        }
 
-        var list = List(items, part, text, at, always);
+        List<Completion> starts = [OverrideKey(text, at)];
+        if (file.ProfileHero != null && line > file.HeroLine) starts.Add(Item(SimProfile.Copy, AplTokenKind.Keyword, endsAtEquals ? null : CopyStart));
+        IReadOnlyList<Completion> keys = [.. List(items, part, text, at, always)?.Items ?? [], .. List(starts, part, text, at, always)?.Items ?? []];
         var actionItems = actions?.Items.Where(i => file.ProfileHero == null || i.Text == AplActionLine.ListPrefix).ToList() ?? [];
-        if (list == null) return actionItems.Count > 0 ? actions! with { Items = actionItems } : null;
-        return list with { Items = [.. actionItems, .. list.Items.Where(i => actionItems.All(a => a.Text != i.Text))] };
+        var (from, to) = CodeEdits.PartAt(text, at);
+        return actionItems.Count + keys.Count == 0 ? null : new CompletionList([.. actionItems, .. keys.Where(i => actionItems.All(a => a.Text != i.Text))], from, to);
     }
+
+    private static Completion OverrideKey(string text, int at) =>
+        Item(SimProfile.Override, AplTokenKind.Keyword, text.AsSpan(at).StartsWith([EngineOverrideLine.Separator]) ? null : EngineOverrideLine.Prefix);
 
     private static CompletionList? LineKeyList(SimcFile file, string text, int at, string part, bool always, IReadOnlyCollection<string> keys,
         HashSet<string>? block)
@@ -116,7 +179,7 @@ public static partial class SimcProfileEdits
         {
             return List(block != null ? MemberKeys(block, Key) : [Key(SimProfile.Party, AplTokenKind.Keyword)], part, text, at, always);
         }
-        var items = keys.Where(k => k is SimProfile.IncomingHit || !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)).ToList();
+        var items = keys.Where(k => k is SimProfile.IncomingHit || !used.Contains(k)).Select(k => k == SimProfile.Override ? OverrideKey(text, at) : Key(k, AplTokenKind.Keyword)).ToList();
         return List(items, part, text, at, always);
     }
 
@@ -125,6 +188,7 @@ public static partial class SimcProfileEdits
         partial = PartBefore().Match(value).Value;
         if (SimProfile.BoolSettingNames.Contains(key) || key == SimcProfile.StatsFromOldProfileKey) return Words(Bools);
         if (key == SimProfile.Composition) return Words([PartyCompositionLine.Default]);
+        if (key == SimProfile.DropTempers) return Words([SimProfile.MostDropTempers]);
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
@@ -180,22 +244,23 @@ public static partial class SimcProfileEdits
         {
             return Catalog.AllRelicItems.Select(r => Item(AplNames.Slug(r.Name), AplTokenKind.Named, $"{AplNames.Slug(r.Name)},{SimcProfile.IdOption}={r.Id}", r.Name)).ToList();
         }
-        if (hero == null) return key == SimcProfile.LegendaryKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
+        if (hero == null) return key is SimcProfile.LegendaryKey or SimcProfile.BagKey || GearSlots.All.Any(s => GearSlots.Key(s) == key) ? [] : null;
         if (key == SimcProfile.LegendaryKey)
         {
             return (GameHeroData.Legendaries.GetValueOrDefault(hero) ?? new Dictionary<int, string>())
                 .Select(l => Item(AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value), AplTokenKind.Named, $"{AplNames.Slug(BuildHeroes.LegendaryName(hero, l.Key) ?? l.Value)},{SimcProfile.IdOption}={l.Key}", l.Value))
                 .ToList();
         }
+        if (key == SimcProfile.BagKey) return GearItem.Of(hero).Select(i => TemperedItem(AplNames.Slug(i.Name), i)).ToList();
         if (!GearSlots.All.Any(s => GearSlots.Key(s) == key)) return null;
 
         var slot = GearSlots.All.First(s => GearSlots.Key(s) == key);
-        return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot)).Select(i =>
-        {
-            var name = slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name);
-            return Item(name, AplTokenKind.Named, $"{name},{SimcProfile.IdOption}={i.Id},{SimcProfile.TempersOption}=0", $"{i.Name}, item level {i.ItemLevel}");
-        }).ToList();
+        return GearItem.Of(hero).Where(i => i.Kind == GearSlots.Kind(slot))
+            .Select(i => TemperedItem(slot == GearSlot.Weapon ? WeaponName(i) : AplNames.Slug(i.Name), i)).ToList();
     }
+
+    private static Completion TemperedItem(string name, GearItem item) =>
+        Item(name, AplTokenKind.Named, $"{name},{SimcProfile.IdOption}={item.Id},{SimcProfile.TempersOption}=0", $"{item.Name}, item level {item.ItemLevel}");
 
     private static string WeaponName(GearItem item) =>
         AplNames.Slug(Catalog.CreateWeapon(item.WeaponAbilityId)?.Name ?? GameHeroData.WeaponAbilityNames.GetValueOrDefault(item.WeaponAbilityId) ?? item.Name);
@@ -266,7 +331,7 @@ public static partial class SimcProfileEdits
             .Where(n => n.Contains(name, StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal)
             .Take(CodeEdits.MaxItems)
-            .Select(n => Item(n, AplTokenKind.Named, n.Contains(' ') || n.Contains(',') ? $"\"{n}\"" : n))
+            .Select(n => Item(n, AplTokenKind.Named, CopyLine.Quoted(n)))
             .ToList();
         return found.Count == 0 ? null : new CompletionList(found, from, at);
     }

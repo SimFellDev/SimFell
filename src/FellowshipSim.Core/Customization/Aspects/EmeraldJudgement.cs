@@ -16,9 +16,9 @@ public partial class EmeraldJudgement : Aspect
 
     public override void Bind(Hero hero)
     {
-        var rppm = new RealPpm(ProcKey, ForRank(Constants.PPMByRank));
+        var rppm = new RealPpm(ProcKey, ForRank(Tuned.PPMByRank));
         var logId = LogIds.Effect(DamageEffectId);
-        const double coefficient = Coefficient;
+        var coefficient = Tuned.Coefficient;
 
         void Erupt(SimulationContext ctx, EnemyTarget target)
         {

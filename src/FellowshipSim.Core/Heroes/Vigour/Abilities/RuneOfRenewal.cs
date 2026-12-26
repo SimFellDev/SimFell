@@ -9,7 +9,15 @@ public partial class RuneOfRenewal : RuneAbility
 
     public const double EchoShare = 0.35;
 
-    public double DurationSeconds => Constants.GMMCVigorSingleTargetChargedHotDurationC * DurationMultiplier;
+    public double DurationSeconds => Tuned.GMMCVigorSingleTargetChargedHotDurationC * DurationMultiplier;
+
+    protected override double SingleRunes => Tuned.ResourceFractionCost;
+
+    protected override double GrandDesignRunes => Tuned.ChargeUpMultipleCost;
+
+    protected override double GrandDesignPower => Tuned.ChargeUpMultipleDamageMultiplier;
+
+    protected override double ProliferationPower => Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
 
     public double DurationMultiplier { get; set; } = 1.0;
 
@@ -83,7 +91,7 @@ public partial class RuneOfRenewal : RuneAbility
 
     private void Echo(SimulationContext ctx, PartyMember member, double raw, Ability source)
     {
-        var share = EchoShare * _runeScales.GetValueOrDefault(member, 1.0);
+        var share = Tuned.EchoShare * _runeScales.GetValueOrDefault(member, 1.0);
         foreach (var multiplier in PowerMultipliers) share *= multiplier(ctx);
         foreach (var multiplier in EchoMultipliers) share *= multiplier(source);
         var amount = raw * share;
@@ -105,7 +113,7 @@ public partial class RuneOfRenewal : RuneAbility
     {
         var now = ctx.CurrentTime;
         var stats = 1.0 + Owner.CritChance(now) + Owner.GetHaste(now) + Owner.Expertise(now) + Owner.SpiritPercent(now);
-        return amount / (EchoRuneIntellectCoefficient * Owner.PrimaryAttribute(now) * stats);
+        return amount / (Tuned.EchoRuneIntellectCoefficient * Owner.PrimaryAttribute(now) * stats);
     }
 
     private readonly Dictionary<PartyMember, double> _runeScales = new();
@@ -118,11 +126,12 @@ public partial class RuneOfRenewal : RuneAbility
         PayRunes(ctx, grandDesign);
         var power = Power(ctx, grandDesign);
         var now = ctx.CurrentTime;
-        var scale = (Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? RunicProliferation.RuneAbilityEnhancement : 1.0) * LastCastPower;
+        var scale = (Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? ProliferationPower : 1.0) * LastCastPower;
         foreach (var member in members)
         {
             var renewed = HasRune(member, now) ? RenewedHealMultiplier : 1.0;
-            Heal(ctx, member, Constants.DirectHealIntCoefficient * power * renewed);
+            Heal(ctx, member, Tuned.DirectHealIntCoefficient * power * renewed);
+            if (DurationSeconds <= 0) continue;
             _runes[member] = now + SimTime.FromSeconds(DurationSeconds);
             _runeScales[member] = scale;
             member.Actor.Auras.Apply(Buff, now);

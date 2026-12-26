@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
-public class SeethingPoison : MaraDot
+public partial class SeethingPoison : MaraDot
 {
     public const int EffectId = 1716;
     public const string EffectName = "Seething Poison";
@@ -13,12 +15,17 @@ public class SeethingPoison : MaraDot
 
     public static readonly AuraDef PredatorsRush = AuraDef.Effect("Predator's Rush", PredatorsRushEffectId);
 
-    public SeethingPoison(Mara owner) : base(owner, EffectId, EffectName, Coefficient, TickSeconds, PoisonSeconds)
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
+    public SeethingPoison(Mara owner) : base(owner, EffectId, EffectName, Coefficient,
+        owner.Tunings.Of<Tuning>().TickSeconds, owner.Tunings.Of<Tuning>().PoisonSeconds)
     {
         HasCreepingDeath = true;
         DamageOverTime = true;
-        owner.EnergyRegenMultipliers.Add(now => owner.Auras.HasAura(PredatorsRush, now) ? PredatorsRushEnergyRegen : 1.0);
-        owner.Hemorrhage.TargetMultipliers.Add((enemy, ctx) => IsOn(enemy, ctx) ? HemorrhageDamage : 1.0);
+        owner.EnergyRegenMultipliers.Add(now => owner.Auras.HasAura(PredatorsRush, now) ? Tuned.PredatorsRushEnergyRegen : 1.0);
+        owner.Hemorrhage.TargetMultipliers.Add((enemy, ctx) => IsOn(enemy, ctx) ? Tuned.HemorrhageDamage : 1.0);
         Removed += (ctx, _) => Ended(ctx);
     }
 

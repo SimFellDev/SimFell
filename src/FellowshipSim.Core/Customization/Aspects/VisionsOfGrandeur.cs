@@ -10,12 +10,13 @@ public partial class VisionsOfGrandeur : Aspect
 
     public override void Bind(Hero hero)
     {
-        var fraction = ForRank(Constants.SpiritPointsGainWeaponCooldownFractionByRank);
+        var fraction = ForRank(Tuned.SpiritPointsGainWeaponCooldownFractionByRank);
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (ability == hero.WeaponAbility && hero.SimContext is { } ctx)
             {
-                hero.GainResource(Hero.SpiritPoints, SpiritPointsPer30sOfCooldown * ability.Cooldown.TotalSeconds / CooldownSecondsPerSpiritPointRate, ctx);
+                hero.GainResource(Hero.SpiritPoints,
+                    Tuned.SpiritPointsPer30sOfCooldown * ability.Cooldown.TotalSeconds / Tuned.CooldownSecondsPerSpiritPointRate, ctx);
             }
         };
         hero.OnCastCompleted += (ability, _, now) =>

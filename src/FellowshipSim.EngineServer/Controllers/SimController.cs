@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FellowshipSim.EngineServer.Controllers;
@@ -11,11 +13,24 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
     private const int ProgressIntervalMs = 100;
 
     [HttpPost("sims")]
-    public async Task Simulate([FromBody] SimRequest request)
+    public Task Simulate([FromBody] SimRequest request) =>
+        StreamAsync<SimProgress, SimResult>(request.Profile, request.Settings,
+            (progress, ct) => engine.SimulateAsync(request.Profile, request.Settings, progress, ct),
+            (progress, result, error) => new SimStreamLine(progress, result, error));
+
+    [HttpPost("rankings")]
+    [DisableRequestSizeLimit]
+    public Task Rank([FromBody] RankRequest request) =>
+        StreamAsync<RankProgress, RankResult>(request.Base, request.Settings,
+            (progress, ct) => engine.RankAsync(request, progress, ct),
+            (progress, result, error) => new RankStreamLine(progress, result, error));
+
+    private async Task StreamAsync<TProgress, TResult>(SimcProfile profile, SimSettings settings,
+        Func<IProgress<TProgress>, CancellationToken, Task<TResult>> run, Func<TProgress?, TResult?, string?, StreamLine<TProgress, TResult>> line)
+        where TProgress : class where TResult : class
     {
         var ct = HttpContext.RequestAborted;
-        if (request.Settings.Iterations <= 0 || request.Settings.DurationSeconds <= 0 || !(request.Settings.TargetError >= 0) ||
-            !double.IsFinite(request.Settings.TargetError))
+        if (settings.Iterations <= 0 || settings.DurationSeconds <= 0 || !(settings.TargetError >= 0) || !double.IsFinite(settings.TargetError))
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
             await Response.WriteAsJsonAsync(new EngineErrorReply("A sim needs at least one fight, a duration above 0 seconds and a target error of at least 0."), ct);
@@ -23,29 +38,29 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
         }
 
         Response.ContentType = SimStreamLine.ContentType;
-        var reports = Channel.CreateBounded<SimProgress>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
-        var sim = engine.SimulateAsync(request.Profile, request.Settings, new ChannelProgress(reports.Writer), ct);
+        var reports = Channel.CreateBounded<TProgress>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
+        var sim = run(new ChannelProgress<TProgress>(reports.Writer), ct);
         _ = sim.ContinueWith(_ => reports.Writer.TryComplete(), TaskScheduler.Default);
 
         await foreach (var progress in reports.Reader.ReadAllAsync(ct))
         {
-            await WriteLine(new SimStreamLine(Progress: progress), ct);
+            await WriteLine(line(progress, null, null), ct);
             await Task.Delay(ProgressIntervalMs, ct);
         }
 
-        SimStreamLine last;
+        StreamLine<TProgress, TResult> last;
         try
         {
-            last = new SimStreamLine(Result: await sim);
+            last = line(null, await sim, null);
         }
         catch (SimEngineException exception)
         {
-            last = new SimStreamLine(Error: exception.Message);
+            last = line(null, null, exception.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            log.LogError(exception, "Sim of {Hero} failed", request.Profile.Build.Hero);
-            last = new SimStreamLine(Error: $"{exception.GetType().Name}: {exception.Message}");
+            log.LogError(exception, "Sim of {Hero} failed", profile.Build.Hero);
+            last = line(null, null, $"{exception.GetType().Name}: {exception.Message}");
         }
         await WriteLine(last, ct);
     }
@@ -66,15 +81,15 @@ public sealed class SimController(ISimEngine engine, ILogger<SimController> log)
     }
 
 
-    private async Task WriteLine(SimStreamLine line, CancellationToken ct)
+    private async Task WriteLine(object line, CancellationToken ct)
     {
-        await Response.Body.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(line, SimStreamLine.Json), ct);
+        await Response.Body.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(line, line.GetType(), SimStreamLine.Json), ct);
         await Response.Body.WriteAsync("\n"u8.ToArray(), ct);
         await Response.Body.FlushAsync(ct);
     }
 
-    private sealed class ChannelProgress(ChannelWriter<SimProgress> writer) : IProgress<SimProgress>
+    private sealed class ChannelProgress<TProgress>(ChannelWriter<TProgress> writer) : IProgress<TProgress>
     {
-        public void Report(SimProgress value) => writer.TryWrite(value);
+        public void Report(TProgress value) => writer.TryWrite(value);
     }
 }

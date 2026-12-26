@@ -12,7 +12,7 @@ public partial class ContinuumShift : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        aeona.EntropysClaim.Erosion.AddDamageMultiplier(Constants.StunAndDamageIncreaseDamageScaler);
+        aeona.EntropysClaim.Erosion.AddDamageMultiplier(Tuned.StunAndDamageIncreaseDamageScaler);
         aeona.UnfoldingDoom.Cast += ctx => aeona.Auras.Apply(Buff, ctx.CurrentTime);
         bool Held(SimTime now) => aeona.Auras.HasAura(Buff, now);
         void Spend(SimulationContext ctx) => aeona.Auras.Remove(Buff, ctx.CurrentTime);

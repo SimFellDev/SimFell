@@ -11,7 +11,7 @@ public partial class ShatterEarth : MeikoAbility
     {
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
-        AoeTargetThreshold = Constants.TargetCountDamageScalingThreshold;
+        AoeTargetThreshold = Tunings.Of<Tuning>().TargetCountDamageScalingThreshold;
         Quake = new ShatterEarthQuake(owner);
     }
 
@@ -21,7 +21,7 @@ public partial class ShatterEarth : MeikoAbility
     {
         TriggerCooldown(ctx);
         Slammed?.Invoke(ctx, target);
-        ctx.Schedule(SimTime.FromSeconds(LeapSeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.LeapSeconds), c =>
         {
             var struck = c.Outcomes.SelectTargets(DamageLogId, c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies, c);
             var falloff = struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0;

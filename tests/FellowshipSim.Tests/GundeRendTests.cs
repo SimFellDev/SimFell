@@ -135,7 +135,7 @@ public class GundeRendTests
         enemy.IsTrainingDummy = true;
         var hits = RendHits(hero);
         hero.Rend.Apply(ctx, enemy, rend);
-        ctx.RunUntil(SimTime.FromSeconds(Rend.TickSeconds));
+        ctx.RunUntil(SimTime.FromSeconds(3.0));
         Assert.Single(hits);
         Assert.True(enemy.CurrentHealth > 0.0);
     }

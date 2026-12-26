@@ -10,6 +10,16 @@ public class Topaz : Gem
 
     public const double AdrenalineRushSeconds = 10.0;
 
+    public const double RoguesResurgenceCooldownSeconds = 20.0;
+
+    public const int AdrenalineRushEffectId = 1939;
+
+    public const int AdrenalineRushIIEffectId = 1940;
+
+    public const int EssenceOfTheVirtuosoEffectId = 1937;
+
+    public const int EssenceOfTheVirtuosoIIEffectId = 1938;
+
     public const int RoguesResurgenceEffectId = 1966;
 
     public const int RoguesResurgenceIIEffectId = 1967;
@@ -17,23 +27,23 @@ public class Topaz : Gem
     public static readonly GemNode[] AllNodes =
     [
         new(318, AdrenalineRushSlot, "Adrenaline Rush", 80, NodeValues(new(GemValue.HasteBonus, 0.03), new(GemValue.Duration, AdrenalineRushSeconds), new(GemValue.HealthThreshold, 0.3)),
-            AuraDef.Effect("Adrenaline Rush", 1939, AdrenalineRushSeconds, modifiers: StatModifier.Add(StatType.Haste, 0.03))),
+            values => AuraDef.Effect("Adrenaline Rush", AdrenalineRushEffectId, values[GemValue.Duration], modifiers: StatModifier.Add(StatType.Haste, values[GemValue.HasteBonus]))),
         new(280, ThiefsAlacritySlot, "Thief's Alacrity", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.HasteBonus, 8))),
-        new(344, RoguesResurgenceSlot, "Rogue's Resurgence", 220, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.HealPercent, 0.08), new(GemValue.Cooldown, 20))),
+        new(344, RoguesResurgenceSlot, "Rogue's Resurgence", 220, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.HealPercent, 0.08), new(GemValue.Cooldown, RoguesResurgenceCooldownSeconds))),
         new(320, FelineGraceSlot, "Feline Grace", 300, NodeValues(new GemNodeValue(GemValue.HasteBonus, 0.02))),
         new(316, BlessingOfTheVirtuosoSlot, "Blessing of the Virtuoso", 450, NodeValues(new GemNodeValue(GemValue.HasteBonus, 0.02)),
-            AuraDef.Effect("Essence of the Virtuoso", 1937, modifiers: StatModifier.Add(StatType.Haste, 0.02))),
+            values => AuraDef.Effect("Essence of the Virtuoso", EssenceOfTheVirtuosoEffectId, modifiers: StatModifier.Add(StatType.Haste, values[GemValue.HasteBonus]))),
         new(319, AdrenalineRushSlot + SlotsPerRank, "Adrenaline Rush - II", 600, NodeValues(new(GemValue.HasteBonus, 0.09), new(GemValue.Duration, AdrenalineRushSeconds), new(GemValue.HealthThreshold, 0.3)),
-            AuraDef.Effect("Adrenaline Rush - II", 1940, AdrenalineRushSeconds, modifiers: StatModifier.Add(StatType.Haste, 0.09))),
+            values => AuraDef.Effect("Adrenaline Rush - II", AdrenalineRushIIEffectId, values[GemValue.Duration], modifiers: StatModifier.Add(StatType.Haste, values[GemValue.HasteBonus]))),
         new(281, ThiefsAlacritySlot + SlotsPerRank, "Thief's Alacrity - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.HasteBonus, 24))),
-        new(345, RoguesResurgenceSlot + SlotsPerRank, "Rogue's Resurgence - II", 1000, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.HealPercent, 0.24), new(GemValue.Cooldown, 20))),
+        new(345, RoguesResurgenceSlot + SlotsPerRank, "Rogue's Resurgence - II", 1000, NodeValues(new(GemValue.HealthThreshold, 0.5), new(GemValue.HealPercent, 0.24), new(GemValue.Cooldown, RoguesResurgenceCooldownSeconds))),
         new(321, FelineGraceSlot + SlotsPerRank, "Feline Grace - II", 1250, NodeValues(new GemNodeValue(GemValue.HasteBonus, 0.06))),
         new(317, BlessingOfTheVirtuosoSlot + SlotsPerRank, "Blessing of the Virtuoso - II", 1500, NodeValues(new GemNodeValue(GemValue.HasteBonus, 0.06)),
-            AuraDef.Effect("Essence of the Virtuoso - II", 1938, modifiers: StatModifier.Add(StatType.Haste, 0.06))),
+            values => AuraDef.Effect("Essence of the Virtuoso - II", EssenceOfTheVirtuosoIIEffectId, modifiers: StatModifier.Add(StatType.Haste, values[GemValue.HasteBonus]))),
     ];
 
     public override GemColor Color => GemColor.Topaz;
-    protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
+    protected override IReadOnlyList<GemNode> CompiledNodes => AllNodes;
 
     protected override bool BindNode(Hero hero, GemNode node)
     {
@@ -61,7 +71,7 @@ public class Topaz : Gem
         }
     }
 
-    public static readonly AuraDef RoguesResurgenceCooldown = AuraDef.Internal("Rogue's Resurgence cooldown", 20.0);
+    public static readonly AuraDef RoguesResurgenceCooldown = AuraDef.Internal("Rogue's Resurgence cooldown", RoguesResurgenceCooldownSeconds);
 
     private bool _roguesBound;
 
@@ -76,7 +86,7 @@ public class Topaz : Gem
             if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value(GemValue.HealthThreshold)) return;
             var now = ctx.CurrentTime;
             if (hero.Auras.HasAura(RoguesResurgenceCooldown, now)) return;
-            hero.Auras.Apply(RoguesResurgenceCooldown, now);
+            hero.Auras.Apply(RoguesResurgenceCooldown.Lasting(node.Value(GemValue.Cooldown)), now);
             MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent));
         };
     }

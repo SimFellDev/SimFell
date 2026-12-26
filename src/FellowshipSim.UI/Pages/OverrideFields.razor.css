@@ -1,0 +1,87 @@
+.empty {
+  margin: 14px 0 0;
+}
+
+.override {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px 110px auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 8px 6px 14px;
+}
+
+.record {
+  font-weight: 600;
+}
+
+.record,
+.value,
+.game {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.game {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.override input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  font-size: 14px;
+}
+
+.edit-row .field-error {
+  margin: 0;
+  padding: 0 14px 10px;
+}
+
+.add-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 110px auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.add-row button {
+  height: 36px;
+  padding-block: 0;
+}
+
+@media (max-width: 720px) {
+  .override {
+    grid-template-columns: minmax(0, 1fr) 100px auto;
+  }
+
+  .record {
+    grid-column: 1;
+  }
+
+  .value {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .game {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+
+  .override input {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .override button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .add-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

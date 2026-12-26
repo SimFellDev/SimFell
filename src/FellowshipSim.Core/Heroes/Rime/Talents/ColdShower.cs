@@ -17,9 +17,9 @@ public partial class ColdShower : Talent
         if (comet == null) return;
         hero.OnChannelTick += (ability, target, _, ctx) =>
         {
-            if (ability is FreezingTorrent && target != null && ctx.Outcomes.RollProc(ProcKey, Constants.ChanneledBeamSingleDamageTalentOnTargetPulsatingAoeFreeCastProcChance, ctx))
+            if (ability is FreezingTorrent && target != null && ctx.Outcomes.RollProc(ProcKey, Tuned.ChanneledBeamSingleDamageTalentOnTargetPulsatingAoeFreeCastProcChance, ctx))
             {
-                comet.FreeCast(ctx, target, source: this, countsAsCast: true, impactDelaySeconds: ImpactDelaySeconds);
+                comet.FreeCast(ctx, target, source: this, countsAsCast: true, impactDelaySeconds: Tuned.ImpactDelaySeconds);
             }
         };
     }

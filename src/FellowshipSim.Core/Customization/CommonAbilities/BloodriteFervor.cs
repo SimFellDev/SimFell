@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Customization.CommonAbilities;
 
-public class BloodriteFervor : RelicPower
+public partial class BloodriteFervor : RelicPower
 {
     public const int AbilityId = 185;
     public const string AbilityName = "Bloodrite Fervor";
@@ -11,7 +13,11 @@ public class BloodriteFervor : RelicPower
 
     public const double BuffSeconds = 12.0;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().BuffSeconds));
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
     public BloodriteFervor(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {

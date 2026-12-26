@@ -1,0 +1,137 @@
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Core.Overrides
+@if (Overrides.Count == 0)
+{
+    <p class="meta empty">Every value is the game's.</p>
+}
+else
+{
+    <ol class="edit-rows">
+        @for (var i = 0; i < Overrides.Count; i++)
+        {
+            var index = i;
+            var entry = Overrides[index];
+            var record = _names?.RecordName(entry.Kind, entry.Record) ?? entry.Record;
+            var value = AppliedOverride.ValueText(entry.Value);
+            var game = _names?.Values(entry.Kind, entry.Record).FirstOrDefault(v => v.Name == entry.Value);
+            <li @key="index" class="edit-row">
+                <div class="override">
+                    <span class="record">@record</span>
+                    <span class="value">@value</span>
+                    <span class="game">Game @(game == null ? "–" : AbilityFields.Text(game.Default))</span>
+                    <input type="number" min="@game?.Least" max="@game?.Most" step="@StepOf(game)" aria-label="@record @value" @bind:get="(double?)entry.Amount" @bind:set="amount => SetAsync(index, amount)" />
+                    <button type="button" class="icon-button danger-button" data-tooltip="Remove" aria-label="Remove @record @value" @onclick="() => RemoveAsync(index)">
+                        <Icon Shape="IconShape.Bin" />
+                    </button>
+                </div>
+                @if (Problem?.Invoke(entry) is { } problem)
+                {
+                    <p class="field-error">@problem</p>
+                }
+            </li>
+        }
+    </ol>
+}
+<div class="add-row">
+    <label class="edit-field">
+        Kind
+        <select disabled="@(_names == null)" @bind:get="_kind" @bind:set="PickKind">
+            @foreach (var kind in EngineOverrideLine.Kinds)
+            {
+                <option @key="kind" value="@kind">@EngineOverrideLine.KindTitle(kind)</option>
+            }
+        </select>
+    </label>
+    <label class="edit-field">
+        Record
+        <select disabled="@(_names == null)" @bind:get="_record" @bind:set="PickRecord">
+            <option value="">Choose</option>
+            @foreach (var record in _records)
+            {
+                <option @key="record.Slug" value="@record.Slug">@record.Name</option>
+            }
+        </select>
+    </label>
+    <label class="edit-field">
+        Value
+        <select disabled="@(_record.Length == 0)" @bind:get="_value" @bind:set="PickValue">
+            <option value="">Choose</option>
+            @foreach (var value in Values)
+            {
+                <option @key="value.Name" value="@value.Name">@AppliedOverride.ValueText(value.Name)</option>
+            }
+        </select>
+    </label>
+    <label class="edit-field">
+        Number
+        <input type="number" min="@Chosen?.Least" max="@Chosen?.Most" step="@StepOf(Chosen)" disabled="@(_value.Length == 0)" @bind="_amount" />
+    </label>
+    <button type="button" class="secondary-button" disabled="@(_value.Length == 0)" @onclick="AddAsync">Add</button>
+</div>
+
+@code {
+    private const string WholeStep = "1", AnyStep = "any";
+
+    [Parameter, EditorRequired] public CharacterBuild? Build { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<EngineOverride> Overrides { get; set; } = [];
+
+    [Parameter] public Func<EngineOverride, string?>? Problem { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<EngineOverride>> OnChange { get; set; }
+
+    private string? _namesOf;
+    private OverrideNames? _names;
+    private IReadOnlyList<OverrideRecordName> _records = [];
+    private OverrideKind _kind;
+    private string _record = "", _value = "";
+    private double? _amount;
+
+    private IReadOnlyList<OverrideValueName> Values => _records.FirstOrDefault(r => r.Slug == _record)?.Values ?? [];
+
+    private OverrideValueName? Chosen => Values.FirstOrDefault(v => v.Name == _value);
+
+    private static string StepOf(OverrideValueName? value) => value is { IsWhole: true } ? WholeStep : AnyStep;
+
+    protected override void OnParametersSet()
+    {
+        var build = Build == null ? null : new SimcProfile(Build, "").Format();
+        if (build == _namesOf) return;
+        _namesOf = build;
+        _names = Build == null ? null : OverrideNames.Of(Build);
+        PickKind(_kind);
+    }
+
+    private void PickKind(OverrideKind kind)
+    {
+        _kind = kind;
+        _records = _names?.Records(kind) ?? [];
+        PickRecord("");
+    }
+
+    private void PickRecord(string? record)
+    {
+        _record = record ?? "";
+        PickValue("");
+    }
+
+    private void PickValue(string? value)
+    {
+        _value = value ?? "";
+        _amount = Chosen?.Default;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_amount is not { } amount) return;
+        var added = new EngineOverride(_kind, _record, _value, amount);
+        PickValue("");
+        await OnChange.InvokeAsync([.. Overrides, added]);
+    }
+
+    private Task SetAsync(int index, double? amount) => amount is { } number
+        ? OnChange.InvokeAsync([.. Overrides.Select((entry, i) => i == index ? entry with { Amount = number } : entry)])
+        : Task.CompletedTask;
+
+    private Task RemoveAsync(int index) => OnChange.InvokeAsync([.. Overrides.Where((_, i) => i != index)]);
+}

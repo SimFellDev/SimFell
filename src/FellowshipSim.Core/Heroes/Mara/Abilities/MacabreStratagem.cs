@@ -22,7 +22,7 @@ public partial class MacabreStratagem : MaraAbility
     {
         var now = ctx.CurrentTime;
         TriggerCooldown(ctx);
-        if (Mara.Auras.HasAura(MatriarchMacabre.Buff, now)) Mara.Auras.Extend(MatriarchMacabre.Buff, SimTime.FromSeconds(AbilityDuration));
-        else Mara.Auras.Apply(MatriarchMacabre.Buff.WithDuration(AbilityDuration), now);
+        if (Mara.Auras.HasAura(MatriarchMacabre.Buff, now)) Mara.Auras.Extend(MatriarchMacabre.Buff, SimTime.FromSeconds(Tuned.AbilityDuration));
+        else Mara.Auras.Apply(Tunings.Aura(MatriarchMacabre.Buff).WithDuration(Tuned.AbilityDuration), now);
     }
 }

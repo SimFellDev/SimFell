@@ -18,7 +18,7 @@ public partial class BrilliantFlash : XavianAbility
     public BrilliantFlash(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().DamageStrengthCoefficient;
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
@@ -44,14 +44,14 @@ public partial class BrilliantFlash : XavianAbility
             var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
             var others = 0;
             for (var i = 0; i < struck.Count; i++) if (struck[i] != target) others++;
-            var falloff = Falloff(others, TargetThreshold);
+            var falloff = Falloff(others, Tuned.TargetThreshold);
             for (var i = 0; i < struck.Count; i++)
             {
                 var enemy = struck[i];
-                var multiplier = enemy == target ? EnhancedMainTargetMultiplier : falloff;
+                var multiplier = enemy == target ? Tuned.EnhancedMainTargetMultiplier : falloff;
                 DealDamage(ctx, enemy, multiplier, onLanded: (c, dealt) => Dealt?.Invoke(c, enemy, dealt));
             }
-            hero.GainMana(Xavian.HeroMaxMana * EnhancedManaShare, ctx, target);
+            hero.GainMana(hero.Tuned.HeroMaxMana * Tuned.EnhancedManaShare, ctx, target);
         }
         else
         {
@@ -59,9 +59,9 @@ public partial class BrilliantFlash : XavianAbility
             SwiftReprievalConsumed?.Invoke(ctx);
             if (target is { IsSleeping: false }) DealDamage(ctx, target, onLanded: (c, dealt) => Dealt?.Invoke(c, target, dealt));
         }
-        var selfHeal = Heal(ctx, ctx.HeroMember, Constants.HealStrengthCoefficient * (enhanced ? Constants.SelfTargetHealScaler : 1.0));
+        var selfHeal = Heal(ctx, ctx.HeroMember, Tuned.HealStrengthCoefficient * (enhanced ? Tuned.SelfTargetHealScaler : 1.0));
         SelfHealed?.Invoke(ctx, selfHeal);
-        if (hero.RollBrilliantSpirit(ctx)) hero.GainMana(BrilliantSpiritMana, ctx);
+        if (hero.RollBrilliantSpirit(ctx)) hero.GainMana(Tuned.BrilliantSpiritMana, ctx);
         Flashed?.Invoke(ctx, target);
         hero.RaiseOffensiveAbilityUsed(ctx, this);
     }

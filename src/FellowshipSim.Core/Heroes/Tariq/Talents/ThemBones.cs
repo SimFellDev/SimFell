@@ -14,7 +14,7 @@ public partial class ThemBones : Talent
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability is not SkullCrusher || hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.ProcAddedCritChanceChance, ctx, cast.Target)) cast.CritChance += Constants.ProcAddedCritChanceAddedCritChance;
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcAddedCritChanceChance, ctx, cast.Target)) cast.CritChance += Tuned.ProcAddedCritChanceAddedCritChance;
         };
     }
 }

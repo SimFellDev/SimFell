@@ -9,13 +9,14 @@ public partial class SkitteringBlades : MaraAbility
 
     protected SkitteringBlades(Mara owner, int id, string name) : base(owner, id, name, AbilityCategory)
     {
-        BaseCoefficient = Constants.AgilityCoefficient;
-        EnergyCost = AbilityCost;
-        AoeTargetThreshold = Constants.NumTargetsDamageFalloffThreshold;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.AgilityCoefficient;
+        EnergyCost = tuned.AbilityCost;
+        AoeTargetThreshold = tuned.NumTargetsDamageFalloffThreshold;
         BreaksStealth = true;
         Hit += (in hit) =>
         {
-            if (hit.SimContext is { } ctx) GenerateComboPoints(ctx, hit.IsCrit ? Constants.ComboPointGainAtCrit : Constants.ComboPointGainPerHit, hit.Target);
+            if (hit.SimContext is { } ctx) GenerateComboPoints(ctx, hit.IsCrit ? Tuned.ComboPointGainAtCrit : Tuned.ComboPointGainPerHit, hit.Target);
         };
     }
 

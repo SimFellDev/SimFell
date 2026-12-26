@@ -4,8 +4,10 @@ public partial class ShiningHalo : XavianAbility
 {
     public const double BrillianceSeconds = 2.0;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2569,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.SelfIncomingDamageMultiplier));
+    public const int BuffEffectId = 2569;
+
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().SelfIncomingDamageMultiplier)));
 
     public double BonusDurationSeconds { get; set; }
 
@@ -20,18 +22,19 @@ public partial class ShiningHalo : XavianAbility
 
     public ShiningHalo(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.DamageStrengthCoefficient;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.DamageStrengthCoefficient;
         SetCooldown(AbilityCooldown);
-        ManaCost = AbilityCost;
+        ManaCost = tuned.AbilityCost;
         IgnoresGcd = true;
-        AoeTargetThreshold = Constants.DamageScalingTargetCountThreshold;
+        AoeTargetThreshold = tuned.DamageScalingTargetCountThreshold;
     }
 
     public bool IsActive(SimTime now) => now <= _endsAt && _halo > 0;
 
     public override void Connect()
     {
-        Xavian.BrilliantFlash.Flashed += (ctx, _) => Extend(ctx, BrillianceSeconds);
+        Xavian.BrilliantFlash.Flashed += (ctx, _) => Extend(ctx, Tuned.BrillianceSeconds);
     }
 
     public void Extend(SimulationContext ctx, double seconds)
@@ -50,7 +53,7 @@ public partial class ShiningHalo : XavianAbility
             CritMultiplierAt(now));
         Placed?.Invoke(ctx);
         var halo = ++_halo;
-        _endsAt = now + SimTime.FromSeconds(Constants.AoeDuration + BonusDurationSeconds);
+        _endsAt = now + SimTime.FromSeconds(Tuned.AoeDuration + BonusDurationSeconds);
         Xavian.Auras.Apply(Buff, now);
         Pulse(ctx);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
@@ -65,16 +68,16 @@ public partial class ShiningHalo : XavianAbility
                 return;
             }
             Pulse(haloContext);
-            haloContext.Schedule(SimTime.FromSeconds(Constants.AoePeriod), Next, AbilityName);
+            haloContext.Schedule(SimTime.FromSeconds(Tuned.AoePeriod), Next, AbilityName);
         }
-        ctx.Schedule(SimTime.FromSeconds(Constants.AoePeriod), Next, AbilityName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.AoePeriod), Next, AbilityName);
     }
 
     private void Pulse(SimulationContext ctx)
     {
         if (ctx.ActiveEnemies.Count == 0) return;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemies, ctx);
-        var falloff = Falloff(struck.Count, Constants.DamageScalingTargetCountThreshold);
+        var falloff = Falloff(struck.Count, Tuned.DamageScalingTargetCountThreshold);
         var now = ctx.CurrentTime;
         var total = 0.0;
         for (var i = 0; i < struck.Count; i++)

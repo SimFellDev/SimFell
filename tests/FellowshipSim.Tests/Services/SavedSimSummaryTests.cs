@@ -44,6 +44,39 @@ public sealed class SavedSimSummaryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_Healers_Summary_Has_The_Partys_Deaths_And_The_Healing_Deficit()
+    {
+        var healer = Saved(Result() with
+        {
+            MeanHps = 10_000,
+            Deaths = new DeathsReport(4.5, 0.9, 60, 0, []),
+            PartyDeaths = new PartyDeathsReport([new MemberDeathsReport("Helena", 5), new MemberDeathsReport("Mara", 1.25)]),
+            HealingDeficit = new HealingDeficitReport(900, 400, [new MemberHealingDeficitReport("Helena", 500)], []),
+        });
+
+        var summary = SavedSimSummary.Of(healer);
+
+        Assert.Null(summary.Ehrps);
+        Assert.Equal(string.Join(" · ", $"{10_000:N0} HPS", $"{4.5} deaths a fight", $"{10.75} party deaths a fight", "900 healing deficit"), summary.Values);
+        var store = new DiskBlobStore(_data);
+        var visitor = new Visitor("a1b2", OwnsDataFolder: false);
+        await store.WriteAsync(visitor.Key("results/s1.json"), JsonSerializer.Serialize(healer, Web));
+        Assert.Equal(summary, Assert.Single(await new SimResultLibrary(store).ListAsync(visitor)));
+    }
+
+    [Fact]
+    public void A_Summary_Has_The_Overrides_Of_Any_Run()
+    {
+        var overridden = Result() with { Overrides = [new AppliedOverride("override.ability.shield_slam.cooldown", "Shield Slam", "cooldown", 6, 5)] };
+        SimRun Run(SimResult result) => new("run", "", "Helena", "Default", "", "", result);
+
+        Assert.False(SavedSimSummary.Of(Saved(Result())).HasOverrides);
+        Assert.True(SavedSimSummary.Of(Saved(overridden)).HasOverrides);
+        Assert.True(SavedSimSummary.Of(Saved(Result()) with { Runs = [Run(Result()), Run(overridden)] }).HasOverrides);
+        Assert.False(SavedSimSummary.Of(Saved(Result()) with { Runs = [Run(Result())] }).HasOverrides);
+    }
+
+    [Fact]
     public void A_Result_With_Some_Values_Lists_Only_Those()
     {
         var summary = SavedSimSummary.Of(Saved(Result() with { MeanDtps = 1000, Deaths = new DeathsReport(0, 0, null, 0, []) }));

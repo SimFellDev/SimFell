@@ -8,9 +8,9 @@ public partial class UnfoldingDoom : AeonaAbility
 
     public const double DebuffSeconds = 20.0;
 
-    public static readonly AuraDef Debuff = AuraDef.Effect(AbilityName, DebuffEffectId, DebuffSeconds);
+    public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, DebuffEffectId, t.Of<Tuning>().DebuffSeconds));
 
-    public double DebuffDurationSeconds { get; set; } = DebuffSeconds;
+    public double DebuffDurationSeconds { get; set; }
 
     public event Action<SimulationContext>? Cast;
 
@@ -18,22 +18,25 @@ public partial class UnfoldingDoom : AeonaAbility
 
     public UnfoldingDoom(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectCoefficient;
+        BaseCoefficient = tuned.IntellectCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
-        ManaCost = AbilityCost;
+        ManaCost = tuned.AbilityCost;
+        DebuffDurationSeconds = tuned.DebuffSeconds;
+        var debuff = Tunings.Aura(Debuff);
         Dealt += (ctx, target, dealt, crit) =>
         {
-            GainChrona(ctx, crit, Constants.ResourceGain, Constants.ResourceGainCrit, target);
+            GainChrona(ctx, crit, Tuned.ResourceGain, Tuned.ResourceGainCrit, target);
             Aeona.Relay(ctx, this, dealt);
-            target.Auras.Apply(Debuff.WithDuration(DebuffDurationSeconds), ctx.CurrentTime);
+            target.Auras.Apply(debuff.WithDuration(DebuffDurationSeconds), ctx.CurrentTime);
             Doomed?.Invoke(ctx, target);
         };
-        owner.TargetDamageMultipliers.Add((enemy, now) => enemy.Auras.HasAura(Debuff, now) ? DamageTakenMultiplier : 1.0);
+        owner.TargetDamageMultipliers.Add((enemy, now) => enemy.Auras.HasAura(Debuff, now) ? Tuned.DamageTakenMultiplier : 1.0);
     }
 
-    public void ScaleCooldown(double multiplier) => SetCooldown(AbilityCooldown * multiplier);
+    public void ScaleCooldown(double multiplier) => ChangeCooldown(multiplier);
 
     public bool IsActive(SimulationContext ctx)
     {

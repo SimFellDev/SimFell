@@ -7,6 +7,6 @@ public partial class IronSentinel : Legendary
 {
     public override void Bind(Hero hero)
     {
-        if (hero is Helena && hero.GetAbility<HoldTheLine>() is { } holdTheLine) holdTheLine.UseChargesWithHaste(Constants.ChargesNumCharges);
+        if (hero is Helena && hero.GetAbility<HoldTheLine>() is { } holdTheLine) holdTheLine.UseChargesWithHaste(Tuned.ChargesNumCharges);
     }
 }

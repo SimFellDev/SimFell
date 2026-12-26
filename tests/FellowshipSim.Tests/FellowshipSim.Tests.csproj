@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FellowshipSim.Cli\FellowshipSim.Cli.csproj" />
+    <ProjectReference Include="..\..\src\FellowshipSim.Codex.Generators\FellowshipSim.Codex.Generators.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Core\FellowshipSim.Core.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Core.Generators\FellowshipSim.Core.Generators.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />

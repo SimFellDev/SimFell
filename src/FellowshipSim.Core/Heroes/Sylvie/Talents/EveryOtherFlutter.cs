@@ -6,7 +6,8 @@ public partial class EveryOtherFlutter : Talent
 {
     public const int BuffEffectId = 3131;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.ManaCostReduceBuffOnOtherAbilityCommitBuffDuration);
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId,
+        t.Of<Tuning>().ManaCostReduceBuffOnOtherAbilityCommitBuffDuration));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -21,6 +22,6 @@ public partial class EveryOtherFlutter : Talent
             else if (ability == sylvie.RestoreLife) hero.Auras.Remove(Buff, now);
         };
         sylvie.ManaCostMultipliers.Add((ability, now) => ability is FluttercallRestoreLife && hero.Auras.HasAura(Buff, now)
-            ? Constants.PinkButterflyDoubleTalentManaCostReduceBuffOnOtherAbilityCommitManaCostScaler : 1.0);
+            ? Tuned.PinkButterflyDoubleTalentManaCostReduceBuffOnOtherAbilityCommitManaCostScaler : 1.0);
     }
 }

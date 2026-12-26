@@ -10,14 +10,26 @@ using FellowshipSim.Engine.Simc;
 namespace FellowshipSim.Cli;
 
 public sealed record CliOptions(IReadOnlyList<string> ProfilePaths, IReadOnlyList<string> Lines, CliOutputFormat Format, string? ImportFightPath = null,
-    string? Player = null, bool PrintProfile = false, string? OutputPath = null)
+    string? Player = null, bool PrintProfile = false, string? OutputPath = null, RankingOptions? Ranking = null,
+    IReadOnlyList<string>? OverrideLines = null)
 {
     public static CliOptions Of(ParseResult parse)
     {
         var command = (SimfellCommand)parse.RootCommandResult.Command;
         return new CliOptions(parse.GetRequiredValue(command.Profile), [.. command.Lines(parse)],
             Enum.Parse<CliOutputFormat>(parse.GetRequiredValue(command.Format), ignoreCase: true), parse.GetValue(command.ImportFight),
-            parse.GetValue(command.Player), parse.GetValue(command.PrintProfile), parse.GetValue(command.Output));
+            parse.GetValue(command.Player), parse.GetValue(command.PrintProfile), parse.GetValue(command.Output), RankingArguments.Of(parse),
+            [.. (parse.GetValue(command.Override) ?? []).Select(o => EngineOverrideLine.Prefix + o)]);
+    }
+
+    public string WithOverrides(string fileText) => string.Concat((OverrideLines ?? []).Select(l => l + "\n")) + fileText;
+
+    public string ProblemText(FormatException exception)
+    {
+        if (OverrideLines is not { Count: > 0 } lines || exception is not SimcLineException problem) return exception.Message;
+        return problem.Line <= lines.Count
+            ? $"--override {lines[problem.Line - 1][EngineOverrideLine.Prefix.Length..]}: {problem.Problem}."
+            : new SimcLineException(problem.Part, problem.Line - lines.Count, problem.Text, problem.Problem).Message;
     }
 
     public async Task<ImportedSim> ImportAsync(string profileText, LocalSimEngine engine, CancellationToken ct = default)

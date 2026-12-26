@@ -10,10 +10,10 @@ public partial class GreaterShockwave : Talent
     public override void Bind(Hero hero)
     {
         if (hero is not Helena helena || hero.GetAbility<Shockwave>() is not { } shockwave) return;
-        shockwave.BonusToughnessShare += Constants.IncreasedToughnessAndDamageAdditionalToughnessBasedOnMax;
+        shockwave.BonusToughnessShare += Tuned.IncreasedToughnessAndDamageAdditionalToughnessBasedOnMax;
         hero.OnCastResolving += cast =>
         {
-            if (cast.Ability is Shockwave) cast.DamageMultiplier *= 1.0 + Constants.IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness * helena.ToughnessShare;
+            if (cast.Ability is Shockwave) cast.DamageMultiplier *= 1.0 + Tuned.IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness * helena.ToughnessShare;
         };
     }
 }

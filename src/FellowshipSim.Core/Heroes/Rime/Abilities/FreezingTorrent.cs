@@ -7,9 +7,11 @@ public partial class FreezingTorrent : RimeAbility
     public FreezingTorrent(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectCoefficientPerTick;
+        var tuned = Tunings.Of<Tuning>();
+        BaseCoefficient = tuned.IntellectCoefficientPerTick;
+        _soulfrostTorrent = Tunings.Of<SoulfrostTorrent.Tuning>();
         SetCooldown(AbilityCooldown);
-        SetChannel(AbilityChannelTime, AbilityChannelTick);
+        SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ChannelTicksOnStart = true;
         ChannelPartialFinalTick = true;
         ChannelFinalTickAlways = true;
@@ -17,6 +19,7 @@ public partial class FreezingTorrent : RimeAbility
 
     public void ExtendChannel(double seconds) => ChannelDuration += SimTime.FromSeconds(seconds);
 
+    private readonly SoulfrostTorrent.Tuning _soulfrostTorrent;
     private bool _soulfrost;
     private FlightOfTheNavir? _flightOfTheNavir;
 
@@ -25,7 +28,7 @@ public partial class FreezingTorrent : RimeAbility
     public bool FullFinalTick { get; set; }
 
     public override double ChannelTickPeriodFor(SimulationContext ctx) =>
-        _soulfrost ? ChannelTickPeriodSeconds / SoulfrostTorrent.Constants.ChannelTickRateIncrease : ChannelTickPeriodSeconds;
+        _soulfrost ? ChannelTickPeriodSeconds / _soulfrostTorrent.ChannelTickRateIncrease : ChannelTickPeriodSeconds;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -40,13 +43,13 @@ public partial class FreezingTorrent : RimeAbility
     {
         if (FullFinalTick) fraction = 1.0;
         _flightOfTheNavir?.CommandSwallow(ctx);
-        Rime.AddAnima(Constants.ResourceGainPerTick, ctx, target);
+        Rime.AddAnima(Tuned.ResourceGainPerTick, ctx, target);
         if (!_soulfrost)
         {
             DealDamage(ctx, target, damageMultiplier: fraction);
             return;
         }
-        DealDamage(ctx, target, damageMultiplier: fraction * SoulfrostTorrent.TickDamageScale(Owner, ctx.CurrentTime),
-            extraCritChance: SoulfrostTorrent.Constants.CritChance);
+        DealDamage(ctx, target, damageMultiplier: fraction * (_soulfrostTorrent.DamageScaleBase + Owner.CritChance(ctx.CurrentTime)),
+            extraCritChance: _soulfrostTorrent.CritChance);
     }
 }

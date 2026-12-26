@@ -8,15 +8,16 @@ public partial class RagingTempest : TariqAbility
     public const int MaxStacks = 20;
     public const double LandingSeconds = 0.30;
 
-    public static readonly AuraDef Buff = AuraDef.Effect("Raging Tempest", BuffEffectId, BuffSeconds, MaxStacks,
-        StatModifier.Add(StatType.Expertise, Constants.PulsatingSingleDamageSelfBuffCritChanceIncreasePerStack)) with { ReapplyKeepsExpiry = true };
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Raging Tempest", BuffEffectId,
+        t.Of<Tuning>().BuffSeconds, t.Of<Tuning>().MaxStacks,
+        StatModifier.Add(StatType.Expertise, t.Of<Tuning>().PulsatingSingleDamageSelfBuffCritChanceIncreasePerStack)) with { ReapplyKeepsExpiry = true });
 
     private readonly RagingCurrents _currents;
 
     public RagingTempest(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         BaseCoefficient = Coefficient;
-        AoeTargetThreshold = Constants.AoeImpactTargetThresholdForDamageScale;
+        AoeTargetThreshold = Tunings.Of<Tuning>().AoeImpactTargetThresholdForDamageScale;
         IgnoresGcd = true;
         _currents = new RagingCurrents(owner);
     }
@@ -39,10 +40,10 @@ public partial class RagingTempest : TariqAbility
         hero.ActivateSpiritOfHeroism(ctx);
         hero.Auras.Remove(ThunderCall.Buff, ctx.CurrentTime);
         hero.Auras.Apply(Buff, ctx.CurrentTime);
-        ctx.Schedule(SimTime.FromSeconds(LandingSeconds),
+        ctx.Schedule(SimTime.FromSeconds(Tuned.LandingSeconds),
             c => DealAoeDamage(c, WildSwing.AreaAround(c, target), extraCritChance: hero.LightningCritChance), Name);
 
-        PeriodicEffect.BeginHasted(ctx, hero, RagingCurrents.AbilityName, BuffSeconds, RagingCurrents.PeriodSeconds,
+        PeriodicEffect.BeginHasted(ctx, hero, RagingCurrents.AbilityName, Tuned.BuffSeconds, _currents.Tuned.PeriodSeconds,
             tickOnStart: false, partialFinalTick: false, onTick: (c, _) => _currents.Strike(c), damageLogId: _currents.DamageLogId);
     }
 }

@@ -20,7 +20,7 @@ public partial class CrimsonStrikes : Talent
         {
             if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 1.0;
             hero.Auras.Remove(Buff, ctx.CurrentTime);
-            return Constants.DashAttackTalentDamageMultiplier;
+            return Tuned.DashAttackTalentDamageMultiplier;
         });
         gunde.RendPulse += (ctx, _) => hero.Auras.Remove(Buff, ctx.CurrentTime);
     }

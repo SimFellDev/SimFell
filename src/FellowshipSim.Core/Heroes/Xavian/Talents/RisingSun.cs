@@ -14,7 +14,7 @@ public partial class RisingSun : Talent
         var xavian = (Xavian)hero;
         xavian.GetAbility<Omnistrike>()!.Struck += ctx =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Constants.AoeMeleeTalentResetCdAtTargetInstantAoeProcChance, ctx)) xavian.CooldownOf(xavian.SolarBlades).ResetAll();
+            if (ctx.Outcomes.RollProc(ProcKey, Tuned.AoeMeleeTalentResetCdAtTargetInstantAoeProcChance, ctx)) xavian.CooldownOf(xavian.SolarBlades).ResetAll();
         };
     }
 }

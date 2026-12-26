@@ -12,9 +12,7 @@ public class HealerPartyTests
 {
     private static readonly DamageTakenShares Shares = new(0.1, 0.2, 0.3);
 
-    private readonly record struct PullLook(double At, double TankShare, bool ArcherDead);
-
-    private readonly record struct RevivalLook(double At, bool AllAlive, bool AllFull, double Spirit);
+    private readonly record struct PullLook(double At, double TankShare, double ArcherShare);
 
     private static EnemyFightSetup HealerFight()
     {
@@ -129,7 +127,7 @@ public class HealerPartyTests
     }
 
     private static MonteCarloResult HealerDungeon(string pulls, Action<SimulationContext> schedule, IReadOnlyList<PartyMemberSpec> party,
-        double startingSpirit = 0, int iterations = 1)
+        int iterations = 1)
     {
         var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\n{pulls}");
         var sim = new MonteCarloSimulator(() =>
@@ -138,7 +136,7 @@ public class HealerPartyTests
             hero.FightBegun += ctx => schedule(ctx);
             return hero;
         }, AplParser.ParseScript("actions=variable,name=idle,value=1"));
-        var options = new FightOptions(Dungeon: dungeon, StartingSpirit: startingSpirit) { Party = party, IncomingDamage = true, Pattern = DamagePattern.None };
+        var options = new FightOptions(Dungeon: dungeon) { Party = party, IncomingDamage = true, Pattern = DamagePattern.None };
         return sim.Run(SimTime.FromSeconds(600), iterations: iterations, degreeOfParallelism: 1, fight: options);
     }
 
@@ -146,7 +144,7 @@ public class HealerPartyTests
         [new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0, 0, 0)), new("Archer", Role.Dps, "Elarion", 450, 300)];
 
     [Fact]
-    public void A_Pull_After_Downtime_Starts_With_The_Party_Alive_At_Full_Health_And_A_Chained_Pull_Keeps_It()
+    public void A_Pull_After_Downtime_Starts_With_The_Party_At_Full_Health_And_A_Chained_Pull_Keeps_It()
     {
         var seen = new List<PullLook>();
         HealerDungeon(
@@ -155,11 +153,11 @@ public class HealerPartyTests
             + "pull.3=/duration=30,chain_with=2\npull.3+=/count=1,name=Imp,hit_points=1000",
             ctx =>
             {
-                void Look(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add(new PullLook(at, c.Party[1].Health.Share, c.Party[2].Health.IsDead)));
+                void Look(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add(new PullLook(at, Math.Round(c.Party[1].Health.Share, 9), Math.Round(c.Party[2].Health.Share, 9))));
                 void Hurt(double at) => ctx.ScheduleAt(SimTime.FromSeconds(at), c =>
                 {
                     c.Party[1].Health.Lose(c.Party[1].Health.Max / 2, c);
-                    c.Kill(c.Party[2]);
+                    c.Party[2].Health.Lose(c.Party[2].Health.Max / 4, c);
                 });
                 Hurt(10);
                 Look(49);
@@ -168,36 +166,6 @@ public class HealerPartyTests
                 Look(85);
             }, Party);
 
-        Assert.Equal([new PullLook(49.0, 0.5, true), new PullLook(51.0, 1.0, false), new PullLook(85.0, 0.5, true)], seen.Select(s => s with { TankShare = Math.Round(s.TankShare, 9) }));
-    }
-
-    [Fact]
-    public void With_Every_Member_Dead_The_Party_Revives_At_Full_Health_Eight_Seconds_Later()
-    {
-        var seen = new List<RevivalLook>();
-        var result = HealerDungeon(
-            "pull.1=/duration=100\npull.1+=/count=1,name=Barbarous Lasher,creature=128,hit_points=1000000",
-            ctx =>
-            {
-                ctx.ScheduleAt(SimTime.FromSeconds(20), c =>
-                {
-                    foreach (var member in c.Party) c.Kill(member);
-                });
-                foreach (var at in new[] { 27.999, 28.001 })
-                {
-                    ctx.ScheduleAt(SimTime.FromSeconds(at), c => seen.Add(new RevivalLook(at, c.Party.All(m => !m.Health.IsDead),
-                        c.Party.All(m => m.Health.Current == m.Health.Max), c.Player.ResourceAmount(Hero.SpiritPoints))));
-                }
-            }, Party, startingSpirit: 40);
-
-        Assert.Equal(8, PartyRevival.Seconds);
-        Assert.Equal(0.75, PartyRevival.SpiritShare);
-        Assert.False(seen[0].AllAlive);
-        Assert.False(seen[0].AllFull);
-        Assert.True(seen[1].AllAlive);
-        Assert.True(seen[1].AllFull);
-        Assert.True(seen[0].Spirit > 40);
-        Assert.Equal(seen[0].Spirit * 0.75, seen[1].Spirit, 0.05);
-        Assert.Equal(1, result.PartyDeaths!.FightsWithEveryMemberDead);
+        Assert.Equal([new PullLook(49.0, 0.5, 0.75), new PullLook(51.0, 1.0, 1.0), new PullLook(85.0, 0.5, 0.75)], seen);
     }
 }

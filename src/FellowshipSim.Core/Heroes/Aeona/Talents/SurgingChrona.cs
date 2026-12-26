@@ -8,6 +8,6 @@ public partial class SurgingChrona : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        aeona.FleetingHour.Cast += ctx => aeona.GainResource(Aeona.Chrona, Constants.FullResourcesResourceIncrease, ctx);
+        aeona.FleetingHour.Cast += ctx => aeona.GainResource(Aeona.Chrona, Tuned.FullResourcesResourceIncrease, ctx);
     }
 }

@@ -12,6 +12,7 @@ const string ScaleCommand = "scale";
 const string ScaleRunCommand = "scale-run";
 const string ProfileCommand = "profile";
 const string HeroCommand = "hero";
+const string RankCommand = "rank";
 const string JobOption = "--job";
 const string JobShortOption = "-j";
 const string DefaultProfileSeconds = "30";
@@ -35,6 +36,9 @@ switch (args.FirstOrDefault())
         return;
     case ProfileCommand:
         Profile(args.ElementAtOrDefault(1) ?? Fight.SingleTargetWorkload, double.Parse(args.ElementAtOrDefault(ProfileSecondsArgument) ?? DefaultProfileSeconds, System.Globalization.CultureInfo.InvariantCulture));
+        return;
+    case RankCommand:
+        await Rankings.RunAsync(args);
         return;
     case HeroCommand:
         FirstHero();

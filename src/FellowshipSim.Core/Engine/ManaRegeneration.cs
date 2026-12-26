@@ -28,9 +28,10 @@ public sealed class ManaRegeneration
 
     public List<Func<SimTime, double>> Multipliers { get; } = new();
 
-    public double TickPeriod(SimTime now)
+    public double TickPeriod(SimulationContext ctx)
     {
-        var seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now) ? TickSeconds * SpiritOfHeroismTickTimeMultiplier : TickSeconds;
+        var tickSeconds = ctx.ActiveEnemies.Count > 0 ? TickSeconds : OutOfCombatTickSeconds;
+        var seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, ctx.CurrentTime) ? tickSeconds * SpiritOfHeroismTickTimeMultiplier : tickSeconds;
         var frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - Tolerance.CountRounding);
         return Math.Max(1.0, frames) * PeriodicEffect.ServerFrameSeconds;
     }
@@ -38,23 +39,21 @@ public sealed class ManaRegeneration
     public double PerTick(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        var perTick = _mana.Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
+        var perTick = _hero.Resources.Get(_mana).Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
         for (var i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](now);
         if (_hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now)) perTick *= SpiritOfHeroismRateMultiplier;
         return perTick;
     }
 
-    public double PerSecond(SimulationContext ctx) => PerTick(ctx) / TickPeriod(ctx.CurrentTime);
+    public double PerSecond(SimulationContext ctx) => PerTick(ctx) / TickPeriod(ctx);
 
     public void Start(SimulationContext ctx)
     {
-        if (TickSeconds != OutOfCombatTickSeconds)
-            throw new InvalidOperationException($"{_hero.Name}'s Mana ticks every {TickSeconds} s in combat and {OutOfCombatTickSeconds} s out of it.");
         void Tick(SimulationContext context)
         {
             _hero.GainResource(_mana, PerTick(context), context);
-            context.Schedule(SimTime.FromSeconds(TickPeriod(context.CurrentTime)), Tick, "Mana regeneration");
+            context.Schedule(SimTime.FromSeconds(TickPeriod(context)), Tick, "Mana regeneration");
         }
-        ctx.Schedule(SimTime.FromSeconds(TickPeriod(ctx.CurrentTime)), Tick, "Mana regeneration");
+        ctx.Schedule(SimTime.FromSeconds(TickPeriod(ctx)), Tick, "Mana regeneration");
     }
 }

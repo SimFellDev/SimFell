@@ -7,7 +7,7 @@ public partial class TheVehement : Glyph
     private static readonly TallyName DamageTallyName = TallyName.Of(DamageName);
     public const int CounterEffectId = 3194;
 
-    public const double MarkSeconds = 3.0;
+    public static readonly double MarkSeconds = 3.0;
 
     private readonly record struct CastMark(SimulationContext? Fight, SimTime Time);
 
@@ -16,8 +16,8 @@ public partial class TheVehement : Glyph
 
     public override void Bind(Hero hero)
     {
-        var threshold = (int)ForRank(Constants.CounterThresholdByRank);
-        const double critCap = Constants.CritChanceThreshold;
+        var threshold = (int)ForRank(Tuned.CounterThresholdByRank);
+        var critCap = Tuned.CritChanceThreshold;
         var counter = hero.Register(AuraDef.Effect(GlyphName, CounterEffectId, maxStacks: threshold - 1));
         var damageId = LogIds.Effect(DamageEffectId);
         var basicIds = hero.Abilities.Where(a => a.Category == AbilityCategory.Basic).Select(a => a.DamageLogId).ToHashSet();
@@ -43,7 +43,7 @@ public partial class TheVehement : Glyph
             var ctx = dmg.SimContext;
             var enemies = ctx.Outcomes.SelectTargets(damageId, ctx.ActiveEnemies, ctx);
             if (enemies.Count == 0) return;
-            var falloff = enemies.Count > Constants.TargetCountScaling ? Math.Sqrt((double)Constants.TargetCountScaling / enemies.Count) : 1.0;
+            var falloff = enemies.Count > Tuned.TargetCountScaling ? Math.Sqrt((double)Tuned.TargetCountScaling / enemies.Count) : 1.0;
             var damage = dmg.Amount * (1.0 + Math.Min(hero.CritChance(dmg.Timestamp), critCap)) * falloff;
             foreach (var enemy in enemies)
             {

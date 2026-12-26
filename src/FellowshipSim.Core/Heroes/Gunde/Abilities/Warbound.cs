@@ -5,7 +5,7 @@ public partial class Warbound : GundeAbility
 
     public Warbound(Gunde owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        BaseCoefficient = Constants.StrengthCoefficient;
+        BaseCoefficient = Tunings.Of<Tuning>().StrengthCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges);
         IgnoresGcd = true;
     }

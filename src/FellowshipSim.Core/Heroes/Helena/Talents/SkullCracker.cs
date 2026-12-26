@@ -10,7 +10,7 @@ public partial class SkullCracker : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<ShieldThrow>() is not { } shieldThrow) return;
-        shieldThrow.CritChanceBonus += Constants.BouncyProjectileTalentIncreasedCritChanceAdditionalCritChance;
-        shieldThrow.FirstHitMultipliers.Add(_ => Constants.FirstHitDamageDamageIncrease);
+        shieldThrow.CritChanceBonus += Tuned.BouncyProjectileTalentIncreasedCritChanceAdditionalCritChance;
+        shieldThrow.FirstHitMultipliers.Add(_ => Tuned.FirstHitDamageDamageIncrease);
     }
 }

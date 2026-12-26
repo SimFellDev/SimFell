@@ -6,7 +6,7 @@ public partial class AssassinsGuile : Talent
 {
     public const int EffectId = 2245;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, EffectId, Constants.SpenderIncreasedDamageDuration) with { KeepsOnDeath = true };
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, EffectId, t.Of<Tuning>().SpenderIncreasedDamageDuration) with { KeepsOnDeath = true });
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,7 +17,7 @@ public partial class AssassinsGuile : Talent
         mara.AttackedFromStealth += (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime);
         hero.OnCastResolving += cast =>
         {
-            if (cast.Ability is QueensFang or ArachnidAssault && hero.Auras.HasAura(Buff, cast.Time)) cast.DamageMultiplier *= Constants.StealthTalentSpenderIncreasedDamageDamageMultiplier;
+            if (cast.Ability is QueensFang or ArachnidAssault && hero.Auras.HasAura(Buff, cast.Time)) cast.DamageMultiplier *= Tuned.StealthTalentSpenderIncreasedDamageDamageMultiplier;
         };
     }
 }

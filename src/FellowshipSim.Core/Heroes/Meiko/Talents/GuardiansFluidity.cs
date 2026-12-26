@@ -11,6 +11,6 @@ public partial class GuardiansFluidity : Talent
     {
         if (hero is not Meiko meiko) return;
         meiko.Finished += (ctx, _, _) =>
-            hero.ReduceCooldown<StoneShield>(SimTime.FromSeconds(Constants.CooldownReductionInSeconds), ctx.CurrentTime);
+            hero.ReduceCooldown<StoneShield>(SimTime.FromSeconds(Tuned.CooldownReductionInSeconds), ctx.CurrentTime);
     }
 }

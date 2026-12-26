@@ -7,8 +7,8 @@ public partial class SecondWind : Talent
 
     public const double MaxHealthShare = 0.3;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.ToughnessBuffDuration,
-        modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, Constants.ToughnessBuffStrengthMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().ToughnessBuffDuration,
+        modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, t.Of<Tuning>().ToughnessBuffStrengthMultiplier)));
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -23,7 +23,7 @@ public partial class SecondWind : Talent
         {
             if (hero.FollowsLog) return;
             reduced += amount;
-            var threshold = MaxHealthShare * ctx.HeroMember.Health.Max;
+            var threshold = Tuned.MaxHealthShare * ctx.HeroMember.Health.Max;
             if (threshold <= 0 || reduced < threshold) return;
             reduced -= threshold;
             hero.Auras.Apply(Buff, ctx.CurrentTime);

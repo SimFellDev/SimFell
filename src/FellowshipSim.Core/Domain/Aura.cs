@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Domain;
 
@@ -47,6 +48,18 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
         var mask = 0UL;
         for (var i = 0; i < modifiers.Count; i++) mask |= MaskOf(modifiers[i].Type);
         return mask;
+    }
+
+    internal RetunedAura? Retuned { get; init; }
+
+    public static AuraDef Tuned(Func<Tunings, AuraDef> make) => new RetunedAura(make).Compiled;
+
+    internal AuraDef OverAtOnce() => this with { Duration = SimTime.Zero, ExpiryLagSeconds = 0 };
+
+    internal AuraDef Lasting(double seconds)
+    {
+        var duration = SimTime.FromSeconds(seconds);
+        return duration == SimTime.Zero ? OverAtOnce() : duration == Duration ? this : this with { Duration = duration };
     }
 
     public AuraDef WithDuration(double seconds) => this with { Duration = SimTime.FromSeconds(seconds) };
@@ -191,8 +204,11 @@ public class AuraContainer
 
     public const double ExpiryLagSeconds = 1.0 / 60.0;
 
+    internal Tunings? Tunings { get; set; }
+
     public Aura Apply(AuraDef def, SimTime now, int stacks = 1, int? setStacks = null)
     {
+        if (Tunings is { } tunings) def = tunings.Aura(def);
         CleanExpired(now);
         var expires = def.Duration == SimTime.Infinite ? SimTime.Infinite : now + def.Duration + SimTime.FromSeconds(def.ExpiryLagSeconds);
         if (Find(def) is { } existing)

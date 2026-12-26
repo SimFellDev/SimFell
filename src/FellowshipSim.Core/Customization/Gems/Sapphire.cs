@@ -13,39 +13,36 @@ public class Sapphire : Gem
 
     public const int ResonatingSoulEffectId = 1929;
 
-    public const double ResonatingSoulSmallPerPercent = 0.001;
+    private static double ResonatingSoulStepPercent(GemNode node) => Percentage.PerFraction * node.Value(GemValue.HealthInterval);
 
-    public const double ResonatingSoulMediumPerPercent = 0.003;
-
-    public const int ResonatingSoulStepPercent = 10;
-
-    public static int ResonatingSoulSteps(double healthShare) =>
-        (int)Math.Floor(Math.Round(Percentage.PerFraction * (1.0 - healthShare), MidpointRounding.AwayFromZero) / ResonatingSoulStepPercent);
+    private static int ResonatingSoulSteps(GemNode node, double healthShare) => node.Value(GemValue.HealthInterval) <= 0
+        ? 0
+        : (int)Math.Floor(Math.Round(Percentage.PerFraction * (1.0 - healthShare), MidpointRounding.AwayFromZero) / ResonatingSoulStepPercent(node));
 
     public static AuraDef? ResonatingSoulAura(GemNode node, double healthShare) =>
-        ResonatingSoulSteps(healthShare) <= 0
+        ResonatingSoulSteps(node, healthShare) <= 0
             ? null
             : AuraDef.Effect(node.Name, ResonatingSoulEffectId, 0, 1,
                 StatModifier.More(StatType.IncomingDamageMultiplier, ResonatingSoulMultiplier(node, healthShare)));
 
     public static double ResonatingSoulMultiplier(GemNode node, double healthShare)
     {
-        var steps = ResonatingSoulSteps(healthShare);
+        var steps = ResonatingSoulSteps(node, healthShare);
         if (steps <= 0) return 1.0;
-        var perPercent = node.IsRankTwo ? ResonatingSoulMediumPerPercent : ResonatingSoulSmallPerPercent;
-        return 1.0 - steps * ResonatingSoulStepPercent * perPercent;
+        var stepPercent = ResonatingSoulStepPercent(node);
+        return Math.Max(0.0, 1.0 - steps * stepPercent * (node.Value(GemValue.DamageReduction) / stepPercent));
     }
 
     public static readonly GemNode[] AllNodes =
     [
         new(294, AncestralSurgeSlot, "Ancestral Surge", 80, NodeValues(new(GemValue.SpiritPointsBonus, 10), new(GemValue.PrimaryStatBonus, 0.08)),
-            AuraDef.Effect("Ancestral Surge", AncestralSurgeEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.08))),
+            values => AuraDef.Effect("Ancestral Surge", AncestralSurgeEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.0 + values[GemValue.PrimaryStatBonus]))),
         new(276, MysticsIntuitionSlot, "Mystic's Intuition", 150, NodeValues(new(GemValue.StaminaBonus, 4), new(GemValue.SpiritBonus, 8))),
         new(304, ResonatingSoulSlot, "Resonating Soul", 220, NodeValues(new(GemValue.HealthInterval, 0.1), new(GemValue.DamageReduction, 0.01))),
         new(286, OraclesForesightSlot, "Oracle's Foresight", 300, NodeValues(new GemNodeValue(GemValue.SpiritBonus, 0.02))),
         new(308, BlessingOfTheProphetSlot, "Blessing of the Prophet", 450, NodeValues(new(GemValue.CostReduction, 0.05), new(GemValue.DurationBonus, 6))),
         new(295, AncestralSurgeSlot + SlotsPerRank, "Ancestral Surge - II", 600, NodeValues(new(GemValue.SpiritPointsBonus, 30), new(GemValue.PrimaryStatBonus, 0.24)),
-            AuraDef.Effect("Ancestral Surge - II", AncestralSurgeIIEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.24))),
+            values => AuraDef.Effect("Ancestral Surge - II", AncestralSurgeIIEffectId, modifiers: StatModifier.More(StatType.PrimaryAttributeMultiplier, 1.0 + values[GemValue.PrimaryStatBonus]))),
         new(277, MysticsIntuitionSlot + SlotsPerRank, "Mystic's Intuition - II", 800, NodeValues(new(GemValue.StaminaBonus, 12), new(GemValue.SpiritBonus, 24))),
         new(305, ResonatingSoulSlot + SlotsPerRank, "Resonating Soul - II", 1000, NodeValues(new(GemValue.HealthInterval, 0.1), new(GemValue.DamageReduction, 0.03))),
         new(287, OraclesForesightSlot + SlotsPerRank, "Oracle's Foresight - II", 1250, NodeValues(new GemNodeValue(GemValue.SpiritBonus, 0.06))),
@@ -53,7 +50,7 @@ public class Sapphire : Gem
     ];
 
     public override GemColor Color => GemColor.Sapphire;
-    protected override IReadOnlyList<GemNode> NodeTable => AllNodes;
+    protected override IReadOnlyList<GemNode> CompiledNodes => AllNodes;
 
     public double HeroismDurationBonus { get; private set; }
 
