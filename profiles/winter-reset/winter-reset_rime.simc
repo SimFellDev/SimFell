@@ -12,9 +12,9 @@ stat_enchant_counts=crit_haste:15/expertise_haste:3
 relic1=orb_of_awakened_gaze,id=5925,tempers=8
 relic2=orb_of_hidden_riches,id=5921,tempers=8
 legendary=frostwyrms_spite,id=5899
-weapon=frozen_staff_of_anzhyr,id=5986,tempers=8
+weapon=void_touched_conduit,id=5980,tempers=8
 head=harbinger_of_winter_helm,id=5899,tempers=0
-shoulders=starlight_epaulets,id=5954,tempers=8
+shoulders=dusklight_amice,id=5952,tempers=8
 back=weavers_pride,id=5807,tempers=8
 chest=regalia_of_hubris,id=5829,tempers=8
 hands=vinewoven_gloves,id=5872,tempers=8

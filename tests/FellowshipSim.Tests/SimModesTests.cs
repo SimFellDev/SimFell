@@ -61,7 +61,7 @@ public class SimModesTests
     {
         static double Dps(CharacterBuild build, double spirit) =>
             new MonteCarloSimulator(build, AplParser.ParseScript(DefaultActionLists.Read("Rime", DefaultActionLists.DefaultName)!))
-                .Run(SimTime.FromSeconds(Seconds), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: spirit), seeds: FightSeeds.Of(1)).MeanDps;
+                .Run(SimTime.FromSeconds(180), Fights, degreeOfParallelism: 2, fight: new FightOptions(StartingSpirit: spirit), seeds: FightSeeds.Of(1)).MeanDps;
 
         Assert.Equal(Dps(Rime(), 100), Dps(Rime(), 130));
         var sapphire = Rime();
